@@ -4,7 +4,7 @@ Reconstrução funcional do BriquePRO em Flutter + Supabase, com identidade whit
 
 ## Acesso online
 
-- **Web:** https://startupcortex-hallen.github.io/Brique/
+- **Web:** https://startupcortex-hallen.github.io/Brique-web/
 - **Manual do cliente:** [docs/MANUAL_CLIENTE.md](docs/MANUAL_CLIENTE.md)
 
 ## Status atual

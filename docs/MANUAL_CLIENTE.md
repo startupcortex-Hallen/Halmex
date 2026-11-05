@@ -4,7 +4,7 @@ Bem-vindo ao BriquePRO. Este guia cobre o acesso, a configuração das integraç
 
 ## 1. Acesso ao sistema
 
-- **Web:** https://startupcortex-hallen.github.io/Brique/
+- **Web:** https://startupcortex-hallen.github.io/Brique-web/
 - **Android:** instale o APK release fornecido pela equipe.
 - Faça login com o e-mail e a senha cadastrados.
 - No primeiro acesso, a loja é criada automaticamente ou já vem preparada pela equipe.

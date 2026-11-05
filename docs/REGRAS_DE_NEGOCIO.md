@@ -1,0 +1,129 @@
+# Regras de Negócio
+
+## 1. Tenancy e permissões
+
+- Cada loja tem um `owner_id` e membros em `store_members`.
+- Papéis: `owner`, `manager`, `seller`, `finance`.
+- Um usuário nunca acessa dados de outra loja.
+- RLS por `store_id` em todas as tabelas privadas.
+- Admin de plataforma acessa via `is_platform_admin`, com auditoria.
+- Toda operação privilegiada passa por função `security definer` ou Edge Function.
+
+## 2. Produtos e estoque
+
+- Produto pertence a uma loja.
+- `stock_quantity` não pode ser negativo.
+- Venda baixa o estoque atomicamente.
+- Estoque zero marca o produto como `SOLD`.
+- Exclusão é lógica (`deleted_at`), preservando histórico.
+- Custo e preço em centavos para evitar erro de ponto flutuante.
+- Lucro = preço de venda - custo.
+- Margem = lucro / preço de venda.
+
+## 3. Vendas
+
+- Tipos: à vista, fiado e dinheiro + item.
+- Venda à vista: status `COMPLETED`.
+- Venda fiado: status `PENDING` e criação de `fiados` + parcelas.
+- Venda com troca: valor do item recebido reduz o total.
+- Garantia opcional: 0, 30, 90 ou personalizada.
+- Venda gera transação financeira de entrada.
+- Venda gera notificação.
+- Toda venda é atômica: sale + itens + estoque + fiado + garantia + financeiro.
+- Vendas antigas não são apagadas; cancelamento é status.
+
+## 4. Fiado
+
+- Total, entrada e número de parcelas.
+- Parcelas mensais a partir da data do fiado.
+- Pagamento pode ser parcial.
+- Alocação de pagamento segue a ordem das parcelas.
+- Status: aberto, parcial, quitado, atrasado, cancelado.
+- Recebimento gera transação financeira.
+- Saldo = total - pago.
+- Atraso = parcela não paga com vencimento anterior a hoje.
+
+## 5. Ordens de serviço
+
+- OS pertence a uma loja.
+- Cliente, aparelho, defeito, serviço e valores.
+- Status: aberta, pronta, entregue, atrasada, cancelada.
+- OS aberta com previsão vencida é considerada atrasada.
+- Entrega registra `delivered_at`.
+- Garantia pode ser vinculada à OS.
+
+## 6. Garantias
+
+- Início e fim obrigatórios.
+- Status calculado: ativa, vencendo (≤ 7 dias), expirada, cancelada.
+- Garantia não é apagada; pode ser cancelada.
+- Vinculada a venda ou OS quando aplicável.
+
+## 7. Documentos
+
+- Documentos são gerados a partir de modelos.
+- PDF contém dados da loja, cliente, descrição, valor, data e termos.
+- Documentos emitidos devem ser preservados para auditoria.
+- Dados do emissor vêm das configurações da loja.
+
+## 8. Planos e cotas
+
+- Limites ficam em `plans.limits`, não no Flutter.
+- Trial: 1 busca, 60 min, sem IMEI/IA/anúncios, 3 dias.
+- Mensal: 5 buscas, 60 min, 10 IMEI, 30 IA, 5 anúncios.
+- Trimestral: 10 buscas, 30 min, 30 IMEI, 100 IA, 10 anúncios.
+- Anual: 20 buscas, 15 min, 100 IMEI, 300 IA, 20 anúncios.
+- Consumo é atômico via `consume_quota`.
+- Cotas são mensais e reiniciam no primeiro dia do mês.
+- IA e IMEI consomem cota antes da chamada externa; falha externa pode ser registrada para suporte.
+- Limite excedido retorna erro 429 e mensagem clara.
+
+## 9. Assinaturas e pagamentos
+
+- Provedor: Kiwify.
+- Eventos: compra aprovada, reembolso, chargeback, cancelamento, renovação.
+- Webhook valida HMAC-SHA1 do corpo bruto.
+- Eventos são idempotentes por `order_id + webhook_event_type`.
+- Compra aprovada ativa a assinatura e atualiza o plano da loja.
+- Reembolso/chargeback/cancelamento remove o acesso.
+- Não há sandbox Kiwify; testes usam “Testar Webhook” e uma loja interna marcada como teste.
+- Nenhum dado fictício é gravado em lojas reais.
+
+## 10. Radar
+
+- Busca tem marketplace, termo, faixa de preço, local e frequência.
+- Frequência mínima depende do plano.
+- Oportunidades têm preço, média, desconto, local, URL e status.
+- Salvar/descartar não apaga o anúncio original.
+- A coleta depende de fonte autorizada. Sem fonte licenciada, usar importação manual via `radar-import`.
+- Scraping não autorizado é proibido.
+
+## 11. IA
+
+- Gemini é o provedor gratuito principal.
+- Sem chave, usar fallback local determinístico.
+- IA não inventa dados; prompts exigem honestidade.
+- Consumo registrado em `ai_usage`.
+- Segredos somente no backend.
+- Rate limit por cota e, futuramente, por IP/usuário.
+
+## 12. IMEI
+
+- IMEI deve ter 15 dígitos e dígito verificador válido.
+- Consulta oficial só com provedor autorizado.
+- Sem provedor, o app informa que a consulta oficial não está configurada.
+- Resultado é registrado em `imei_queries` e consome cota.
+
+## 13. Notificações
+
+- Notificações pertencem à loja.
+- Leitura individual ou em massa.
+- Canais: app, Telegram, push, e-mail e WhatsApp.
+- Preferências por usuário/loja.
+
+## 14. Privacidade e retenção
+
+- Dados pessoais seguem LGPD.
+- Exclusão de conta deve preservar obrigações fiscais/auditoria.
+- Logs de auditoria não são editáveis pelo cliente.
+- Exportação e exclusão sob solicitação.

@@ -1,0 +1,13 @@
+{
+  "name": "brique-audit",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Authorized behavioral audit of BriquePRO using Playwright",
+  "scripts": {
+    "audit": "node audit.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.55.0"
+  }
+}

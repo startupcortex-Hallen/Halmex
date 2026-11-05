@@ -1,0 +1,39 @@
+class AppException implements Exception {
+  const AppException(this.message, {this.code, this.cause});
+
+  final String message;
+  final String? code;
+  final Object? cause;
+
+  @override
+  String toString() => message;
+}
+
+String friendlyError(Object error) {
+  final text = error.toString();
+  if (text.contains('Invalid login credentials')) {
+    return 'E-mail ou senha inválidos.';
+  }
+  if (text.contains('Email not confirmed')) {
+    return 'Confirme seu e-mail antes de entrar.';
+  }
+  if (text.contains('User already registered')) {
+    return 'Este e-mail já está cadastrado.';
+  }
+  if (text.contains('Password should be at least')) {
+    return 'A senha precisa ter pelo menos 6 caracteres.';
+  }
+  if (text.contains('JWT expired')) {
+    return 'Sua sessão expirou. Entre novamente.';
+  }
+  if (text.contains('SocketException') || text.contains('Failed host lookup')) {
+    return 'Sem conexão com a internet.';
+  }
+  if (text.contains('duplicate key')) {
+    return 'Este registro já existe.';
+  }
+  if (text.contains('row-level security')) {
+    return 'Você não tem permissão para esta ação.';
+  }
+  return text.replaceFirst('Exception: ', '').trim();
+}

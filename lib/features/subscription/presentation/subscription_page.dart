@@ -1,0 +1,270 @@
+import 'package:collection/collection.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/config/app_config.dart';
+import '../../../core/models/plan.dart';
+import '../../../core/providers/app_providers.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/utils/app_snackbar.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/gradient_button.dart';
+import '../../../shared/widgets/page_header.dart';
+import '../../../shared/widgets/page_scaffold.dart';
+import '../../../shared/widgets/responsive.dart';
+import '../../../shared/widgets/section_label.dart';
+import '../../../shared/widgets/status_badge.dart';
+
+class SubscriptionPage extends ConsumerWidget {
+  const SubscriptionPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final subscriptionAsync = ref.watch(subscriptionProvider);
+    final plansAsync = ref.watch(plansProvider);
+    final usageAsync = ref.watch(usageProvider);
+    final store = ref.watch(storeProvider).valueOrNull;
+
+    return PageScaffold(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const PageHeader(title: 'Minha Assinatura'),
+          const SizedBox(height: AppTokens.space5),
+          subscriptionAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, _) => AppCard(child: Text('Erro ao carregar assinatura: $error')),
+            data: (subscription) {
+              final isActive = subscription?.isActive ?? false;
+              final plan = plansAsync.valueOrNull
+                  ?.where((e) => e.id == subscription?.planId)
+                  .firstOrNull;
+              return AppCard(
+                child: Column(
+                  children: [
+                    Text(
+                      isActive ? 'ASSINATURA ATIVA' : 'SEM ASSINATURA ATIVA',
+                      style: TextStyle(
+                        fontFamily: 'Sora',
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.6,
+                        color: isActive ? AppColors.primary : AppColors.warning,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Sua assinatura',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.displaySmall,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      isActive
+                          ? 'Você está com o plano ${plan?.name ?? store?.planName ?? 'PRO'} ativo — buscas nos três sites e todas as ferramentas do app liberadas.'
+                          : 'Escolha um plano para liberar buscas automáticas, IA, IMEI e a vitrine pública.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                    if (isActive && subscription != null) ...[
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          StatusBadge(
+                            label: subscription.isTrial ? 'Trial' : 'Ativa',
+                            tone: subscription.isTrial ? BadgeTone.warning : BadgeTone.success,
+                          ),
+                          if (subscription.currentPeriodEnd.isAfter(DateTime.now()))
+                            StatusBadge(
+                              label: 'Vence em ${Formatters.date(subscription.currentPeriodEnd)}',
+                              tone: BadgeTone.info,
+                            ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    TextButton.icon(
+                      onPressed: () => _openWhatsApp(context),
+                      icon: const Icon(LucideIcons.messageCircle, size: 16),
+                      label: const Text('Pagou e não liberou? Falar no WhatsApp'),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: AppTokens.space5),
+          SectionLabel(label: 'Uso do mês', icon: LucideIcons.barChart3),
+          const SizedBox(height: AppTokens.space2),
+          usageAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, _) => AppCard(child: Text('Erro ao carregar uso: $error')),
+            data: (usage) => AppCard(
+              child: Column(
+                children: usage
+                    .map(
+                      (item) => Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    item.feature,
+                                    style: Theme.of(context).textTheme.titleSmall,
+                                  ),
+                                ),
+                                Text(
+                                  '${item.used}/${item.limit}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(99),
+                              child: LinearProgressIndicator(
+                                value: item.progress.clamp(0, 1),
+                                minHeight: 6,
+                                backgroundColor: Theme.of(context).colorScheme.outlineVariant,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  item.progress >= 0.9 ? AppColors.warning : AppColors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppTokens.space5),
+          SectionLabel(label: 'Planos disponíveis', icon: LucideIcons.creditCard),
+          const SizedBox(height: AppTokens.space2),
+          plansAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, _) => AppCard(child: Text('Erro ao carregar planos: $error')),
+            data: (plans) => ResponsiveGrid(
+              mobile: 1,
+              tablet: 2,
+              desktop: 3,
+              children: plans.map((plan) => _PlanCard(plan: plan)).toList(),
+            ),
+          ),
+          const SizedBox(height: AppTokens.space4),
+        ],
+      ),
+    );
+  }
+
+  void _openWhatsApp(BuildContext context) {
+    final url = Uri.parse(
+      'https://wa.me/${AppConfig.supportWhatsApp}?text=Olá! Preciso de ajuda com minha assinatura.',
+    );
+    launchUrl(url, mode: LaunchMode.externalApplication);
+  }
+}
+
+class _PlanCard extends StatelessWidget {
+  const _PlanCard({required this.plan});
+
+  final Plan plan;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(plan.name, style: Theme.of(context).textTheme.titleLarge),
+              ),
+              if (plan.popular) const StatusBadge(label: 'Mais popular', tone: BadgeTone.success),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            plan.description,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            Formatters.currency(plan.priceCents),
+            style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                  fontFamily: 'Outfit',
+                  color: AppColors.primary,
+                ),
+          ),
+          Text(
+            plan.cycleMonths == 1 ? 'por mês' : 'a cada ${plan.cycleMonths} meses',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          _PlanLimit(label: 'Buscas simultâneas', value: '${plan.limits.searches}'),
+          _PlanLimit(label: 'Varredura mínima', value: '${plan.limits.frequencyMinutes} min'),
+          _PlanLimit(label: 'Validador de IMEI', value: '${plan.limits.imeiPerMonth}/mês'),
+          _PlanLimit(label: 'IA de negociação e anúncio', value: '${plan.limits.aiPerMonth}/mês'),
+          _PlanLimit(label: 'Anúncios no marketplace', value: '${plan.limits.listings} ativos'),
+          const SizedBox(height: 14),
+          GradientButton(
+            label: 'Assinar ${plan.name}',
+            expand: true,
+            onPressed: () async {
+              final url = plan.checkoutUrl;
+              if (url == null || url.isEmpty) {
+                AppSnackbar.error(context, 'Checkout não configurado para este plano.');
+                return;
+              }
+              await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlanLimit extends StatelessWidget {
+  const _PlanLimit({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          const Icon(LucideIcons.check, size: 13, color: AppColors.primary),
+          const SizedBox(width: 6),
+          Expanded(child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
+          Text(
+            value,
+            style: TextStyle(
+              fontFamily: 'Sora',
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

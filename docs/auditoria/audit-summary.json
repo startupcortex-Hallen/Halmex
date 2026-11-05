@@ -1,0 +1,485 @@
+[
+  {
+    "route": "/sign-in",
+    "finalUrl": "https://www.briquepro.com.br/sign-in",
+    "title": "BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 0,
+    "bodyPreview": "Entrar no BriquePRO\n\nUse o mesmo e-mail da compra para acessar seu produto.\n\nEmail *\nSenha *\nEsqueceu sua senha?\nEntrar\n\nNão tem conta? Cadastre-se"
+  },
+  {
+    "route": "/",
+    "finalUrl": "https://www.briquepro.com.br/",
+    "title": "Visão Geral | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 62,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nVisão Geral\n\nBoa tarde, MT Briques\n\n01 - 30 de nov, 2026\nMETA DO MÊS\n\nMETA MENSAL\n\nR$ 0,00\n\nDefina sua meta mensal para acompanhar o progresso de lucro.\n\nDefinir meta\n\nLUCRO TOTAL (PERÍODO)\n\nR$ 0,00\n01/11 → 04/11\nFATURAMENTO\nR$ 0,00\nNenhuma venda no período\nINVESTIMENTO\nR$ 500,00\n↑ +12%\nEM ESTOQUE\nR$ 500,00\n37 itens\nVENDIDOS\n0\nProdutos\nAÇÕES RÁPIDAS\nNovo produto\nNova venda\nNovo fiado\nCalculadora\nEVO"
+  },
+  {
+    "route": "/dashboard",
+    "finalUrl": "https://www.briquepro.com.br/dashboard",
+    "title": "BriquePRO",
+    "error": null,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ],
+    "requestCount": 38,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\n\nERRO 404\n\nPágina não encontrada\n\nO caminho que você tentou acessar não existe ou foi removido.\n\nIr para início\nVoltar\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/produtos",
+    "finalUrl": "https://www.briquepro.com.br/produtos",
+    "title": "Produtos | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 53,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nProdutos\nTodos\nDisponíveis\nReservados\nIndisponíveis\nVendidos\nNovo produto\n\n37 produtos\n\nPRODUTO\tCUSTO TOTAL\tESTOQUE\tPREÇO SUGERIDO\tLUCRO ESTIMADO\tAÇÕES\n\n\niPhone 15 Pro de 128Gb\n\nDisponível\n\tR$ 2.950,00\t\nEsgotado\n\tR$ 3.400,00\tR$ 450,00 (un)\t\nVender\n\n\n\niPhone 13 Rose de 128Gb\n\nDisponível\n\tR$ 800,00\t\nEsgotado\n\tR$ 1.500,00\tR$ 700,00 (un)\t\nVender\n\n\n\niPhone 15 Pro Max 256Gb\n\nDisponível\n\tR$ 3.350,00\t\nEsgot"
+  },
+  {
+    "route": "/produtos/novo",
+    "finalUrl": "https://www.briquepro.com.br/produtos/novo",
+    "title": "Novo produto",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 40,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nPRODUTOS\nNovo produto\nNovo produto\nIMAGEM DO PRODUTO\nAdicionar imagem\nGaleria, câmera ou arraste — até 5 MB (JPG, PNG, WebP ou GIF)\nGaleria ou arquivos\nTirar foto\nINFORMAÇÕES BÁSICAS\nNome *\nCategoria\nSelecione uma categoria (opcional)\n\nCategoria é opcional. Se selecionar, você pode preencher detalhes específicos abaixo.\n\nCUSTOS E ESTOQUE\nCusto base (R$) *\nR$\nPreço de venda estimado (R$)\nR$\nEstoque *"
+  },
+  {
+    "route": "/vendas",
+    "finalUrl": "https://www.briquepro.com.br/vendas",
+    "title": "Vendas | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 44,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nVendas\n01 - 30 de nov, 2026\nNova venda\n\nNenhuma venda\n\nFATURAMENTO\nR$ 0,00\nTotal vendido no período\nLUCRO\nR$ 0,00\nResultado líquido\nNenhuma venda neste período\n\nAjuste o período ou a busca para encontrar vendas.\n\nLimpar filtros\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/vendas/nova",
+    "finalUrl": "https://www.briquepro.com.br/vendas/nova",
+    "title": "Nova venda",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 36,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nVENDAS\nNova venda\nNova venda\nPRODUTO\nSelecione o produto\n*\nQuantidade *\nValor unitário (R$) *\nR$\nData da venda\n04/11/2026\n\nEntrega\n\nRetirada / presencial\nPrecisa enviar\nFORMA DE PAGAMENTO\nÀ vista\nFiado (a prazo)\nDinheiro + Item\nGARANTIA\n(opcional)\nSem garantia\n30 dias\n90 dias\nPersonalizado\nOBSERVAÇÃO (OPCIONAL)\nRegistrar venda\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/fiado",
+    "finalUrl": "https://www.briquepro.com.br/fiado",
+    "title": "Fiado | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 44,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nFiado\nTodos\nA receber\nQuitados\nSelecionar período\nNovo fiado\n\nNenhum fiado\n\nTOTAL A RECEBER\nR$ 0,00\nTudo quitado\nFIADOS EM ABERTO\n0\npendentes\nTOTAL QUITADO\nR$ 0,00\nrecebido\nNenhum fiado registrado\n\nCadastre um fiado para acompanhar os valores a receber.\n\nNovo fiado\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/fiado/novo",
+    "finalUrl": "https://www.briquepro.com.br/fiado/novo",
+    "title": "Novo fiado",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 38,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nFIADOS\nNovo fiado\nNovo fiado\nCLIENTE\nCliente *\nTelefone\nVALORES\nValor total (R$) *\nR$\nEntrada (opcional)\nR$\nNúmero de parcelas *\nData\n04/11/2026\nDETALHES\nDescrição (opcional)\nCadastrar fiado\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/clientes",
+    "finalUrl": "https://www.briquepro.com.br/clientes",
+    "title": "BriquePRO",
+    "error": null,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ],
+    "requestCount": 42,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\n\nERRO 404\n\nPágina não encontrada\n\nO caminho que você tentou acessar não existe ou foi removido.\n\nIr para início\nVoltar\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/compras",
+    "finalUrl": "https://www.briquepro.com.br/compras",
+    "title": "BriquePRO",
+    "error": null,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ],
+    "requestCount": 38,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\n\nERRO 404\n\nPágina não encontrada\n\nO caminho que você tentou acessar não existe ou foi removido.\n\nIr para início\nVoltar\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/financeiro",
+    "finalUrl": "https://www.briquepro.com.br/financeiro",
+    "title": "BriquePRO",
+    "error": null,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ],
+    "requestCount": 42,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\n\nERRO 404\n\nPágina não encontrada\n\nO caminho que você tentou acessar não existe ou foi removido.\n\nIr para início\nVoltar\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/metas",
+    "finalUrl": "https://www.briquepro.com.br/metas",
+    "title": "BriquePRO",
+    "error": null,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ],
+    "requestCount": 38,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\n\nERRO 404\n\nPágina não encontrada\n\nO caminho que você tentou acessar não existe ou foi removido.\n\nIr para início\nVoltar\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/ordem-de-servico",
+    "finalUrl": "https://www.briquepro.com.br/ordem-de-servico",
+    "title": "Ordem de Serviço | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 42,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nOrdem de Serviço\nTodas\nAbertas\nProntas\nAtrasadas\nEntregues\nNova OS\n\nNenhuma OS\n\nABERTAS\n0\nna bancada\nPRONTAS\n0\naguardando o cliente\nATRASADAS\n0\npassaram da previsão\nNenhuma ordem de serviço\n\nAbra sua primeira OS: quem é o cliente, o que ele deixou e o que você vai fazer. O resto a gente organiza.\n\nAbrir primeira OS\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação\nDo balcão à entrega, s"
+  },
+  {
+    "route": "/ordem-de-servico/nova",
+    "finalUrl": "https://www.briquepro.com.br/ordem-de-servico/nova",
+    "title": "Ordem de Serviço | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 34,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nORDENS DE SERVIÇO\nNova OS\nNova OS\nCLIENTE\nNome do cliente *\nTelefone (opcional)\nCPF (opcional)\nBEM E SERVIÇO\nO que o cliente deixou *\nIMEI / nº de série (opcional)\nServiço combinado *\nEstado de entrada e observações (opcional)\nPRAZO E VALOR\nAbertura\n04/11/2026\nPrevisão de entrega (opcional)\nSem previsão\nValor do serviço (opcional)\nR$\n\nSem previsão, a OS fica fora do lembrete diário por WhatsApp/Tele"
+  },
+  {
+    "route": "/garantias",
+    "finalUrl": "https://www.briquepro.com.br/garantias",
+    "title": "Garantias | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 42,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nGarantias\nTodas\nAtivas\nVencendo\nExpiradas\nNova garantia\n\nNenhum garantia\n\nNA GARANTIA\n0\ndentro do prazo\nVENCENDO\n0\npróximos 7 dias\nEXPIRADAS\n0\nprazo encerrado\nNenhuma garantia registrada\n\nRegistre o prazo combinado nas suas vendas e acompanhe aqui o que está na garantia, vencendo ou expirado.\n\nRegistrar primeira garantia\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação\nSuas garantias s"
+  },
+  {
+    "route": "/documentos",
+    "finalUrl": "https://www.briquepro.com.br/documentos",
+    "title": "Documentos | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 38,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nDocumentos\nDocumentos\nModelos\n\nPreenchidos com seus dados e prontos para mandar no WhatsApp, imprimir e assinar.\n\nDA VENDA\n\nRecibo de Compra e Venda\n\nComprovante formal de uma venda, com vendedor, comprador e produto.\n\nTermo de Garantia\n\nPrazo e condições da garantia de uma venda, por escrito.\n\nTermo de Troca\n\nRegistra o item recebido como parte do pagamento numa venda.\n\nDO FIADO\n\nTermo de Fiado\n\nCo"
+  },
+  {
+    "route": "/monitoramento",
+    "finalUrl": "https://www.briquepro.com.br/monitoramento",
+    "title": "Monitoramento | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 51,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nVisão Geral\n\nMonitoramento\n\nTOTAL DE BUSCAS\n1\nBUSCAS ATIVAS\n1\nMonitorando\nBUSCAS PAUSADAS\n0\nOPORTUNIDADES\n0\nAÇÕES RÁPIDAS\nNova busca\nGerenciar\nComo usar\nBUSCAS RECENTES\nVer todas\n\n1 busca\n\nBUSCA\tSTATUS\tVALOR MÁXIMO\tÚLTIMA EXECUÇÃO\tAÇÕES\n\n\niPhone 11\n\n\t\nAtiva\n\tR$ 1.200,00\t04/11/2026 16:49\t\nVer oportunidades\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/monitoramento/melhores-oportunidades",
+    "finalUrl": "https://www.briquepro.com.br/monitoramento/melhores-oportunidades",
+    "title": "Monitoramento | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 41,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nMelhores Oportunidades\n\nMonitoramento\n\nNenhuma oportunidade\n\nTodos\nOLX\nFacebook\nEnjoei\nMais relevantes\nMais recentes\nMenor valor\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/monitoramento/ultimas-oportunidades",
+    "finalUrl": "https://www.briquepro.com.br/monitoramento/ultimas-oportunidades",
+    "title": "Monitoramento | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 43,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nMelhores Oportunidades\n\nMonitoramento\n\n60 oportunidades\n\nTodos\nOLX\nFacebook\nEnjoei\nMais relevantes\nMais recentes\nMenor valor\niPhone 11 64GB\n\nR$ 550,00\n\nMédia: R$ 719,95\n\n-24%\nRio de Janeiro, RJ\nHá 6 h\nVer anúncio\niPhone 11\n\nR$ 230,00\n\nMédia: R$ 719,95\n\n-68%\nNilópolis, RJ\nHá 1 d\nVer anúncio\niPhone 11 64GB Face ID off R$600\n\nR$ 600,00\n\nMédia: R$ 719,95\n\n-17%\nRio de Janeiro, RJ\nHá 6 h\nVer anúncio\niPhon"
+  },
+  {
+    "route": "/oportunidades",
+    "finalUrl": "https://www.briquepro.com.br/oportunidades",
+    "title": "BriquePRO",
+    "error": null,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ],
+    "requestCount": 38,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\n\nERRO 404\n\nPágina não encontrada\n\nO caminho que você tentou acessar não existe ou foi removido.\n\nIr para início\nVoltar\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/repasses",
+    "finalUrl": "https://www.briquepro.com.br/repasses",
+    "title": "Marketplace de revendedores | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 42,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nMarketplace de revendedores\n\nOportunidades\n\nAntes de usar o marketplace\n\nLeia e aceite as regras para ver e publicar anúncios.\n\nO BriquePRO só exibe os anúncios: não participa da negociação, não garante item, pagamento nem entrega.\nO negócio é fechado direto entre você e o outro revendedor, fora do app (WhatsApp).\nAo publicar, o WhatsApp informado fica visível para assinantes que revelarem o contato"
+  },
+  {
+    "route": "/buscas-programadas",
+    "finalUrl": "https://www.briquepro.com.br/buscas-programadas",
+    "title": "Buscas programadas | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 40,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nBuscas Programadas\nTodas\nAtivas\nPausadas\nExecutando\nNova busca\n\n1 busca\n\nBUSCA\tSTATUS\tFREQUÊNCIA\tVALOR MÁXIMO\tÚLTIMA EXECUÇÃO\tAÇÕES\n\n\niPhone 11\n\n\t\nAtiva\n\t30 min\tR$ 1.200,00\t04/11/2026 16:49\t\nVer oportunidades\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/buscas-programadas/nova",
+    "finalUrl": "https://www.briquepro.com.br/buscas-programadas/nova",
+    "title": "Nova busca",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 43,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nBUSCAS\nNova busca\nNova busca\nINFORMAÇÕES BÁSICAS\nNome da busca (para controle interno) *\nDescrição\nMARKETPLACE E FILTROS\nSelecione o marketplace *\nSelecione o marketplace\nTermo de busca *\nPreço mínimo (R$)\nR$\nPreço máximo (R$) *\nR$\nLocalização *\nSelecione o estado\nToda a região\nMODO DE FILTRO DA BUSCA\n\nDefina como a busca decide o que vale a pena salvar.\n\nModo de filtro *\nAutomático\n\nVocê avalia os "
+  },
+  {
+    "route": "/ferramentas/validador-imei",
+    "finalUrl": "https://www.briquepro.com.br/ferramentas/validador-imei",
+    "title": "BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 42,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nValidador de IMEI\n\nConfira se o aparelho está regular antes de fechar a compra\n\nVer histórico\nGUIA RÁPIDO\n\nIMEI são os 15 números que identificam o aparelho, não a linha com DDD. A consulta mostra a situação ligada a esse aparelho.\n\n1\n\nAchar: *#06#, Sobre o telefone, ou nota da caixa.\n\n2\n\nColar abaixo: só números (espaços ignorados). 15/15 e dígito verificador conferem antes de consultar.\n\n3\n\nConsul"
+  },
+  {
+    "route": "/ferramentas/validador-imei/historico",
+    "finalUrl": "https://www.briquepro.com.br/ferramentas/validador-imei/historico",
+    "title": "BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 40,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nVALIDADOR DE IMEI\nHistórico de consultas\nHistórico de consultas\n\nUm registro por aparelho — a data é da verificação mais recente\n\nNova consulta\nNenhuma consulta ainda\n\nCada IMEI aparece uma vez com a última vez que você consultou. Abra o validador para pesquisar de novo.\n\nFazer uma consulta\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/relatorio",
+    "finalUrl": "https://www.briquepro.com.br/relatorio",
+    "title": "Relatório | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 36,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nRelatório\nFILTROS\nPeríodo\n01 - 30 de nov, 2026\nProduto\nTodos os produtos\nTOTAL DE VENDAS\n0\ntransações\nINVESTIMENTO\nR$ 0,00\ncusto total\nFATURAMENTO\nR$ 0,00\nreceita total\nLUCRO LÍQUIDO\nR$ 0,00\n0% de margem\nDETALHAMENTO DE VENDAS\nNenhuma venda no período selecionado\n\nAjuste os filtros de data ou produto para ver o detalhamento.\n\nVer vendas\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/calculadora",
+    "finalUrl": "https://www.briquepro.com.br/calculadora",
+    "title": "Calculadora | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 36,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nCalculadora\nENTRADAS\nProduto (opcional)\nSelecionar produto\n\nAo selecionar, preenche custo base e gastos automaticamente.\n\nCusto base unitário (R$)\nR$\nGastos extras unitário (R$)\nR$\nQuantidade do lote\nMargem desejada (%)\n%\n15%\n20%\n25%\n30%\n35%\n40%\nPreço praticado unitário (R$)\nR$\nResumo de custo\n\nCusto total unitário: R$ 0,00\n\nCusto total lote: R$ 0,00\n\nLimpar\nRESULTADO\n\nDados incompletos para avaliar"
+  },
+  {
+    "route": "/minha-loja",
+    "finalUrl": "https://www.briquepro.com.br/minha-loja",
+    "title": "Minha loja | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 42,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nMinha loja\nLOJA PÚBLICA\n\nAo salvar, sua loja fica pública. Preencha o identificador e o WhatsApp abaixo.\n\nIDENTIDADE VISUAL\nLogo da loja\nAdicionar logo\nFormato quadrado recomendado. JPG, PNG, WebP ou GIF · até 5 MB\nGaleria ou arquivos\nTirar foto\nImagem de capa da loja\nToque para adicionar capa\n\nAparece no topo da vitrine como fundo, com overlay escuro para facilitar a leitura.\n\nAparência da vitrine\n"
+  },
+  {
+    "route": "/anuncios/otimizar",
+    "finalUrl": "https://www.briquepro.com.br/anuncios/otimizar",
+    "title": "Otimizar anúncio | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 42,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nOtimizar anúncio\n\nGerações salvas\n\nConcluídas\nRascunhos\nTodas\nNova otimização\n\nNenhum geração\n\nNenhuma geração salva\n\nFinalize sua primeira otimização para começar o histórico.\n\nNova otimização\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/anuncios/otimizar/novo",
+    "finalUrl": "https://www.briquepro.com.br/anuncios/otimizar/novo",
+    "title": "Otimizar anúncio | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 39,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nNova otimização\n\nDados do produto\n\nIA + MARKETPLACES\n\nOtimizar anúncio\n\nDescreva seu produto em minutos. A IA transforma os dados em um anúncio pronto para vender, com título, descrição e brief de fotos adaptados para OLX e Facebook Marketplace. Você revisa e publica no seu ritmo.\n\n1\nProduto\nDados e canal\n2\nPacote\nCopiar no marketplace\nRascunho e geração\n\nProduto · OLX\n\nO BriquePRO não publica o anú"
+  },
+  {
+    "route": "/marketplace",
+    "finalUrl": "https://www.briquepro.com.br/marketplace",
+    "title": "BriquePRO",
+    "error": null,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ],
+    "requestCount": 42,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\n\nERRO 404\n\nPágina não encontrada\n\nO caminho que você tentou acessar não existe ou foi removido.\n\nIr para início\nVoltar\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/assinatura",
+    "finalUrl": "https://www.briquepro.com.br/assinatura",
+    "title": "Assinatura | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 42,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nMinha Assinatura\n\nASSINATURA ATIVA\n\nSua assinatura\n\nVocê está com o plano PRO ativo — buscas nos três sites e todas as ferramentas do app liberadas.\n\nPagou e não liberou?\nFalar no WhatsApp\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/configuracoes",
+    "finalUrl": "https://www.briquepro.com.br/configuracoes",
+    "title": "Configurações | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 39,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nConfigurações\nPERFIL\n\nNome\n\nMT Briques\n\nTelefone\n\n—\n\nE-mail\n\nmtslima2207@gmail.com\n\nCADASTRO BANCÁRIO / PIX\n\nConfigure sua conta para gerar QR Code PIX no botão do topo do app.\n\nNome do Banco\nTipo de Chave Pix\nCPF\nCPF\n\nQuando o tipo é CPF, este campo vira a chave PIX automaticamente.\n\nNome do Recebedor\nCidade\nSalvar dados PIX\nDADOS DO EMISSOR (DOCUMENTOS)\n\nComo você aparece nos recibos, termos e dec"
+  },
+  {
+    "route": "/notificacoes",
+    "finalUrl": "https://www.briquepro.com.br/notificacoes",
+    "title": "BriquePRO",
+    "error": null,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ],
+    "requestCount": 38,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\n\nERRO 404\n\nPágina não encontrada\n\nO caminho que você tentou acessar não existe ou foi removido.\n\nIr para início\nVoltar\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/indicacoes",
+    "finalUrl": "https://www.briquepro.com.br/indicacoes",
+    "title": "BriquePRO",
+    "error": null,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ],
+    "requestCount": 38,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\n\nERRO 404\n\nPágina não encontrada\n\nO caminho que você tentou acessar não existe ou foi removido.\n\nIr para início\nVoltar\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/suporte",
+    "finalUrl": "https://www.briquepro.com.br/suporte",
+    "title": "BriquePRO",
+    "error": null,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ],
+    "requestCount": 40,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\n\nERRO 404\n\nPágina não encontrada\n\nO caminho que você tentou acessar não existe ou foi removido.\n\nIr para início\nVoltar\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/admin",
+    "finalUrl": "https://www.briquepro.com.br/admin",
+    "title": "BriquePRO",
+    "error": null,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 ()",
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ],
+    "requestCount": 42,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\n\nERRO 404\n\nPágina não encontrada\n\nO caminho que você tentou acessar não existe ou foi removido.\n\nIr para início\nVoltar\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/planos",
+    "finalUrl": "https://www.briquepro.com.br/planos",
+    "title": "Planos e Preços | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 11,
+    "bodyPreview": "BriquePRO\nEntrar\n\nPLANOS BRIQUEPRO\n\nBuscas automáticas, alertas de oportunidades e controle do seu negócio\n\nMonitoramos OLX, Facebook e Enjoei 24h e avisamos no celular quando surgir um achado. Negocie com IA, anuncie, controle estoque, vendas e fiado — em qualquer ciclo.\n\nComeçar 3 dias grátis\nSem cartão · 1 busca automática durante o teste\nAlertas no celular e Telegram\nAssistente de negociação com IA\nGestão de estoque e vendas\nCatálogo virtual\nValidador de IMEI\n3 dias grátis, sem cartão\n•\n7 dias de garantia\n•\nCancele quando quiser\nMensal\n\nFlexibilidade total — cancele quando quiser.\n\nR$ 29,99\n/mês\nAssinar mensal\n\n7 dias de garantia\n\nAté 5 buscas automáticas na OLX, Facebook e Enjoei\nVarredura a cada 60 minutos\nAlertas no celular quando aparecer achado\nAssistente de negociação com IA — 30"
+  },
+  {
+    "route": "/como-usar",
+    "finalUrl": "https://www.briquepro.com.br/como-usar",
+    "title": "Como usar | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 40,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nComo Usar\nGUIA COMPLETO\nSeu radar pessoal para oportunidades nos marketplaces\n\nEnquanto você faz outras coisas, o BriquePRO monitora OLX, Facebook e Enjoei. Configure uma vez, receba alertas sempre que surgir uma oportunidade dentro do seu perfil.\n\nVer como funciona\nCriar minha primeira busca\nVer todas as funções\nDIFERENCIAL PRINCIPAL\nBuscas Automatizadas\n\nO BriquePRO varre os marketplaces automatic"
+  },
+  {
+    "route": "/termos",
+    "finalUrl": "https://www.briquepro.com.br/termos",
+    "title": "Termos de Serviço | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 36,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nTermos de Serviço\nTermos de Serviço\n\nAo acessar e utilizar o BriquePRO, você concorda com os termos e condições descritos abaixo. Leia atentamente antes de continuar usando nossos serviços.\n\n1\nTERMOS\n\nAo acessar ao site BriquePRO, concorda em cumprir estes termos de serviço, todas as leis e regulamentos aplicáveis e concorda que é responsável pelo cumprimento de todas as leis locais aplicáveis. Se v"
+  },
+  {
+    "route": "/politica-de-privacidade",
+    "finalUrl": "https://www.briquepro.com.br/politica-de-privacidade",
+    "title": "Política de Privacidade | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 36,
+    "bodyPreview": "FERRAMENTAS\nGerar QR Code PIX\nValidador de IMEI\nMinha loja\nCalculadora\nOtimizador de anúncios\nMEU NEGÓCIO\nVisão Geral\nProdutos\nVendas\nOrdem de Serviço\nNOVO\nGarantias\nNOVO\nFiado\nDocumentos\nNOVO\nRelatório\nOPORTUNIDADES\nVisão Geral\nMelhores oportunidades\nBuscas Programadas\nMarketplace\nNOVO\nCONFIGURAÇÕES\nConfigurações\nAssinatura\nAJUDA\nComo usar\nGrupo WhatsApp\nSeja sócio\nMB\nMT Briques\nPlano Avançado\nPolítica de Privacidade\nPolítica de Privacidade\n\nA sua privacidade é importante para nós. É política do BriquePRO respeitar a sua privacidade em relação a qualquer informação sua que possamos coletar no site BriquePRO, e outros sites que possuímos e operamos.\n\nCOLETA E USO DE INFORMAÇÕES\n\nSolicitamos informações pessoais apenas quando realmente precisamos delas para lhe fornecer um serviço. Fazemo-l"
+  },
+  {
+    "route": "/ (mobile)",
+    "finalUrl": "https://www.briquepro.com.br/",
+    "title": "Visão Geral | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 18,
+    "bodyPreview": "Visão Geral\n\nBoa tarde, MT Briques\n\n01 - 30 de nov, 2026\nMETA DO MÊS\n\nMETA MENSAL\n\nR$ 0,00\n\nDefina sua meta mensal para acompanhar o progresso de lucro.\n\nDefinir meta\n\nLUCRO TOTAL (PERÍODO)\n\nR$ 0,00\n01/11 → 04/11\nFATURAMENTO\nR$ 0,00\nNenhuma venda no período\nINVESTIMENTO\nR$ 500,00\n↑ +12%\nEM ESTOQUE\nR$ 500,00\n37 itens\nVENDIDOS\n0\nProdutos\nAÇÕES RÁPIDAS\nNovo produto\nNova venda\nNovo fiado\nCalculadora\nEVOLUÇÃO\n7 dias\n30 dias\n24/11\n25/11\n26/11\n27/11\n28/11\n29/11\n30/11\n0\n1\n2\n3\n4\nLucro\nFaturamento\nInvestimento\nVENDAS RECENTES\nNenhuma venda no período\n\nNão há vendas no período selecionado. Registre uma nova venda para começar.\n\nNova venda\nTOP PRODUTOS\nNenhum produto vendido no período\n\nNão há vendas no período selecionado para ranquear os produtos. Cadastre produtos e registre vendas.\n\nVer produtos\nG"
+  },
+  {
+    "route": "/produtos (mobile)",
+    "finalUrl": "https://www.briquepro.com.br/produtos",
+    "title": "Produtos | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 17,
+    "bodyPreview": "Produtos\nTodos\nDisponíveis\nReservados\nIndisponíveis\nVendidos\nNovo produto\n\n37 produtos\n\niPhone 15 Pro de 128Gb\n\nDisponível\n\nVALOR\n\nR$ 2.950,00\n\nESTOQUE\n\nEsgotado\n\nPREÇO SUGERIDO\n\nR$ 3.400,00\n\nLUCRO ESTIMADO\n\nR$ 450,00 (un)\n\nVender\n\niPhone 13 Rose de 128Gb\n\nDisponível\n\nVALOR\n\nR$ 800,00\n\nESTOQUE\n\nEsgotado\n\nPREÇO SUGERIDO\n\nR$ 1.500,00\n\nLUCRO ESTIMADO\n\nR$ 700,00 (un)\n\nVender\n\niPhone 15 Pro Max 256Gb\n\nDisponível\n\nVALOR\n\nR$ 3.350,00\n\nESTOQUE\n\nEsgotado\n\nPREÇO SUGERIDO\n\nR$ 3.850,00\n\nLUCRO ESTIMADO\n\nR$ 500,00 (un)\n\nVender\n\niPhone 13 de 128Gb\n\nDisponível\n\nVALOR\n\nR$ 1.750,00\n\nESTOQUE\n\nEsgotado\n\nPREÇO SUGERIDO\n\nR$ 2.150,00\n\nLUCRO ESTIMADO\n\nR$ 400,00 (un)\n\nVender\n\niPhone 15 de 128Gb\n\nDisponível\n\nVALOR\n\nR$ 2.300,00\n\nESTOQUE\n\nEsgotado\n\nPREÇO SUGERIDO\n\nR$ 2.700,00\n\nLUCRO ESTIMADO\n\nR$ 400,00 (un)\n\nVender\n\n"
+  },
+  {
+    "route": "/vendas (mobile)",
+    "finalUrl": "https://www.briquepro.com.br/vendas",
+    "title": "Vendas | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 14,
+    "bodyPreview": "Vendas\n01 - 30 de nov, 2026\nNova venda\n\nNenhuma venda\n\nFATURAMENTO\nR$ 0,00\nTotal vendido no período\nLUCRO\nR$ 0,00\nResultado líquido\nNenhuma venda neste período\n\nAjuste o período ou a busca para encontrar vendas.\n\nLimpar filtros\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/fiado (mobile)",
+    "finalUrl": "https://www.briquepro.com.br/fiado",
+    "title": "Fiado | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 16,
+    "bodyPreview": "Fiado\nTodos\nA receber\nQuitados\nSelecionar período\nNovo fiado\n\nNenhum fiado\n\nTOTAL A RECEBER\nR$ 0,00\nTudo quitado\nFIADOS EM ABERTO\n0\npendentes\nTOTAL QUITADO\nR$ 0,00\nrecebido\nNenhum fiado registrado\n\nCadastre um fiado para acompanhar os valores a receber.\n\nNovo fiado\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/ordem-de-servico (mobile)",
+    "finalUrl": "https://www.briquepro.com.br/ordem-de-servico",
+    "title": "Ordem de Serviço | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 14,
+    "bodyPreview": "Ordem de Serviço\nTodas\nAbertas\nProntas\nAtrasadas\nEntregues\nNova OS\n\nNenhuma OS\n\nABERTAS\n0\nna bancada\nPRONTAS\n0\naguardando o cliente\nATRASADAS\n0\npassaram da previsão\nNenhuma ordem de serviço\n\nAbra sua primeira OS: quem é o cliente, o que ele deixou e o que você vai fazer. O resto a gente organiza.\n\nAbrir primeira OS\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/buscas-programadas (mobile)",
+    "finalUrl": "https://www.briquepro.com.br/buscas-programadas",
+    "title": "Buscas programadas | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 20,
+    "bodyPreview": "Buscas Programadas\nTodas\nAtivas\nPausadas\nExecutando\nNova busca\n\n1 busca\n\niPhone 11\n\nSTATUS\n\nAtiva\n\nFREQUÊNCIA\n\n30 min\n\nVALOR MÁXIMO\n\nR$ 1.200,00\n\nÚLTIMA EXECUÇÃO\n\n04/11/2026 16:49\n\nVer oportunidades\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/monitoramento (mobile)",
+    "finalUrl": "https://www.briquepro.com.br/monitoramento",
+    "title": "Monitoramento | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 18,
+    "bodyPreview": "Visão Geral\n\nMonitoramento\n\nTOTAL DE BUSCAS\n1\nBUSCAS ATIVAS\n1\nMonitorando\nBUSCAS PAUSADAS\n0\nOPORTUNIDADES\n0\nAÇÕES RÁPIDAS\nNova busca\nGerenciar\nComo usar\nBUSCAS RECENTES\nVer todas\n\n1 busca\n\niPhone 11\n\nSTATUS\n\nAtiva\n\nVALOR MÁXIMO\n\nR$ 1.200,00\n\nÚLTIMA EXECUÇÃO\n\n04/11/2026 16:49\n\nVer oportunidades\nGrupo WhatsApp\n·\nPrivacidade\n·\nTermos\nAssistente de negociação"
+  },
+  {
+    "route": "/configuracoes (mobile)",
+    "finalUrl": "https://www.briquepro.com.br/configuracoes",
+    "title": "Configurações | BriquePRO",
+    "error": null,
+    "consoleErrors": [],
+    "requestCount": 13,
+    "bodyPreview": "Configurações\nPERFIL\n\nNome\n\nMT Briques\n\nTelefone\n\n—\n\nE-mail\n\nmtslima2207@gmail.com\n\nCADASTRO BANCÁRIO / PIX\n\nConfigure sua conta para gerar QR Code PIX no botão do topo do app.\n\nNome do Banco\nTipo de Chave Pix\nCPF\nCPF\n\nQuando o tipo é CPF, este campo vira a chave PIX automaticamente.\n\nNome do Recebedor\nCidade\nSalvar dados PIX\nDADOS DO EMISSOR (DOCUMENTOS)\n\nComo você aparece nos recibos, termos e declarações gerados em Documentos.\n\nNome completo\nCPF ou CNPJ (opcional)\nCidade\nEstado (UF)\nRJ\nSalvar dados do emissor\nAPARÊNCIA\n\nTema claro\n\nInterface em branco matte com os mesmos acentos verdes. O tema escuro continua disponível.\n\nNOTIFICAÇÕES\n\nPush de vendas no dispositivo\n\nReceba alertas quando uma nova venda manual for registrada.\n\nWhatsApp — buscas e fiado\n\nEM MANUTENÇÃO\n\nAvisos quando uma b"
+  }
+]

@@ -1,0 +1,19 @@
+project_id = "tbckigurtfwpgnuhrapr"
+
+[functions.ai-assistant]
+verify_jwt = true
+
+[functions.ai-ad-copy]
+verify_jwt = true
+
+[functions.imei-validate]
+verify_jwt = true
+
+[functions.radar-import]
+verify_jwt = true
+
+[functions.telegram-notify]
+verify_jwt = false
+
+[functions.kiwify-webhook]
+verify_jwt = false

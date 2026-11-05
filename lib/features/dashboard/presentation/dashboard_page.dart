@@ -30,7 +30,6 @@ class DashboardPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final store = ref.watch(storeProvider).valueOrNull;
     final stats = ref.watch(dashboardProvider);
-    final goal = ref.watch(monthlyGoalProvider);
     final series = ref.watch(revenueSeriesProvider).valueOrNull ?? const <ChartPoint>[];
     final sales = ref.watch(salesProvider).valueOrNull ?? const <Sale>[];
     final products = ref.watch(productsProvider).valueOrNull ?? const <Product>[];
@@ -63,7 +62,7 @@ class DashboardPage extends ConsumerWidget {
             ),
             data: (data) => _DashboardContent(
               stats: data,
-              goalCents: goal,
+              goalCents: data.goalCents,
               series: series,
               sales: sales,
               products: products,
@@ -322,7 +321,13 @@ class _GoalCard extends ConsumerWidget {
     );
     controller.dispose();
     if (result != null) {
-      ref.read(monthlyGoalProvider.notifier).state = result;
+      final period = ref.read(selectedPeriodProvider);
+      await ref.read(repositoryProvider).setBusinessGoal(
+            period.start.year,
+            period.start.month,
+            result,
+          );
+      ref.invalidate(dashboardProvider);
     }
   }
 }

@@ -89,6 +89,7 @@ class Sale {
     this.notes = '',
     this.dueDate,
     this.installments = 1,
+    this.clientMutationId,
   });
 
   final String id;
@@ -107,6 +108,7 @@ class Sale {
   final String notes;
   final DateTime? dueDate;
   final int installments;
+  final String? clientMutationId;
 
   int get profitCents => totalCents - costCents;
   double get marginPercent => totalCents == 0 ? 0 : (profitCents / totalCents) * 100;
@@ -129,6 +131,7 @@ class Sale {
     String? notes,
     DateTime? dueDate,
     int? installments,
+    String? clientMutationId,
   }) {
     return Sale(
       id: id ?? this.id,
@@ -147,6 +150,7 @@ class Sale {
       notes: notes ?? this.notes,
       dueDate: dueDate ?? this.dueDate,
       installments: installments ?? this.installments,
+      clientMutationId: clientMutationId ?? this.clientMutationId,
     );
   }
 
@@ -166,6 +170,7 @@ class Sale {
         'notes': notes,
         'due_date': dueDate?.toIso8601String(),
         'installments': installments,
+        'client_mutation_id': clientMutationId,
       };
 
   factory Sale.fromMap(Map<String, dynamic> map, {List<SaleItem>? items}) {
@@ -189,6 +194,7 @@ class Sale {
       notes: map['notes'] as String? ?? '',
       dueDate: DateTime.tryParse(map['due_date'] as String? ?? ''),
       installments: (map['installments'] as num?)?.toInt() ?? 1,
+      clientMutationId: map['client_mutation_id'] as String?,
     );
   }
 }

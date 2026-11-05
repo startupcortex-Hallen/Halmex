@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brique_pro/core/ai/local_ai.dart';
 import 'package:brique_pro/core/models/fiado.dart';
+import 'package:brique_pro/core/models/plan.dart';
 import 'package:brique_pro/core/models/product.dart';
 import 'package:brique_pro/core/models/sale.dart';
+import 'package:brique_pro/core/models/store.dart';
 import 'package:brique_pro/core/models/warranty.dart';
 import 'package:brique_pro/core/utils/formatters.dart';
 
@@ -19,6 +21,23 @@ void main() {
       );
       expect(product.profitCents, 40000);
       expect(product.marginPercent, closeTo(18.60, 0.01));
+    });
+
+    test('inclui gastos adicionais no custo total', () {
+      const product = Product(
+        id: 'p2',
+        storeId: 's1',
+        name: 'iPhone 13',
+        costCents: 175000,
+        extraCostCents: 5000,
+        priceCents: 215000,
+        expenses: [
+          ProductExpense(description: 'Frete', amountCents: 5000),
+        ],
+      );
+      expect(product.totalCostCents, 180000);
+      expect(product.profitCents, 35000);
+      expect(product.expenses.first.description, 'Frete');
     });
   });
 
@@ -83,6 +102,41 @@ void main() {
       final result = LocalAi.imei('123');
       expect(result.regular, isFalse);
       expect(result.result, contains('inválido'));
+    });
+  });
+
+  group('Loja e planos', () {
+    test('preserva campos da vitrine e cotas separadas de IA', () {
+      final store = Store.fromMap({
+        'id': 's1',
+        'name': 'Minha loja',
+        'slug': 'minha-loja',
+        'storefront_theme': 'light',
+        'cta_color_preset': 'azul',
+        'sync_products': true,
+        'street': 'Rua A',
+        'address_number': '10',
+        'neighborhood': 'Centro',
+        'city': 'Rio de Janeiro',
+        'state': 'RJ',
+      });
+      expect(store.storefrontTheme, 'light');
+      expect(store.ctaColorPreset, 'azul');
+      expect(store.syncProducts, isTrue);
+      expect(store.street, 'Rua A');
+
+      final limits = PlanLimits.fromMap({
+        'searches': 5,
+        'frequency_minutes': 60,
+        'imei_per_month': 10,
+        'ai_per_month': 30,
+        'ai_chat_per_month': 30,
+        'ai_ads_per_month': 30,
+        'listings': 5,
+      });
+      expect(limits.aiChatPerMonth, 30);
+      expect(limits.aiAdsPerMonth, 30);
+      expect(limits.toMap()['ai_chat_per_month'], 30);
     });
   });
 

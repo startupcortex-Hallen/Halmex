@@ -1,13 +1,16 @@
-enum MarketplaceSource { olx, facebook, enjoei }
+enum MarketplaceSource { olx, facebook, enjoei, all }
 
 extension MarketplaceSourceX on MarketplaceSource {
   String get label => switch (this) {
         MarketplaceSource.olx => 'OLX',
         MarketplaceSource.facebook => 'Facebook',
         MarketplaceSource.enjoei => 'Enjoei',
+        MarketplaceSource.all => 'Todas',
       };
 
   String get value => name.toUpperCase();
+
+  bool get hasRealCollector => true;
 
   static MarketplaceSource fromValue(String? value) {
     return MarketplaceSource.values.firstWhere(
@@ -55,6 +58,10 @@ class RadarSearch {
   final DateTime? lastRunAt;
   final int opportunitiesCount;
   final DateTime? createdAt;
+
+  bool get runsAutomatically => mode == SearchMode.automatic;
+
+  bool get canRun => source.hasRealCollector;
 
   RadarSearch copyWith({
     String? id,

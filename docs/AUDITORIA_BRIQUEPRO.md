@@ -1,5 +1,7 @@
 # Auditoria do BriquePRO
 
+> **Atualização 05/11/2026:** este documento registra a auditoria inicial. O estado atual, a execução do P0 e o que falta estão em `../AUDITORIA_BRIQUEPRO.md` e `../PLANO_IMPLEMENTACAO_BRIQUEPRO.md`.
+
 Data da auditoria: 04/11/2026  
 Método: análise de páginas públicas + sessão autenticada autorizada com Playwright  
 Conta usada: conta de teste fornecida pelo proprietário  
@@ -100,9 +102,9 @@ Essas rotas não foram inventadas na reconstrução. O painel administrativo foi
 | Mixpanel | Analytics e session replay | Confirmado |
 | Telegram | Alertas e suporte | Confirmado |
 | WhatsApp | Suporte e contato | Confirmado |
-| OLX | Fonte do Radar / anúncios | Parcial; API de busca geral não confirmada |
-| Facebook Marketplace | Fonte do Radar | Sem API pública de busca confirmada |
-| Enjoei | Fonte do Radar | Sem API pública de busca confirmada |
+| OLX | Fonte do Radar / anúncios | Conector server-side via actor autorizado no Apify; requer chaves |
+| Facebook Marketplace | Fonte do Radar | Conector server-side via Apify; valida localidade e cidade |
+| Enjoei | Fonte do Radar | Endpoint GraphQL do site validado; coletor real implementado |
 | Anatel / Infosimples | Consulta de IMEI | Candidato; fornecedor original não confirmado |
 | Gemini | IA de anúncio e negociação | Implementado como alternativa gratuita |
 | DeepSeek | IA | Adaptador opcional; não obrigatório |
@@ -110,7 +112,7 @@ Essas rotas não foram inventadas na reconstrução. O painel administrativo foi
 
 ## 6. Limitações e riscos
 
-- A coleta de anúncios de OLX, Facebook e Enjoei não tem API pública de busca confirmada. O Radar foi implementado com camada de conectores e importação autorizada (`radar-import`). Scraping sem autorização não foi implementado.
+- O Enjoei usa endpoint GraphQL do site e foi validado com anúncios reais. OLX e Facebook usam atores Apify, no servidor, com filtro rígido de cidade, cache de localidade do Facebook e chaves fora do APK. Sem `APIFY_TOKEN`/`OLX_ACTOR_ID`/`FACEBOOK_ACTOR_ID`, a fonte falha explicitamente e não simula resultados.
 - O validador de IMEI oficial depende de provedor autorizado. Sem `INFOSIMPLES_TOKEN`, o app só valida o dígito verificador e informa que a consulta oficial não está configurada.
 - O original usa Kiwify; os links de checkout originais não foram reutilizados. É necessário configurar a conta Kiwify do proprietário.
 - O build iOS não é possível nesta máquina Windows; a estrutura está pronta para CI macOS.

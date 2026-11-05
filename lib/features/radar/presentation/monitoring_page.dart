@@ -336,6 +336,7 @@ class _SourceIcon extends StatelessWidget {
       MarketplaceSource.olx => const Color(0xFF7B2CBF),
       MarketplaceSource.facebook => const Color(0xFF1877F2),
       MarketplaceSource.enjoei => const Color(0xFFE91E63),
+      MarketplaceSource.all => AppColors.primary,
     };
     return Container(
       width: 38,

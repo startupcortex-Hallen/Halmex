@@ -74,7 +74,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
   int get _unitPrice => Formatters.parseCurrencyToCents(_priceController.text);
   int get _tradeValue => Formatters.parseCurrencyToCents(_tradeValueController.text);
   int get _total => (_unitPrice * _quantity - (_paymentType == SalePaymentType.cashAndTrade ? _tradeValue : 0)).clamp(0, 1 << 31);
-  int get _cost => (_product?.costCents ?? 0) * _quantity;
+  int get _cost => (_product?.totalCostCents ?? 0) * _quantity;
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
@@ -98,7 +98,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
         productName: _product!.name,
         quantity: _quantity,
         unitPriceCents: _unitPrice,
-        unitCostCents: _product!.costCents,
+        unitCostCents: _product!.totalCostCents,
         imageUrl: _product!.imageUrl,
       );
       final notes = [
@@ -225,7 +225,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                               children: [
                                 Text(_product!.name, style: Theme.of(context).textTheme.titleSmall),
                                 Text(
-                                  'Estoque: ${_product!.stockQuantity} · Custo: ${Formatters.currency(_product!.costCents)}',
+                                  'Estoque: ${_product!.stockQuantity} · Custo: ${Formatters.currency(_product!.totalCostCents)}',
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               ],

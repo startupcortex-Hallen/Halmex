@@ -3,6 +3,28 @@
 Projeto Supabase: `tbckigurtfwpgnuhrapr`  
 Migration principal: `supabase/migrations/20261104000000_initial_schema.sql`
 
+## Atualizações de 05/11/2026
+
+Migrations adicionais aplicadas:
+
+- `20261105000000_security_core_fixes.sql`: policies de Storage por loja, `extra_cost_cents`, idempotência de venda, `business_goals`, `create_sale` com data/custo server-side e `dashboard_stats` atualizado.
+- `20261105001000_marketplace_real.sql`: termos, feed entre lojas, publicação e limite de anúncios.
+- `20261105002000_restrict_rpc.sql`: ativação de assinatura restrita ao service role.
+- `20261105003000_product_parity.sql`: local, gastos extras, galeria de URLs, campos específicos e detalhes internos.
+- `20261105004000_store_parity.sql`: endereço, tema/cores, título/bio, sync e `store_photos`.
+- `20261105005000_import_opportunity.sql`: RPC para importar oportunidade como produto.
+- `20261105006000_ai_quota_split.sql`: cotas separadas de IA (`ai_chat`, `ai_ads`) e `my_usage` atualizado.
+- `20261105007000_notification_prefs.sql`: preferências de push/Telegram/e-mail/WhatsApp.
+- `20261105008000_admin_platform.sql`: RPC `admin_overview`, índices e base do modo admin.
+- `20261105009000_radar_complete.sql`: unicidade por busca, RPC idempotente `radar_upsert_opportunities` e índices do Radar.
+- `20261105010000_radar_scheduler.sql`: função `run_radar_scheduler()` e job `brique-radar-scheduler-5m` no `pg_cron`.
+- `20261105011000_facebook_marketplace_locations.sql`: cache `cidade/UF -> location_id` do Facebook Marketplace (service role).
+- Edge Function `admin-api`: CRUD administrativo protegido por `is_platform_admin`, com service role no servidor e auditoria.
+- Edge Function `radar-run`: coletor real do Enjoei (GraphQL), importacao de oportunidades e execucao manual por loja.
+- Funcao `public.run_radar_scheduler()` + job `brique-radar-scheduler-5m` no `pg_cron`: verifica o Radar a cada 5 minutos via `pg_net`, respeitando a frequencia de cada busca (15/30/60/120 min) e ignorando buscas manuais. Usa o secret `radar_scheduler_secret` no vault.
+
+Buckets reais: `product-images` e `store-assets` (públicos, 5 MB) e `documents` (privado, 20 MB). Escrita limitada ao `store_id` do primeiro segmento do caminho.
+
 ## Grupos de tabelas
 
 ### Tenancy
@@ -36,7 +58,7 @@ Migration principal: `supabase/migrations/20261104000000_initial_schema.sql`
 ### Radar e marketplace
 - `radar_searches`
 - `search_runs`
-- `opportunities`
+- `opportunities` (upsert por `store_id, source, external_id`; dados reais do Enjoei)
 - `marketplace_listings`
 
 ### IA, IMEI e comunicação

@@ -33,6 +33,7 @@ class OpportunitiesPage extends ConsumerStatefulWidget {
 class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
   final _searchController = TextEditingController();
   MarketplaceSource? _source;
+  OpportunityStatus? _status = OpportunityStatus.newItem;
   String _sort = 'relevant';
   String _search = '';
 
@@ -133,6 +134,11 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
                       );
                     },
                   ),
+                  const SizedBox(height: AppTokens.space3),
+                  _StatusFilters(
+                    selected: _status,
+                    onSelect: (value) => setState(() => _status = value),
+                  ),
                   const SizedBox(height: AppTokens.space4),
                   if (filtered.isEmpty)
                     AppCard(
@@ -184,10 +190,11 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
     final filtered = opportunities.where((opportunity) {
       if (widget.searchId != null && opportunity.searchId != widget.searchId) return false;
       final matchesSource = _source == null || opportunity.source == _source;
+      final matchesStatus = _status == null || opportunity.status == _status;
       final matchesSearch = normalized.isEmpty ||
           opportunity.title.toLowerCase().contains(normalized) ||
           opportunity.location.toLowerCase().contains(normalized);
-      return matchesSource && matchesSearch;
+      return matchesSource && matchesStatus && matchesSearch;
     }).toList();
     switch (_sort) {
       case 'recent':
@@ -221,16 +228,18 @@ class _SourceFilters extends StatelessWidget {
               onTap: () => onSelect(null),
             ),
           ),
-          ...MarketplaceSource.values.map(
-            (source) => Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: FilterPill(
-                label: source.label,
-                selected: selected == source,
-                onTap: () => onSelect(source),
+          ...MarketplaceSource.values
+              .where((source) => source != MarketplaceSource.all)
+              .map(
+                (source) => Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterPill(
+                    label: source.label,
+                    selected: selected == source,
+                    onTap: () => onSelect(source),
+                  ),
+                ),
               ),
-            ),
-          ),
         ],
       ),
     );
@@ -253,6 +262,40 @@ class _SortFilters extends StatelessWidget {
             .map(
               (entry) => Padding(
                 padding: const EdgeInsets.only(left: 8),
+                child: FilterPill(
+                  label: entry.$2,
+                  selected: selected == entry.$1,
+                  onTap: () => onSelect(entry.$1),
+                ),
+              ),
+            )
+            .toList(),
+      ),
+    );
+  }
+}
+
+class _StatusFilters extends StatelessWidget {
+  const _StatusFilters({required this.selected, required this.onSelect});
+
+  final OpportunityStatus? selected;
+  final ValueChanged<OpportunityStatus?> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    const options = <(OpportunityStatus?, String)>[
+      (null, 'Todas'),
+      (OpportunityStatus.newItem, 'Novas'),
+      (OpportunityStatus.saved, 'Salvas'),
+      (OpportunityStatus.discarded, 'Descartadas'),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: options
+            .map(
+              (entry) => Padding(
+                padding: const EdgeInsets.only(right: 8),
                 child: FilterPill(
                   label: entry.$2,
                   selected: selected == entry.$1,
@@ -393,12 +436,16 @@ class _OpportunityCard extends ConsumerWidget {
                 Row(
                   children: [
                     IconButton(
-                      tooltip: 'Salvar',
-                      onPressed: () => _setStatus(context, ref, OpportunityStatus.saved),
-                      icon: Icon(
+                      tooltip: opportunity.status == OpportunityStatus.saved ? 'Remover dos salvos' : 'Salvar',
+                      onPressed: () => _setStatus(
+                        context,
+                        ref,
                         opportunity.status == OpportunityStatus.saved
-                            ? LucideIcons.bookmark
-                            : LucideIcons.bookmark,
+                            ? OpportunityStatus.newItem
+                            : OpportunityStatus.saved,
+                      ),
+                      icon: Icon(
+                        LucideIcons.bookmark,
                         size: 17,
                         color: opportunity.status == OpportunityStatus.saved
                             ? AppColors.primary
@@ -406,11 +453,27 @@ class _OpportunityCard extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Descartar',
-                      onPressed: () => _setStatus(context, ref, OpportunityStatus.discarded),
-                      icon: const Icon(LucideIcons.thumbsDown, size: 17),
+                      tooltip: opportunity.status == OpportunityStatus.discarded ? 'Reabrir' : 'Descartar',
+                      onPressed: () => _setStatus(
+                        context,
+                        ref,
+                        opportunity.status == OpportunityStatus.discarded
+                            ? OpportunityStatus.newItem
+                            : OpportunityStatus.discarded,
+                      ),
+                      icon: Icon(
+                        opportunity.status == OpportunityStatus.discarded
+                            ? LucideIcons.rotateCcw
+                            : LucideIcons.thumbsDown,
+                        size: 17,
+                      ),
                     ),
                     const Spacer(),
+                    IconButton(
+                      tooltip: 'Importar para o estoque',
+                      onPressed: () => _importOpportunity(context, ref),
+                      icon: const Icon(LucideIcons.packagePlus, size: 18),
+                    ),
                     SizedBox(
                       height: 38,
                       child: FilledButton.icon(
@@ -442,6 +505,58 @@ class _OpportunityCard extends ConsumerWidget {
     );
   }
 
+  Future<void> _importOpportunity(BuildContext context, WidgetRef ref) async {
+    final costController = TextEditingController(text: '0,00');
+    final priceController = TextEditingController(text: Formatters.centsToInput(opportunity.priceCents));
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Importar para o estoque'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(opportunity.title, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 12),
+            TextField(
+              controller: costController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Custo de compra (R\$)', prefixText: 'R\$ '),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: priceController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Preço de venda (R\$)', prefixText: 'R\$ '),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Importar')),
+        ],
+      ),
+    );
+    final cost = Formatters.parseCurrencyToCents(costController.text);
+    final price = Formatters.parseCurrencyToCents(priceController.text);
+    costController.dispose();
+    priceController.dispose();
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await ref.read(repositoryProvider).importOpportunityAsProduct(
+            opportunity.id,
+            costCents: cost,
+            priceCents: price,
+          );
+      ref.invalidate(productsProvider);
+      ref.invalidate(opportunitiesProvider);
+      ref.invalidate(dashboardProvider);
+      if (context.mounted) AppSnackbar.success(context, 'Oportunidade importada para o estoque.');
+    } catch (error) {
+      if (context.mounted) AppSnackbar.error(context, 'Erro ao importar: $error');
+    }
+  }
+
   Future<void> _setStatus(
     BuildContext context,
     WidgetRef ref,
@@ -450,10 +565,13 @@ class _OpportunityCard extends ConsumerWidget {
     await ref.read(repositoryProvider).updateOpportunityStatus(opportunity.id, status);
     ref.invalidate(opportunitiesProvider);
     if (context.mounted) {
-      AppSnackbar.success(
-        context,
-        status == OpportunityStatus.saved ? 'Oportunidade salva.' : 'Oportunidade descartada.',
-      );
+      final message = switch (status) {
+        OpportunityStatus.saved => 'Oportunidade salva.',
+        OpportunityStatus.discarded => 'Oportunidade descartada.',
+        OpportunityStatus.newItem => 'Oportunidade reaberta.',
+        OpportunityStatus.contacted => 'Oportunidade marcada como contatada.',
+      };
+      AppSnackbar.success(context, message);
     }
   }
 
@@ -476,6 +594,7 @@ class _SourceBadge extends StatelessWidget {
       MarketplaceSource.olx => const Color(0xFF7B2CBF),
       MarketplaceSource.facebook => const Color(0xFF1877F2),
       MarketplaceSource.enjoei => const Color(0xFFE91E63),
+      MarketplaceSource.all => AppColors.primary,
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),

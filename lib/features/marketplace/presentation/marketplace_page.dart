@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/models/marketplace_listing.dart';
 import '../../../core/models/product.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_colors.dart';
@@ -14,7 +15,6 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/gradient_button.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/page_scaffold.dart';
-import '../../../shared/widgets/product_image.dart';
 import '../../../shared/widgets/status_badge.dart';
 
 class MarketplacePage extends ConsumerStatefulWidget {
@@ -25,13 +25,16 @@ class MarketplacePage extends ConsumerStatefulWidget {
 }
 
 class _MarketplacePageState extends ConsumerState<MarketplacePage> {
-  bool _accepted = false;
   bool _termsChecked = false;
 
   @override
   Widget build(BuildContext context) {
-    if (!_accepted) return _buildTerms(context);
-    return _buildMarketplace(context);
+    final terms = ref.watch(marketplaceTermsProvider);
+    return terms.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) => Center(child: Text('Erro ao carregar marketplace: $error')),
+      data: (accepted) => accepted ? _buildMarketplace(context) : _buildTerms(context),
+    );
   }
 
   Widget _buildTerms(BuildContext context) {
@@ -39,10 +42,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const PageHeader(
-            title: 'Marketplace de revendedores',
-            subtitle: 'Oportunidades',
-          ),
+          const PageHeader(title: 'Marketplace de revendedores', subtitle: 'Oportunidades'),
           const SizedBox(height: AppTokens.space4),
           Center(
             child: ConstrainedBox(
@@ -121,7 +121,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                     ),
                     const SizedBox(height: 12),
                     TextButton.icon(
-                      onPressed: () {},
+                      onPressed: () => _showTermsDialog(context),
                       icon: const Icon(LucideIcons.externalLink, size: 15),
                       label: const Text('Ler os termos completos do marketplace'),
                     ),
@@ -139,7 +139,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                       label: 'Concordar e usar o marketplace',
                       icon: LucideIcons.shieldCheck,
                       expand: true,
-                      onPressed: _termsChecked ? () => setState(() => _accepted = true) : null,
+                      onPressed: _termsChecked ? _acceptTerms : null,
                     ),
                   ],
                 ),
@@ -152,9 +152,19 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
     );
   }
 
+  Future<void> _acceptTerms() async {
+    try {
+      await ref.read(repositoryProvider).acceptMarketplaceTerms();
+      ref.invalidate(marketplaceTermsProvider);
+      ref.invalidate(marketplaceFeedProvider);
+    } catch (error) {
+      if (mounted) AppSnackbar.error(context, 'Erro ao aceitar os termos: $error');
+    }
+  }
+
   Widget _buildMarketplace(BuildContext context) {
+    final feedAsync = ref.watch(marketplaceFeedProvider);
     final products = ref.watch(productsProvider).valueOrNull ?? [];
-    final available = products.where((e) => e.status == ProductStatus.available).toList();
     return PageScaffold(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,7 +176,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
               GradientButton(
                 label: 'Publicar anúncio',
                 icon: LucideIcons.plus,
-                onPressed: () => _showPublishDialog(context),
+                onPressed: () => _showPublishDialog(context, products),
               ),
             ],
           ),
@@ -186,54 +196,78 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
             ),
           ),
           const SizedBox(height: AppTokens.space4),
-          Text(
-            '${available.length} anúncio${available.length == 1 ? '' : 's'} disponível(is)',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: AppTokens.space2),
-          if (available.isEmpty)
-            AppCard(
-              child: EmptyState(
-                icon: LucideIcons.store,
-                title: 'Nenhum anúncio disponível',
-                message: 'Publique um produto do seu estoque para aparecer no marketplace.',
-                actionLabel: 'Publicar anúncio',
-                onAction: () => _showPublishDialog(context),
-              ),
-            )
-          else
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final columns = constraints.maxWidth >= 1100
-                    ? 4
-                    : constraints.maxWidth >= 800
-                        ? 3
-                        : constraints.maxWidth >= 560
-                            ? 2
-                            : 1;
-                final width = (constraints.maxWidth - (columns - 1) * 12) / columns;
-                return Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: available
-                      .map(
-                        (product) => SizedBox(
-                          width: width,
-                          child: _MarketplaceCard(product: product),
-                        ),
-                      )
-                      .toList(),
-                );
-              },
+          feedAsync.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.all(AppTokens.space10),
+              child: Center(child: CircularProgressIndicator()),
             ),
+            error: (error, _) => AppCard(child: Text('Erro ao carregar anúncios: $error')),
+            data: (listings) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${listings.length} anúncio${listings.length == 1 ? '' : 's'} disponível(is)',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: AppTokens.space2),
+                if (listings.isEmpty)
+                  AppCard(
+                    child: EmptyState(
+                      icon: LucideIcons.store,
+                      title: 'Nenhum anúncio disponível',
+                      message: 'Publique um produto do seu estoque para aparecer no marketplace.',
+                      actionLabel: 'Publicar anúncio',
+                      onAction: () => _showPublishDialog(context, products),
+                    ),
+                  )
+                else
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns = constraints.maxWidth >= 1100
+                          ? 4
+                          : constraints.maxWidth >= 800
+                              ? 3
+                              : constraints.maxWidth >= 560
+                                  ? 2
+                                  : 1;
+                      final width = (constraints.maxWidth - (columns - 1) * 12) / columns;
+                      return Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: listings
+                            .map(
+                              (listing) => SizedBox(
+                                width: width,
+                                child: _MarketplaceCard(
+                                  listing: listing,
+                                  onUnpublish: listing.isMine ? () => _unpublish(listing) : null,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      );
+                    },
+                  ),
+              ],
+            ),
+          ),
           const SizedBox(height: AppTokens.space4),
         ],
       ),
     );
   }
 
-  Future<void> _showPublishDialog(BuildContext context) async {
-    final products = ref.read(productsProvider).valueOrNull ?? [];
+  Future<void> _unpublish(MarketplaceListing listing) async {
+    try {
+      await ref.read(repositoryProvider).unpublishMarketplaceListing(listing.id);
+      ref.invalidate(marketplaceFeedProvider);
+      if (mounted) AppSnackbar.success(context, 'Anúncio pausado.');
+    } catch (error) {
+      if (mounted) AppSnackbar.error(context, 'Erro ao pausar anúncio: $error');
+    }
+  }
+
+  Future<void> _showPublishDialog(BuildContext context, List<Product> products) async {
     if (products.isEmpty) {
       AppSnackbar.error(context, 'Cadastre um produto antes de publicar.');
       return;
@@ -251,14 +285,14 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
               Text('Publicar anúncio', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 4),
               Text(
-                'Escolha um produto do estoque. O anúncio será exibido com o preço sugerido.',
+                'Escolha um produto do estoque. O anúncio será exibido com o preço informado.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 12),
               ...products.map(
                 (product) => ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: ProductImage(url: product.imageUrl, size: 44),
+                  leading: const Icon(LucideIcons.package, color: AppColors.primary),
                   title: Text(product.name),
                   subtitle: Text(Formatters.currency(product.priceCents)),
                   trailing: const Icon(LucideIcons.chevronRight, size: 16),
@@ -270,10 +304,74 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
         ),
       ),
     );
-    if (selected == null) return;
-    if (context.mounted) {
-      AppSnackbar.success(context, 'Anúncio de “${selected.name}” publicado no marketplace.');
+    if (selected == null || !context.mounted) return;
+
+    final priceController = TextEditingController(text: Formatters.centsToInput(selected.priceCents));
+    final descriptionController = TextEditingController(text: selected.description);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(selected.name),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: priceController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Preço no anúncio (R\$)', prefixText: 'R\$ '),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: descriptionController,
+              minLines: 2,
+              maxLines: 4,
+              decoration: const InputDecoration(labelText: 'Descrição do anúncio'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Publicar')),
+        ],
+      ),
+    );
+    final priceCents = Formatters.parseCurrencyToCents(priceController.text);
+    final description = descriptionController.text.trim();
+    priceController.dispose();
+    descriptionController.dispose();
+    if (confirmed != true || priceCents <= 0 || !context.mounted) return;
+
+    try {
+      await ref.read(repositoryProvider).publishMarketplaceListing(
+            productId: selected.id,
+            priceCents: priceCents,
+            description: description,
+          );
+      ref.invalidate(marketplaceFeedProvider);
+      if (context.mounted) AppSnackbar.success(context, 'Anúncio publicado no marketplace.');
+    } catch (error) {
+      if (context.mounted) AppSnackbar.error(context, 'Não foi possível publicar: $error');
     }
+  }
+
+  Future<void> _showTermsDialog(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Termos do Marketplace'),
+        content: const SingleChildScrollView(
+          child: Text(
+            'O BriquePRO apenas exibe anúncios de revendedores. Não participa da negociação, '
+            'não garante o item, o pagamento nem a entrega. O contato e a negociação acontecem '
+            'diretamente entre as partes, fora do aplicativo. É proibido anunciar item de '
+            'procedência duvidosa, falsificado ou enganoso. Confira o IMEI e negocie por sua conta e risco.',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fechar')),
+        ],
+      ),
+    );
   }
 }
 
@@ -304,9 +402,10 @@ class _TermItem extends StatelessWidget {
 }
 
 class _MarketplaceCard extends StatelessWidget {
-  const _MarketplaceCard({required this.product});
+  const _MarketplaceCard({required this.listing, this.onUnpublish});
 
-  final Product product;
+  final MarketplaceListing listing;
+  final VoidCallback? onUnpublish;
 
   @override
   Widget build(BuildContext context) {
@@ -319,13 +418,13 @@ class _MarketplaceCard extends StatelessWidget {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(AppTokens.radiusMd)),
             child: AspectRatio(
               aspectRatio: 1.55,
-              child: product.imageUrl == null
+              child: listing.imageUrl == null
                   ? Container(
                       color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       child: const Icon(LucideIcons.smartphone, size: 38),
                     )
                   : Image.network(
-                      product.imageUrl!,
+                      listing.imageUrl!,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
                         color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -339,36 +438,61 @@ class _MarketplaceCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  product.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        listing.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ),
+                    if (listing.isMine)
+                      const StatusBadge(label: 'Seu anúncio', tone: BadgeTone.info, compact: true),
+                  ],
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  Formatters.currency(product.priceCents),
+                  Formatters.currency(listing.priceCents),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontFamily: 'Outfit',
                         color: AppColors.primary,
                       ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
+                Text(
+                  listing.storeName,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                if (listing.city != null || listing.state != null)
+                  Text(
+                    [listing.city, listing.state].whereType<String>().where((e) => e.isNotEmpty).join(' · '),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                if ((listing.description).trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    listing.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+                const SizedBox(height: 10),
                 Row(
                   children: [
-                    StatusBadge(
-                      label: product.condition,
-                      tone: BadgeTone.neutral,
-                      compact: true,
-                    ),
+                    StatusBadge(label: listing.condition, tone: BadgeTone.neutral, compact: true),
                     const Spacer(),
-                    Text(
-                      '${product.stockQuantity} un',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+                    if (onUnpublish != null)
+                      IconButton(
+                        tooltip: 'Pausar anúncio',
+                        onPressed: onUnpublish,
+                        icon: const Icon(LucideIcons.pauseCircle, size: 18),
+                      ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 SizedBox(
                   width: double.infinity,
                   height: 38,
@@ -377,14 +501,18 @@ class _MarketplaceCard extends StatelessWidget {
                       backgroundColor: AppColors.primarySoft,
                       foregroundColor: AppColors.primary,
                     ),
-                    onPressed: () async {
-                      final uri = Uri.parse('https://wa.me/5511999999999?text=Tenho interesse no ${product.name}');
-                      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-                        if (context.mounted) {
-                          AppSnackbar.error(context, 'Não foi possível abrir o WhatsApp.');
-                        }
-                      }
-                    },
+                    onPressed: listing.whatsapp == null || listing.whatsapp!.isEmpty
+                        ? null
+                        : () async {
+                            final uri = Uri.parse(
+                              'https://wa.me/${listing.whatsapp}?text=Tenho interesse no ${listing.title}',
+                            );
+                            if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+                              if (context.mounted) {
+                                AppSnackbar.error(context, 'Não foi possível abrir o WhatsApp.');
+                              }
+                            }
+                          },
                     icon: const Icon(LucideIcons.messageCircle, size: 15),
                     label: const Text('Tenho interesse'),
                   ),

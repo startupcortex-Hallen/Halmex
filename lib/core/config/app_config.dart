@@ -38,6 +38,16 @@ class AppConfig {
     defaultValue: 'suporte@briquepro.com.br',
   );
 
+  static const groupWhatsApp = String.fromEnvironment(
+    'GROUP_WHATSAPP',
+    defaultValue: '',
+  );
+
+  static const referralWhatsApp = String.fromEnvironment(
+    'REFERRAL_WHATSAPP',
+    defaultValue: '',
+  );
+
   static bool get isConfigured => supabaseAnonKey.trim().isNotEmpty;
 
   static bool get isDemo => !isConfigured || appEnv == 'demo';

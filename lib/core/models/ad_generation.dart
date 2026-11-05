@@ -12,4 +12,12 @@ class AdGeneration {
   final String platform;
   final String content;
   final DateTime createdAt;
+
+  factory AdGeneration.fromMap(Map<String, dynamic> map) => AdGeneration(
+        id: map['id'] as String,
+        product: map['product'] as String? ?? '',
+        platform: map['platform'] as String? ?? '',
+        content: map['content'] as String? ?? '',
+        createdAt: DateTime.tryParse(map['created_at'] as String? ?? '') ?? DateTime.now(),
+      );
 }

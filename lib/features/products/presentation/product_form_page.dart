@@ -18,6 +18,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/gradient_button.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/page_scaffold.dart';
+import '../../../shared/widgets/remote_image.dart';
 import '../../../shared/widgets/section_label.dart';
 
 class ProductFormPage extends ConsumerStatefulWidget {
@@ -41,12 +42,20 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   final _serialController = TextEditingController();
   final _brandController = TextEditingController();
   final _modelController = TextEditingController();
+  final _storageController = TextEditingController();
+  final _ramController = TextEditingController();
+  final _batteryController = TextEditingController();
+  final _locationController = TextEditingController();
+  final _internalNotesController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _imageUrlController = TextEditingController();
 
   ProductStatus _status = ProductStatus.available;
   String _condition = 'Usado';
-  Uint8List? _pickedBytes;
+  bool _dualSim = false;
+  List<ProductExpense> _expenses = [];
+  List<String> _imageUrls = [];
+  final List<Uint8List> _pickedImages = [];
   bool _saving = false;
   bool _loaded = false;
 
@@ -62,6 +71,11 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     _serialController.dispose();
     _brandController.dispose();
     _modelController.dispose();
+    _storageController.dispose();
+    _ramController.dispose();
+    _batteryController.dispose();
+    _locationController.dispose();
+    _internalNotesController.dispose();
     _descriptionController.dispose();
     _imageUrlController.dispose();
     super.dispose();
@@ -80,19 +94,113 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     _serialController.text = product.serialNumber ?? '';
     _brandController.text = product.brand ?? '';
     _modelController.text = product.model ?? '';
+    _storageController.text = product.storage ?? '';
+    _ramController.text = product.ram ?? '';
+    _batteryController.text = product.batteryHealth ?? '';
+    _locationController.text = product.location ?? '';
+    _internalNotesController.text = product.internalNotes;
     _descriptionController.text = product.description;
-    _imageUrlController.text = product.imageUrl ?? '';
+    _imageUrls = product.imageUrls.isNotEmpty
+        ? List.of(product.imageUrls)
+        : product.imageUrl == null
+            ? []
+            : [product.imageUrl!];
+    _imageUrlController.text = '';
     _status = product.status;
     _condition = product.condition;
+    _dualSim = product.dualSim ?? false;
+    _expenses = product.expenses.isNotEmpty
+        ? List.of(product.expenses)
+        : product.extraCostCents > 0
+            ? [ProductExpense(description: 'Gastos adicionais', amountCents: product.extraCostCents)]
+            : [];
   }
 
-  Future<void> _pickImage() async {
+  Future<void> _pickImages() async {
     final picker = ImagePicker();
-    final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 82);
-    if (file == null) return;
-    final bytes = await file.readAsBytes();
-    if (!mounted) return;
-    setState(() => _pickedBytes = bytes);
+    final files = await picker.pickMultiImage(imageQuality: 82);
+    if (files.isEmpty) return;
+    final selected = <Uint8List>[];
+    for (final file in files) {
+      final bytes = await file.readAsBytes();
+      if (bytes.length > 5 * 1024 * 1024) {
+        if (mounted) AppSnackbar.error(context, 'Cada imagem deve ter no máximo 5 MB.');
+        continue;
+      }
+      selected.add(bytes);
+    }
+    if (!mounted || selected.isEmpty) return;
+    setState(() => _pickedImages.addAll(selected));
+  }
+
+  Future<void> _addExpense() async {
+    final descriptionController = TextEditingController();
+    final amountController = TextEditingController();
+    final added = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Adicionar gasto'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: descriptionController,
+              decoration: const InputDecoration(
+                labelText: 'Descrição',
+                hintText: 'Ex: frete, embalagem, taxa',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: amountController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Valor (R\$)', prefixText: 'R\$ '),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
+          FilledButton(
+            onPressed: () {
+              if (descriptionController.text.trim().isEmpty ||
+                  Formatters.parseCurrencyToCents(amountController.text) <= 0) {
+                return;
+              }
+              Navigator.of(context).pop(true);
+            },
+            child: const Text('Adicionar'),
+          ),
+        ],
+      ),
+    );
+    if (added == true) {
+      setState(() {
+        _expenses = [
+          ..._expenses,
+          ProductExpense(
+            description: descriptionController.text.trim(),
+            amountCents: Formatters.parseCurrencyToCents(amountController.text),
+          ),
+        ];
+      });
+    }
+    descriptionController.dispose();
+    amountController.dispose();
+  }
+
+  Future<void> _publishToMarketplace() async {
+    if (widget.productId == null) return;
+    try {
+      await ref.read(repositoryProvider).publishMarketplaceListing(
+            productId: widget.productId!,
+            priceCents: Formatters.parseCurrencyToCents(_priceController.text),
+            description: _descriptionController.text.trim(),
+          );
+      ref.invalidate(marketplaceFeedProvider);
+      if (mounted) AppSnackbar.success(context, 'Produto publicado no marketplace.');
+    } catch (error) {
+      if (mounted) AppSnackbar.error(context, 'Erro ao publicar: $error');
+    }
   }
 
   Future<void> _save() async {
@@ -104,21 +212,26 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
           ? null
           : await repo.getProduct(widget.productId!);
       final productId = existing?.id ?? const Uuid().v4();
-      String? imageUrl = _imageUrlController.text.trim().isEmpty ? null : _imageUrlController.text.trim();
-      if (_pickedBytes != null) {
-        imageUrl = await repo.uploadProductImage(
-          productId: productId,
-          bytes: _pickedBytes!,
-          extension: 'jpg',
-        );
+      final urls = List<String>.from(_imageUrls);
+      final typedUrl = _imageUrlController.text.trim();
+      if (typedUrl.isNotEmpty && !urls.contains(typedUrl)) {
+        urls.insert(0, typedUrl);
       }
+      for (final bytes in _pickedImages) {
+        urls.add(await repo.uploadProductImage(
+          productId: productId,
+          bytes: bytes,
+          extension: 'jpg',
+        ));
+      }
+      final primaryImageUrl = urls.isEmpty ? null : urls.first;
       final product = Product(
         id: productId,
         storeId: existing?.storeId ?? '',
         name: _nameController.text.trim(),
         description: _descriptionController.text.trim(),
         category: _categoryController.text.trim().isEmpty ? null : _categoryController.text.trim(),
-        imageUrl: imageUrl,
+        imageUrl: primaryImageUrl,
         condition: _condition,
         costCents: Formatters.parseCurrencyToCents(_costController.text),
         priceCents: Formatters.parseCurrencyToCents(_priceController.text),
@@ -129,6 +242,15 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
         serialNumber: _serialController.text.trim().isEmpty ? null : _serialController.text.trim(),
         brand: _brandController.text.trim().isEmpty ? null : _brandController.text.trim(),
         model: _modelController.text.trim().isEmpty ? null : _modelController.text.trim(),
+        storage: _storageController.text.trim().isEmpty ? null : _storageController.text.trim(),
+        ram: _ramController.text.trim().isEmpty ? null : _ramController.text.trim(),
+        batteryHealth: _batteryController.text.trim().isEmpty ? null : _batteryController.text.trim(),
+        dualSim: _dualSim,
+        location: _locationController.text.trim().isEmpty ? null : _locationController.text.trim(),
+        internalNotes: _internalNotesController.text.trim(),
+        extraCostCents: _expenses.fold(0, (sum, expense) => sum + expense.amountCents),
+        expenses: _expenses,
+        imageUrls: urls,
       );
       await repo.saveProduct(product);
       ref.invalidate(productsProvider);
@@ -183,17 +305,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
             AppCard(
               child: Column(
                 children: [
-                  if (_pickedBytes != null)
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-                      child: Image.memory(
-                        _pickedBytes!,
-                        height: 220,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                      ),
-                    )
-                  else
+                  if (_imageUrls.isEmpty && _pickedImages.isEmpty)
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 34),
@@ -215,19 +327,40 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                           Text('Adicionar imagem', style: Theme.of(context).textTheme.titleSmall),
                           const SizedBox(height: 4),
                           Text(
-                            'Galeria, câmera ou URL — até 5 MB (JPG, PNG, WebP ou GIF)',
+                            'Galeria, câmera ou URL — até 5 MB por foto (JPG, PNG, WebP ou GIF)',
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],
                       ),
+                    )
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (var index = 0; index < _imageUrls.length; index++)
+                          _ProductImageTile(
+                            url: _imageUrls[index],
+                            primary: index == 0,
+                            onRemove: () => setState(
+                              () => _imageUrls = List.of(_imageUrls)..removeAt(index),
+                            ),
+                          ),
+                        for (var index = 0; index < _pickedImages.length; index++)
+                          _ProductImageTile(
+                            bytes: _pickedImages[index],
+                            primary: _imageUrls.isEmpty && index == 0,
+                            onRemove: () => setState(() => _pickedImages.removeAt(index)),
+                          ),
+                      ],
                     ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: _pickImage,
+                          onPressed: _pickImages,
                           icon: const Icon(LucideIcons.image, size: 16),
                           label: const Text('Galeria de arquivos'),
                         ),
@@ -243,8 +376,12 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                             final file = await picker.pickImage(source: ImageSource.camera, imageQuality: 82);
                             if (file == null) return;
                             final bytes = await file.readAsBytes();
-                            if (!mounted) return;
-                            setState(() => _pickedBytes = bytes);
+                            if (!context.mounted) return;
+                            if (bytes.length > 5 * 1024 * 1024) {
+                              AppSnackbar.error(context, 'A imagem deve ter no máximo 5 MB.');
+                              return;
+                            }
+                            setState(() => _pickedImages.add(bytes));
                           },
                         ),
                       ),
@@ -254,8 +391,23 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                   TextFormField(
                     controller: _imageUrlController,
                     decoration: const InputDecoration(
-                      labelText: 'Ou cole uma URL de imagem (opcional)',
+                      labelText: 'Adicionar URL de imagem',
                       prefixIcon: Icon(LucideIcons.link, size: 18),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: () {
+                        final url = _imageUrlController.text.trim();
+                        if (url.isEmpty) return;
+                        setState(() {
+                          _imageUrls = [url, ..._imageUrls.where((item) => item != url)];
+                          _imageUrlController.clear();
+                        });
+                      },
+                      icon: const Icon(LucideIcons.plus, size: 15),
+                      label: const Text('Adicionar URL'),
                     ),
                   ),
                 ],
@@ -414,6 +566,85 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                             );
                     },
                   ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _locationController,
+                    decoration: const InputDecoration(
+                      labelText: 'Local',
+                      hintText: 'Ex: Vitrine A',
+                      prefixIcon: Icon(LucideIcons.mapPin, size: 18),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Gastos adicionais',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: _addExpense,
+                        icon: const Icon(LucideIcons.plus, size: 16),
+                        label: const Text('Adicionar gasto'),
+                      ),
+                    ],
+                  ),
+                  if (_expenses.isEmpty)
+                    Text(
+                      'Adicione frete, embalagem, taxas e outros custos para calcular o custo total.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    )
+                  else
+                    ..._expenses.asMap().entries.map(
+                          (entry) => ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            dense: true,
+                            leading: const Icon(LucideIcons.receipt, size: 17),
+                            title: Text(entry.value.description),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(Formatters.currency(entry.value.amountCents)),
+                                IconButton(
+                                  tooltip: 'Remover gasto',
+                                  onPressed: () => setState(() {
+                                    _expenses = List.of(_expenses)..removeAt(entry.key);
+                                  }),
+                                  icon: const Icon(LucideIcons.trash2, size: 16),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.primarySoft,
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(LucideIcons.calculator, size: 18, color: AppColors.primary),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Custo total: ${Formatters.currency(Formatters.parseCurrencyToCents(_costController.text) + _expenses.fold(0, (sum, e) => sum + e.amountCents))}',
+                            style: const TextStyle(
+                              fontFamily: 'Sora',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -503,6 +734,70 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                     },
                   ),
                   const SizedBox(height: 12),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final wide = constraints.maxWidth > 700;
+                      final fields = [
+                        TextFormField(
+                          controller: _storageController,
+                          decoration: const InputDecoration(
+                            labelText: 'Armazenamento',
+                            hintText: 'Ex: 256 GB',
+                          ),
+                        ),
+                        TextFormField(
+                          controller: _ramController,
+                          decoration: const InputDecoration(
+                            labelText: 'Memória RAM',
+                            hintText: 'Ex: 8 GB',
+                          ),
+                        ),
+                        TextFormField(
+                          controller: _batteryController,
+                          decoration: const InputDecoration(
+                            labelText: 'Saúde da bateria',
+                            hintText: 'Ex: 92%',
+                          ),
+                        ),
+                      ];
+                      return wide
+                          ? Row(
+                              children: [
+                                Expanded(child: fields[0]),
+                                const SizedBox(width: 12),
+                                Expanded(child: fields[1]),
+                                const SizedBox(width: 12),
+                                Expanded(child: fields[2]),
+                              ],
+                            )
+                          : Column(
+                              children: [
+                                fields[0],
+                                const SizedBox(height: 12),
+                                fields[1],
+                                const SizedBox(height: 12),
+                                fields[2],
+                              ],
+                            );
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Dual chip'),
+                    value: _dualSim,
+                    onChanged: (value) => setState(() => _dualSim = value),
+                  ),
+                  TextFormField(
+                    controller: _internalNotesController,
+                    minLines: 2,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      labelText: 'Detalhes internos',
+                      hintText: 'Anotações que não aparecem na vitrine.',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _descriptionController,
                     minLines: 3,
@@ -515,6 +810,58 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                 ],
               ),
             ),
+            if (isEditing) ...[
+              const SizedBox(height: AppTokens.space4),
+              OutlinedButton.icon(
+                onPressed: _publishToMarketplace,
+                icon: const Icon(LucideIcons.store, size: 16),
+                label: const Text('Anunciar no marketplace'),
+              ),
+              const SizedBox(height: AppTokens.space5),
+              SectionLabel(label: 'Histórico de vendas', icon: LucideIcons.barChart3),
+              const SizedBox(height: AppTokens.space2),
+              Builder(
+                builder: (context) {
+                  final productSales = (ref.watch(salesProvider).valueOrNull ?? [])
+                      .where((sale) => sale.items.any((item) => item.productId == productId))
+                      .toList();
+                  final quantity = productSales.fold<int>(
+                    0,
+                    (sum, sale) => sum + sale.items.where((item) => item.productId == productId).fold(0, (s, item) => s + item.quantity),
+                  );
+                  final revenue = productSales.fold(0, (sum, sale) => sum + sale.totalCents);
+                  final profit = productSales.fold(0, (sum, sale) => sum + sale.profitCents);
+                  return AppCard(
+                    child: productSales.isEmpty
+                        ? Text(
+                            'Nenhuma venda deste produto no período selecionado.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(child: _HistoryMetric(label: 'Vendas', value: '${productSales.length}')),
+                                  Expanded(child: _HistoryMetric(label: 'Unidades', value: '$quantity')),
+                                  Expanded(child: _HistoryMetric(label: 'Receita', value: Formatters.currency(revenue))),
+                                  Expanded(child: _HistoryMetric(label: 'Lucro', value: Formatters.currency(profit))),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: () => context.go('/vendas'),
+                                  child: const Text('Ver todas'),
+                                ),
+                              ),
+                            ],
+                          ),
+                  );
+                },
+              ),
+            ],
             const SizedBox(height: AppTokens.space5),
             GradientButton(
               label: isEditing ? 'Salvar alterações' : 'Cadastrar produto',
@@ -526,6 +873,110 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
             const SizedBox(height: AppTokens.space4),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _HistoryMetric extends StatelessWidget {
+  const _HistoryMetric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: TextStyle(
+            fontFamily: 'Sora',
+            fontSize: 8,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.7,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: const TextStyle(
+            fontFamily: 'Outfit',
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProductImageTile extends StatelessWidget {
+  const _ProductImageTile({
+    this.url,
+    this.bytes,
+    required this.primary,
+    required this.onRemove,
+  });
+
+  final String? url;
+  final Uint8List? bytes;
+  final bool primary;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 112,
+      height: 112,
+      child: Stack(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            child: bytes != null
+                ? Image.memory(bytes!, width: 112, height: 112, fit: BoxFit.cover)
+                : RemoteImage(url: url, width: 112, height: 112),
+          ),
+          if (primary)
+            Positioned(
+              left: 4,
+              top: 4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  'Principal',
+                  style: TextStyle(
+                    fontFamily: 'Sora',
+                    fontSize: 8,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            right: 2,
+            top: 2,
+            child: Material(
+              color: Colors.black.withValues(alpha: 0.65),
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onRemove,
+                child: const Padding(
+                  padding: EdgeInsets.all(4),
+                  child: Icon(LucideIcons.x, size: 14, color: Colors.white),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

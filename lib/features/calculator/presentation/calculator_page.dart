@@ -86,6 +86,7 @@ class _CalculatorPageState extends ConsumerState<CalculatorPage> {
                       setState(() {
                         _product = product;
                         _costController.text = Formatters.centsToInput(product.costCents);
+                        _extraController.text = Formatters.centsToInput(product.extraCostCents);
                         _priceController.text = Formatters.centsToInput(product.priceCents);
                       });
                     }

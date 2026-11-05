@@ -34,7 +34,7 @@ class _SearchFormPageState extends ConsumerState<SearchFormPage> {
   final _minPriceController = TextEditingController(text: '0,00');
   final _maxPriceController = TextEditingController();
   final _cityController = TextEditingController();
-  MarketplaceSource _source = MarketplaceSource.facebook;
+  MarketplaceSource _source = MarketplaceSource.enjoei;
   String _state = 'RJ';
   int _frequency = 30;
   SearchMode _mode = SearchMode.automatic;
@@ -71,6 +71,16 @@ class _SearchFormPageState extends ConsumerState<SearchFormPage> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_source != MarketplaceSource.enjoei && _cityController.text.trim().isEmpty) {
+      AppSnackbar.error(context, 'Informe a cidade para filtrar anúncios da OLX ou do Facebook.');
+      return;
+    }
+    final minCents = Formatters.parseCurrencyToCents(_minPriceController.text);
+    final maxCents = Formatters.parseCurrencyToCents(_maxPriceController.text);
+    if (minCents > 0 && maxCents > 0 && minCents > maxCents) {
+      AppSnackbar.error(context, 'O preço mínimo não pode ser maior que o máximo.');
+      return;
+    }
     setState(() => _saving = true);
     try {
       final search = RadarSearch(
@@ -188,11 +198,29 @@ class _SearchFormPageState extends ConsumerState<SearchFormPage> {
                         .map(
                           (source) => DropdownMenuItem(
                             value: source,
-                            child: Text(source.label),
+                            enabled: source.hasRealCollector,
+                            child: Text(
+                              switch (source) {
+                                MarketplaceSource.enjoei => 'Enjoei (coleta real)',
+                                MarketplaceSource.olx => 'OLX (Apify)',
+                                MarketplaceSource.facebook => 'Facebook (Apify)',
+                                MarketplaceSource.all => 'Todas as fontes (OLX + Facebook + Enjoei)',
+                              },
+                            ),
                           ),
                         )
                         .toList(),
                     onChanged: (value) => setState(() => _source = value ?? _source),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    switch (_source) {
+                      MarketplaceSource.enjoei => 'O Enjoei é consultado em tempo real e importa anúncios reais.',
+                      MarketplaceSource.olx => 'A OLX usa um actor autorizado no Apify. Configure APIFY_TOKEN e OLX_ACTOR_ID no Painel admin.',
+                      MarketplaceSource.facebook => 'O Facebook usa um actor oficial no Apify. Configure APIFY_TOKEN e FACEBOOK_ACTOR_ID no Painel admin.',
+                      MarketplaceSource.all => 'Consulta OLX, Facebook e Enjoei em paralelo; se uma fonte falhar, mostra os resultados das demais.',
+                    },
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 12),
                   LayoutBuilder(
@@ -308,8 +336,8 @@ class _SearchFormPageState extends ConsumerState<SearchFormPage> {
                   const SizedBox(height: 12),
                   _ModeTile(
                     icon: LucideIcons.sparkles,
-                    title: 'Automático',
-                    description: 'Você avalia os resultados e o sistema aprende sozinho o que deve priorizar nas próximas buscas.',
+                    title: 'Automática',
+                    description: 'Executa sozinha no intervalo configurado e avisa quando encontrar oportunidades novas.',
                     selected: _mode == SearchMode.automatic,
                     onTap: () => setState(() => _mode = SearchMode.automatic),
                   ),
@@ -317,7 +345,7 @@ class _SearchFormPageState extends ConsumerState<SearchFormPage> {
                   _ModeTile(
                     icon: LucideIcons.slidersHorizontal,
                     title: 'Manual',
-                    description: 'Você define regras claras para aumentar, reduzir ou bloquear oportunidades antes de salvar.',
+                    description: 'Só executa quando você tocar em “Executar agora”. Não entra no agendamento automático.',
                     selected: _mode == SearchMode.manual,
                     onTap: () => setState(() => _mode = SearchMode.manual),
                   ),

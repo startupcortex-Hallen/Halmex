@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -192,6 +194,16 @@ class AppSidebar extends ConsumerWidget {
                   active: _active(location, '/assinatura'),
                   onNavigate: onNavigate,
                 ),
+                if (user?.isPlatformAdmin == true) ...[
+                  const _Section(title: 'Administração'),
+                  _NavItem(
+                    icon: LucideIcons.shieldCheck,
+                    label: 'Painel admin',
+                    path: '/admin',
+                    active: _active(location, '/admin'),
+                    onNavigate: onNavigate,
+                  ),
+                ],
                 const _Section(title: 'Ajuda'),
                 _NavItem(
                   icon: LucideIcons.helpCircle,
@@ -203,7 +215,16 @@ class AppSidebar extends ConsumerWidget {
                 _NavExternal(
                   icon: LucideIcons.messageCircle,
                   label: 'Grupo WhatsApp',
-                  url: 'https://chat.whatsapp.com',
+                  url: AppConfig.groupWhatsApp.isNotEmpty
+                      ? AppConfig.groupWhatsApp
+                      : 'https://wa.me/${AppConfig.supportWhatsApp}',
+                ),
+                _NavExternal(
+                  icon: LucideIcons.users,
+                  label: 'Seja sócio',
+                  url: AppConfig.referralWhatsApp.isNotEmpty
+                      ? AppConfig.referralWhatsApp
+                      : 'https://wa.me/${AppConfig.supportWhatsApp}',
                 ),
               ],
             ),
@@ -382,7 +403,12 @@ class _NavExternal extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-          onTap: () {},
+          onTap: () async {
+            final uri = Uri.tryParse(url);
+            if (uri != null) {
+              await launchUrl(uri, mode: LaunchMode.externalApplication);
+            }
+          },
           child: Container(
             constraints: const BoxConstraints(minHeight: AppTokens.touchMin),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),

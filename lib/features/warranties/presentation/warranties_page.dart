@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/receipt_actions.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/filter_pill.dart';
@@ -353,13 +354,13 @@ class _Filters extends StatelessWidget {
   }
 }
 
-class _WarrantyCard extends StatelessWidget {
+class _WarrantyCard extends ConsumerWidget {
   const _WarrantyCard({required this.warranty});
 
   final Warranty warranty;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final status = warranty.computedStatus;
     return AppCard(
       padding: const EdgeInsets.all(AppTokens.space4),
@@ -418,6 +419,11 @@ class _WarrantyCard extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10),
               ),
             ],
+          ),
+          IconButton(
+            tooltip: 'Comprovante',
+            onPressed: () => ReceiptActions.shareWarranty(context, ref, warranty),
+            icon: const Icon(LucideIcons.receipt, size: 17),
           ),
         ],
       ),

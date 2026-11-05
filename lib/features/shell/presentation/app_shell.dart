@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,6 +24,41 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncPending());
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((results) {
+      if (!results.contains(ConnectivityResult.none)) {
+        _syncPending();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _connectivitySubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _syncPending() async {
+    final service = ref.read(offlineSyncServiceProvider);
+    if (service == null) return;
+    final pending = await service.pendingCount();
+    if (pending == 0) return;
+    try {
+      await service.sync(ref.read(repositoryProvider));
+      ref.invalidate(pendingOutboxProvider);
+      ref.invalidate(productsProvider);
+      ref.invalidate(salesProvider);
+      ref.invalidate(fiadosProvider);
+      ref.invalidate(dashboardProvider);
+    } catch (_) {
+      // The outbox keeps the entries for the next connectivity event.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +149,13 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (location.startsWith('/monitoramento/melhores')) return ('Melhores Oportunidades', 'Monitoramento');
     if (location.startsWith('/monitoramento/ultimas')) return ('Últimas Oportunidades', 'Monitoramento');
     if (location.startsWith('/monitoramento')) return ('Visão Geral', 'Monitoramento');
+    if (location.startsWith('/buscas-programadas') && location.endsWith('/oportunidades')) {
+      return ('Oportunidades', 'Busca programada');
+    }
+    if (location == '/buscas-programadas/nova') return ('Buscas Programadas', 'Nova busca');
+    if (location.startsWith('/buscas-programadas/editar')) {
+      return ('Buscas Programadas', 'Editar busca');
+    }
     if (location.startsWith('/buscas-programadas')) return ('Buscas Programadas', null);
     if (location.startsWith('/repasses')) return ('Marketplace de revendedores', 'Oportunidades');
     if (location.startsWith('/ferramentas/validador-imei/historico')) return ('Histórico de consultas', 'Validador de IMEI');

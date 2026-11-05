@@ -8,6 +8,7 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/receipt_actions.dart';
 import '../../../shared/widgets/amount_text.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -193,13 +194,13 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   }
 }
 
-class _SalesTable extends StatelessWidget {
+class _SalesTable extends ConsumerWidget {
   const _SalesTable({required this.sales});
 
   final List<Sale> sales;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Column(
       children: [
         Container(
@@ -215,7 +216,8 @@ class _SalesTable extends StatelessWidget {
               Expanded(flex: 2, child: _Header('DATA')),
               Expanded(flex: 2, child: _Header('PAGAMENTO')),
               Expanded(flex: 2, child: _Header('TOTAL', align: TextAlign.right)),
-              const SizedBox(width: 80, child: _Header('LUCRO', align: TextAlign.right)),
+               const SizedBox(width: 80, child: _Header('LUCRO', align: TextAlign.right)),
+               const SizedBox(width: 44, child: _Header('')),
             ],
           ),
         ),
@@ -280,6 +282,14 @@ class _SalesTable extends StatelessWidget {
                     child: AmountText(sale.profitCents, fontSize: 13, color: AppColors.primary),
                   ),
                 ),
+                SizedBox(
+                  width: 44,
+                  child: IconButton(
+                    tooltip: 'Comprovante',
+                    onPressed: () => ReceiptActions.shareSale(context, ref, sale),
+                    icon: const Icon(LucideIcons.receipt, size: 17),
+                  ),
+                ),
               ],
             ),
           ),
@@ -311,13 +321,13 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _SaleMobileCard extends StatelessWidget {
+class _SaleMobileCard extends ConsumerWidget {
   const _SaleMobileCard({required this.sale});
 
   final Sale sale;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return AppCard(
       padding: const EdgeInsets.all(AppTokens.space4),
       child: Column(
@@ -388,6 +398,13 @@ class _SaleMobileCard extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                         color: AppColors.primary,
                       ),
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      tooltip: 'Comprovante',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => ReceiptActions.shareSale(context, ref, sale),
+                      icon: const Icon(LucideIcons.receipt, size: 16),
                     ),
                   ],
                 ),

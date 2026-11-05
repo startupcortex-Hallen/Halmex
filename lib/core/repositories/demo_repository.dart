@@ -6,9 +6,11 @@ import 'package:collection/collection.dart';
 import 'package:uuid/uuid.dart';
 
 import '../data/demo_data.dart';
+import '../models/ad_generation.dart';
 import '../models/assistant_message.dart';
 import '../models/dashboard_stats.dart';
 import '../models/fiado.dart';
+import '../models/marketplace_listing.dart';
 import '../models/notification_item.dart';
 import '../models/plan.dart';
 import '../models/product.dart';
@@ -16,6 +18,7 @@ import '../models/radar.dart';
 import '../models/sale.dart';
 import '../models/service_order.dart';
 import '../models/store.dart';
+import '../models/store_photo.dart';
 import '../models/warranty.dart';
 import 'app_repository.dart';
 
@@ -44,6 +47,11 @@ class DemoRepository implements AppRepository {
   late List<NotificationItem> _notifications;
   late List<AssistantMessage> _assistantMessages;
   final List<Map<String, dynamic>> _imeiHistory = [];
+  final Map<String, int> _businessGoals = {};
+  final Set<String> _publishedProductIds = {};
+  final List<AdGeneration> _adGenerations = [];
+  final List<StorePhoto> _storePhotos = [];
+  bool _marketplaceAccepted = false;
   Store _store = DemoData.store;
 
   @override
@@ -61,6 +69,27 @@ class DemoRepository implements AppRepository {
   @override
   Future<List<Product>> getPublicProducts(String slug) async {
     return _products.where((e) => e.status == ProductStatus.available).toList();
+  }
+
+  @override
+  Future<List<StorePhoto>> getStorePhotos(String storeId) async => List.unmodifiable(_storePhotos);
+
+  @override
+  Future<void> addStorePhoto(String storeId, {required String url, String? storagePath}) async {
+    _storePhotos.add(
+      StorePhoto(
+        id: 'demo-photo-${DateTime.now().microsecondsSinceEpoch}',
+        storeId: storeId,
+        url: url,
+        storagePath: storagePath,
+        sortOrder: _storePhotos.length,
+      ),
+    );
+  }
+
+  @override
+  Future<void> deleteStorePhoto(String id) async {
+    _storePhotos.removeWhere((photo) => photo.id == id);
   }
 
   @override
@@ -174,7 +203,14 @@ class DemoRepository implements AppRepository {
   }
 
   @override
-  Future<List<Fiado>> getFiados() async => List.unmodifiable(_fiados);
+  Future<List<Fiado>> getFiados({DateTime? from, DateTime? to}) async {
+    return _fiados.where((fiado) {
+      if (from != null && fiado.createdAt.isBefore(from)) return false;
+      if (to != null && fiado.createdAt.isAfter(to)) return false;
+      return true;
+    }).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
 
   @override
   Future<Fiado> saveFiado(Fiado fiado) async {
@@ -244,7 +280,33 @@ class DemoRepository implements AppRepository {
   }
 
   @override
+  Future<String> uploadDocumentPdf({
+    required Uint8List bytes,
+    required String filename,
+  }) async {
+    return 'demo-documents/$filename.pdf';
+  }
+
+  @override
+  Future<void> saveDocumentRecord({
+    required String type,
+    String? referenceType,
+    String? referenceId,
+    required String number,
+    required Map<String, dynamic> metadata,
+    String? storagePath,
+  }) async {}
+
+  @override
   Future<List<RadarSearch>> getSearches() async => List.unmodifiable(_searches);
+
+  @override
+  Future<List<Map<String, dynamic>>> runSearch({
+    required String storeId,
+    String? searchId,
+  }) async {
+    throw StateError('O Radar real exige Supabase configurado.');
+  }
 
   @override
   Future<RadarSearch> saveSearch(RadarSearch search) async {
@@ -283,6 +345,85 @@ class DemoRepository implements AppRepository {
   }
 
   @override
+  Future<bool> hasMarketplaceTerms() async => _marketplaceAccepted;
+
+  @override
+  Future<void> acceptMarketplaceTerms() async {
+    _marketplaceAccepted = true;
+  }
+
+  @override
+  Future<List<MarketplaceListing>> getMarketplaceFeed() async {
+    if (!_marketplaceAccepted) return const [];
+    return _products
+        .where((product) => product.status == ProductStatus.available)
+        .map(
+          (product) => MarketplaceListing(
+            id: 'demo-listing-${product.id}',
+            productId: product.id,
+            title: product.name,
+            description: product.description,
+            priceCents: product.priceCents,
+            condition: product.condition,
+            imageUrl: product.imageUrl,
+            storeId: _store.id,
+            storeName: _store.name,
+            storeSlug: _store.slug,
+            city: _store.city,
+            state: _store.state,
+            whatsapp: _store.whatsapp,
+            publishedAt: DateTime.now(),
+            isMine: true,
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<void> publishMarketplaceListing({
+    required String productId,
+    required int priceCents,
+    String description = '',
+  }) async {
+    if (!_marketplaceAccepted) {
+      throw StateError('Aceite os termos do marketplace.');
+    }
+    _publishedProductIds.add(productId);
+  }
+
+  @override
+  Future<void> unpublishMarketplaceListing(String listingId) async {
+    final productId = listingId.replaceFirst('demo-listing-', '');
+    _publishedProductIds.remove(productId);
+  }
+
+  @override
+  Future<String> importOpportunityAsProduct(
+    String opportunityId, {
+    int costCents = 0,
+    int priceCents = 0,
+  }) async {
+    final opportunity = _opportunities.where((item) => item.id == opportunityId).firstOrNull;
+    if (opportunity == null) throw StateError('Oportunidade não encontrada.');
+    final product = Product(
+      id: _uuid.v4(),
+      storeId: DemoData.storeId,
+      name: opportunity.title,
+      description: opportunity.description,
+      category: 'Importado',
+      imageUrl: opportunity.imageUrl,
+      costCents: costCents,
+      priceCents: priceCents > 0 ? priceCents : opportunity.priceCents,
+      stockQuantity: 1,
+    );
+    _products = [product, ..._products];
+    _opportunities = _opportunities
+        .map((item) => item.id == opportunityId ? item.copyWith(status: OpportunityStatus.saved) : item)
+        .toList();
+    return product.id;
+  }
+
+  @override
   Future<DashboardStats> getDashboard({DateTime? from, DateTime? to}) async {
     final now = DateTime.now();
     final start = from ?? DateTime(now.year, now.month, 1);
@@ -310,15 +451,27 @@ class DemoRepository implements AppRepository {
   }
 
   @override
-  Future<List<ChartPoint>> getRevenueSeries({int days = 7}) async {
-    final now = DateTime.now();
+  Future<List<ChartPoint>> getRevenueSeries({DateTime? from, DateTime? to}) async {
+    final start = from ?? DateTime.now().subtract(const Duration(days: 6));
+    final end = to ?? DateTime.now();
+    final days = end.difference(start).inDays + 1;
     return List.generate(days, (index) {
-      final date = now.subtract(Duration(days: days - 1 - index));
+      final date = DateTime(start.year, start.month, start.day + index);
       final total = _sales
           .where((s) => s.soldAt.year == date.year && s.soldAt.month == date.month && s.soldAt.day == date.day)
           .fold(0, (sum, s) => sum + s.totalCents);
       return ChartPoint(label: '${date.day}', valueCents: total);
     });
+  }
+
+  @override
+  Future<int> getBusinessGoal(int year, int month) async {
+    return _businessGoals['$year-$month'] ?? 0;
+  }
+
+  @override
+  Future<void> setBusinessGoal(int year, int month, int goalCents) async {
+    _businessGoals['$year-$month'] = goalCents;
   }
 
   @override
@@ -334,6 +487,17 @@ class DemoRepository implements AppRepository {
   @override
   Future<void> markAllNotificationsRead() async {
     _notifications = _notifications.map((e) => e.copyWith(read: true)).toList();
+  }
+
+  final Map<String, dynamic> _notificationPreferences = {};
+
+  @override
+  Future<Map<String, dynamic>> getNotificationPreferences() async =>
+      Map<String, dynamic>.from(_notificationPreferences);
+
+  @override
+  Future<void> saveNotificationPreferences(Map<String, dynamic> values) async {
+    _notificationPreferences.addAll(values);
   }
 
   @override
@@ -409,7 +573,13 @@ class DemoRepository implements AppRepository {
   }
 
   @override
-  Future<List<Map<String, dynamic>>> getImeiHistory() async => List.unmodifiable(_imeiHistory);
+  Future<List<Map<String, dynamic>>> getImeiHistory() async {
+    final seen = <String>{};
+    return _imeiHistory.where((item) {
+      final imei = item['imei'] as String? ?? '';
+      return imei.isNotEmpty && seen.add(imei);
+    }).toList();
+  }
 
   @override
   Future<String> generateAdCopy({
@@ -431,6 +601,21 @@ $price à vista, com procedência conferida e IMEI validado.
 • Garantia de 30 dias$safeDetails
 
 Chame no direct para ver fotos e combinar a entrega. $platform''';
+  }
+
+  @override
+  Future<List<AdGeneration>> getAdGenerations() async => List.unmodifiable(_adGenerations);
+
+  @override
+  Future<AdGeneration> saveAdGeneration(AdGeneration generation) async {
+    _adGenerations.removeWhere((item) => item.id == generation.id);
+    _adGenerations.insert(0, generation);
+    return generation;
+  }
+
+  @override
+  Future<void> deleteAdGeneration(String id) async {
+    _adGenerations.removeWhere((item) => item.id == id);
   }
 
   @override

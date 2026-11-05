@@ -2,8 +2,10 @@
 
 **Projeto:** reconstrução funcional do BriquePRO em Flutter + Supabase  
 **Diretório:** `D:\aplicativos\brique`  
-**Data:** 04/11/2026  
+**Data:** 05/11/2026  
 **Tipo:** white-label, com marca e ativos próprios, sem cópia de código-fonte proprietário.
+
+> **Estado em 05/11/2026:** o P0 foi executado no Supabase real: schema, buckets, planos, RLS, 6 Edge Functions, Auth, `.env` e builds Web/APK. O APK release autentica, persiste dados e foi validado no emulador Pixel_8. Consulte `AUDITORIA_BRIQUEPRO.md` e `PLANO_IMPLEMENTACAO_BRIQUEPRO.md` para o que ainda falta (Radar real, documentos automáticos, galerias, push/Telegram, Kiwify, offline e importação do catálogo original).
 
 ---
 
@@ -33,7 +35,7 @@ O layout foi reconstruído com fidelidade ao observado no original: tema escuro,
 | Item | Resultado |
 |---|---|
 | `flutter analyze` | **No issues found** |
-| `flutter test` | **2 testes passando** |
+| `flutter test` | **12 testes passando** |
 | `flutter build web --release` | **Sucesso** |
 | `flutter build apk --release` | **Sucesso** |
 | APK gerado | `build/app/outputs/flutter-apk/app-release.apk` |
@@ -45,7 +47,7 @@ O layout foi reconstruído com fidelidade ao observado no original: tema escuro,
 
 | Item | O que falta |
 |---|---|
-| Supabase | `SUPABASE_ANON_KEY` e access token/DB URL para aplicar migration e testar RLS real |
+| Supabase | **Configurado** em 05/11/2026; falta apenas definir domínio de produção para redirects de Auth |
 | Gemini | `GEMINI_API_KEY` (free tier) — sem ela, o fallback local funciona |
 | Kiwify | Conta, links de checkout e `KIWIFY_WEBHOOK_TOKEN` |
 | IMEI | `INFOSIMPLES_TOKEN` (opcional) |
@@ -481,7 +483,7 @@ A estrutura e as dependências estão preparadas (Drift/SQLite), mas a fila de s
 
 ```text
 flutter analyze  → No issues found
-flutter test     → 2 testes passando
+flutter test     → 12 testes passando
 flutter build web --release → sucesso
 flutter build apk --release → sucesso
 ```
@@ -521,8 +523,8 @@ Requer macOS/CI. Estrutura presente em `ios/`.
 ## 14. Limitações e pendências
 
 1. **Credenciais reais** ainda não foram colocadas no `.env`.
-2. **Migration** precisa ser aplicada no Supabase.
-3. **Edge Functions** precisam ser publicadas.
+2. **Migration** aplicada no Supabase em 05/11/2026.
+3. **Edge Functions** publicadas em 05/11/2026; dependem de secrets para IA/IMEI/Kiwify/Telegram.
 4. **Kiwify** precisa dos links e token do proprietário.
 5. **Gemini** é opcional; sem chave, o fallback local funciona.
 6. **IMEI oficial** depende de provedor autorizado.
@@ -581,7 +583,7 @@ Consulte `docs/ROADMAP.md`. Próximas fases recomendadas:
 
 ## 18. Conclusão
 
-A reconstrução white-label do BriquePRO está com a base funcional completa, compilando para Web e Android, com backend SQL/RLS e Edge Functions prontos para receber as credenciais. O modo demonstração permite validar toda a experiência imediatamente; para produção, basta configurar Supabase, Gemini/Kiwify e demais provedores e aplicar a migration.
+O P0 da reconstrução white-label do BriquePRO está concluído: banco, RLS, buckets, Edge Functions, Auth, builds Web/APK e testes reais. O APK release autentica e persiste dados. A paridade funcional ainda depende dos itens listados em `PLANO_IMPLEMENTACAO_BRIQUEPRO.md`, principalmente documentos automáticos, galerias da loja, Radar autorizado, push/Telegram, Kiwify, offline com conflitos e importação do catálogo original.
 
 ---
 
@@ -649,7 +651,7 @@ adb install -r build\app\outputs\flutter-apk\app-release.apk
 Resultados:
 
 - `flutter analyze`: No issues found.
-- `flutter test`: 10 testes passando.
+- `flutter test`: 12 testes passando.
 - Web: `build/web`.
 - Android: `build/app/outputs/flutter-apk/app-release.apk` (66.8 MB).
 - Emulador: `Pixel_8_Fresh` com APK instalado e fluxos principais validados.

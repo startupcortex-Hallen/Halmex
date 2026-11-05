@@ -38,7 +38,7 @@ class _AdOptimizerPageState extends ConsumerState<AdOptimizerPage> {
 
   @override
   Widget build(BuildContext context) {
-    final generations = ref.watch(adGenerationsProvider);
+    final generations = ref.watch(adGenerationsProvider).valueOrNull ?? const <AdGeneration>[];
     final filtered = generations.where((generation) {
       final normalized = _search.trim().toLowerCase();
       final matchesSearch = normalized.isEmpty ||
@@ -184,9 +184,10 @@ class _GenerationCard extends ConsumerWidget {
               ),
               IconButton(
                 tooltip: 'Excluir',
-                onPressed: () {
-                  ref.read(adGenerationsProvider.notifier).remove(generation.id);
-                  AppSnackbar.success(context, 'Geração excluída.');
+                onPressed: () async {
+                  await ref.read(repositoryProvider).deleteAdGeneration(generation.id);
+                  ref.invalidate(adGenerationsProvider);
+                  if (context.mounted) AppSnackbar.success(context, 'Geração excluída.');
                 },
                 icon: const Icon(LucideIcons.trash2, size: 17),
               ),

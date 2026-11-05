@@ -12,6 +12,12 @@ verify_jwt = true
 [functions.radar-import]
 verify_jwt = true
 
+[functions.admin-api]
+verify_jwt = true
+
+[functions.radar-run]
+verify_jwt = false
+
 [functions.telegram-notify]
 verify_jwt = false
 

@@ -27,7 +27,7 @@ serve(async (req) => {
     await requireStoreMember(service, user.id, storeId);
 
     try {
-      await consumeQuota(service, storeId, 'ai', 1);
+      await consumeQuota(service, storeId, 'ai_ads', 1);
     } catch (error) {
       if (String(error).includes('QUOTA_EXCEEDED')) {
         return errorResponse('Sua cota de IA do mês acabou. Faça upgrade para continuar.', 429);

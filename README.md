@@ -2,7 +2,14 @@
 
 Reconstrução funcional do BriquePRO em Flutter + Supabase, com identidade white-label e foco em gestão de revenda, radar de oportunidades, IA, validação de IMEI, documentos e vitrine pública.
 
+## Acesso online
+
+- **Web:** https://startupcortex-hallen.github.io/Brique/
+- **Manual do cliente:** [docs/MANUAL_CLIENTE.md](docs/MANUAL_CLIENTE.md)
+
 ## Status atual
+
+> **05/11/2026:** P0 concluído no Supabase real (schema, buckets, RLS, Edge Functions, Auth, `.env`), APK release assinado e testado no emulador, login/dashboard/produtos/venda reais funcionando. Itens pendentes em `PLANO_IMPLEMENTACAO_BRIQUEPRO.md`.
 
 - Frontend Flutter com Android, Web e iOS (estrutura).
 - Design system fiel ao observado (tema escuro, primária `#2bcc7c`, Sora/Outfit/Geist Mono).

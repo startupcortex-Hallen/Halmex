@@ -8,6 +8,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/data/brazilian_states.dart';
 import '../../../core/models/store.dart';
+import '../../../core/models/store_photo.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -32,8 +33,15 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
   final _nameController = TextEditingController();
   final _slugController = TextEditingController();
   final _descriptionController = TextEditingController();
+  final _storeTitleController = TextEditingController();
+  final _bioController = TextEditingController();
   final _whatsappController = TextEditingController();
   final _cityController = TextEditingController();
+  final _zipController = TextEditingController();
+  final _streetController = TextEditingController();
+  final _numberController = TextEditingController();
+  final _complementController = TextEditingController();
+  final _neighborhoodController = TextEditingController();
   final _logoController = TextEditingController();
   final _coverController = TextEditingController();
   final _bankController = TextEditingController();
@@ -44,8 +52,12 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
   final _emitterDocumentController = TextEditingController();
 
   String _state = 'RJ';
+  String _theme = 'dark';
+  String _ctaPreset = 'briquepro';
   bool _isPublic = false;
+  bool _syncProducts = true;
   bool _saving = false;
+  bool _galleryLoading = false;
   bool _loaded = false;
   Uint8List? _logoBytes;
   Uint8List? _coverBytes;
@@ -64,13 +76,65 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
     });
   }
 
+  Future<void> _addGalleryPhotos(String storeId, int currentCount) async {
+    final remaining = 12 - currentCount;
+    if (remaining <= 0) {
+      AppSnackbar.error(context, 'A galeria permite no máximo 12 fotos.');
+      return;
+    }
+    final files = await ImagePicker().pickMultiImage(imageQuality: 82);
+    if (files.isEmpty) return;
+    setState(() => _galleryLoading = true);
+    try {
+      final repo = ref.read(repositoryProvider);
+      var added = 0;
+      for (final file in files) {
+        if (added >= remaining) break;
+        final bytes = await file.readAsBytes();
+        if (bytes.length > 5 * 1024 * 1024) {
+          if (mounted) AppSnackbar.error(context, 'Cada foto deve ter no máximo 5 MB.');
+          continue;
+        }
+        final url = await repo.uploadStoreAsset(
+          storeId: storeId,
+          bytes: bytes,
+          filename: 'gallery-${DateTime.now().millisecondsSinceEpoch}-$added.jpg',
+        );
+        await repo.addStorePhoto(storeId, url: url);
+        added++;
+      }
+      ref.invalidate(storePhotosProvider(storeId));
+      if (mounted && added > 0) AppSnackbar.success(context, '$added foto(s) adicionada(s).');
+    } catch (error) {
+      if (mounted) AppSnackbar.error(context, 'Erro ao adicionar fotos: $error');
+    } finally {
+      if (mounted) setState(() => _galleryLoading = false);
+    }
+  }
+
+  Future<void> _removeGalleryPhoto(String storeId, StorePhoto photo) async {
+    try {
+      await ref.read(repositoryProvider).deleteStorePhoto(photo.id);
+      ref.invalidate(storePhotosProvider(storeId));
+    } catch (error) {
+      if (mounted) AppSnackbar.error(context, 'Erro ao remover foto: $error');
+    }
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
     _slugController.dispose();
     _descriptionController.dispose();
+    _storeTitleController.dispose();
+    _bioController.dispose();
     _whatsappController.dispose();
     _cityController.dispose();
+    _zipController.dispose();
+    _streetController.dispose();
+    _numberController.dispose();
+    _complementController.dispose();
+    _neighborhoodController.dispose();
     _logoController.dispose();
     _coverController.dispose();
     _bankController.dispose();
@@ -88,8 +152,15 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
     _nameController.text = store.name;
     _slugController.text = store.slug;
     _descriptionController.text = store.description;
+    _storeTitleController.text = store.storeTitle;
+    _bioController.text = store.bio;
     _whatsappController.text = store.whatsapp ?? '';
     _cityController.text = store.city ?? '';
+    _zipController.text = store.zipCode ?? '';
+    _streetController.text = store.street ?? '';
+    _numberController.text = store.addressNumber ?? '';
+    _complementController.text = store.addressComplement ?? '';
+    _neighborhoodController.text = store.neighborhood ?? '';
     _logoController.text = store.logoUrl ?? '';
     _coverController.text = store.coverUrl ?? '';
     _bankController.text = store.bankName ?? '';
@@ -99,7 +170,10 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
     _emitterNameController.text = store.documentEmitterName ?? '';
     _emitterDocumentController.text = store.documentEmitterDocument ?? '';
     _state = store.state ?? 'RJ';
+    _theme = store.storefrontTheme;
+    _ctaPreset = store.ctaColorPreset;
     _isPublic = store.isPublic;
+    _syncProducts = store.syncProducts;
   }
 
   Future<void> _save(Store current) async {
@@ -126,9 +200,19 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
         name: _nameController.text.trim(),
         slug: _slugController.text.trim(),
         description: _descriptionController.text.trim(),
+        storeTitle: _storeTitleController.text.trim(),
+        bio: _bioController.text.trim(),
         whatsapp: _whatsappController.text.trim(),
         city: _cityController.text.trim(),
         state: _state,
+        zipCode: _zipController.text.trim(),
+        street: _streetController.text.trim(),
+        addressNumber: _numberController.text.trim(),
+        addressComplement: _complementController.text.trim(),
+        neighborhood: _neighborhoodController.text.trim(),
+        storefrontTheme: _theme,
+        ctaColorPreset: _ctaPreset,
+        syncProducts: _syncProducts,
         logoUrl: _logoController.text.trim(),
         coverUrl: _coverController.text.trim(),
         bankName: _bankController.text.trim(),
@@ -158,6 +242,7 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
       data: (store) {
         _load(store);
         final products = ref.watch(productsProvider).valueOrNull ?? [];
+        final photosAsync = ref.watch(storePhotosProvider(store.id));
         return PageScaffold(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -372,6 +457,22 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                       decoration: const InputDecoration(labelText: 'Descrição da loja'),
                     ),
                     const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _storeTitleController,
+                      decoration: const InputDecoration(
+                        labelText: 'Título da loja',
+                        hintText: 'Aparece como destaque na vitrine',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _bioController,
+                      minLines: 2,
+                      maxLines: 4,
+                      maxLength: 300,
+                      decoration: const InputDecoration(labelText: 'Bio da loja'),
+                    ),
+                    const SizedBox(height: 12),
                     LayoutBuilder(
                       builder: (context, constraints) {
                         final wide = constraints.maxWidth > 700;
@@ -403,6 +504,198 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                                   Expanded(flex: 2, child: fields[0]),
                                   const SizedBox(width: 12),
                                   Expanded(flex: 2, child: fields[1]),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: fields[2]),
+                                ],
+                              )
+                            : Column(
+                                children: [
+                                  fields[0],
+                                  const SizedBox(height: 12),
+                                  fields[1],
+                                  const SizedBox(height: 12),
+                                  fields[2],
+                                ],
+                              );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppTokens.space5),
+              SectionLabel(label: 'Galeria de fotos', icon: LucideIcons.image),
+              const SizedBox(height: AppTokens.space2),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Até 12 fotos da loja, produtos ou ambiente.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 12),
+                    photosAsync.when(
+                      loading: () => const Center(child: CircularProgressIndicator()),
+                      error: (error, _) => Text('Erro ao carregar fotos: $error'),
+                      data: (photos) => photos.isEmpty
+                          ? Text(
+                              'Nenhuma foto na galeria.',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            )
+                          : Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: photos
+                                  .map(
+                                    (photo) => SizedBox(
+                                      width: 104,
+                                      height: 104,
+                                      child: Stack(
+                                        children: [
+                                          ClipRRect(
+                                            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                                            child: RemoteImage(
+                                              url: photo.url,
+                                              width: 104,
+                                              height: 104,
+                                            ),
+                                          ),
+                                          Positioned(
+                                            right: 2,
+                                            top: 2,
+                                            child: Material(
+                                              color: Colors.black.withValues(alpha: 0.65),
+                                              shape: const CircleBorder(),
+                                              child: InkWell(
+                                                customBorder: const CircleBorder(),
+                                                onTap: () => _removeGalleryPhoto(store.id, photo),
+                                                child: const Padding(
+                                                  padding: EdgeInsets.all(4),
+                                                  child: Icon(LucideIcons.x, size: 14, color: Colors.white),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _galleryLoading
+                          ? null
+                          : () => _addGalleryPhotos(
+                                store.id,
+                                ref.read(storePhotosProvider(store.id)).valueOrNull?.length ?? 0,
+                              ),
+                      icon: const Icon(LucideIcons.image, size: 16),
+                      label: Text(_galleryLoading ? 'Enviando fotos...' : 'Adicionar fotos'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppTokens.space5),
+              SectionLabel(label: 'Aparência da vitrine', icon: LucideIcons.palette),
+              const SizedBox(height: AppTokens.space2),
+              AppCard(
+                child: Column(
+                  children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: _theme,
+                      decoration: const InputDecoration(labelText: 'Tema da vitrine'),
+                      items: const [
+                        DropdownMenuItem(value: 'dark', child: Text('Escuro')),
+                        DropdownMenuItem(value: 'light', child: Text('Claro')),
+                        DropdownMenuItem(value: 'system', child: Text('Seguir dispositivo')),
+                      ],
+                      onChanged: (value) => setState(() => _theme = value ?? _theme),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue: _ctaPreset,
+                      decoration: const InputDecoration(labelText: 'Cor de destaque'),
+                      items: const [
+                        DropdownMenuItem(value: 'briquepro', child: Text('Verde BriquePRO')),
+                        DropdownMenuItem(value: 'azul', child: Text('Azul')),
+                        DropdownMenuItem(value: 'roxo', child: Text('Roxo')),
+                        DropdownMenuItem(value: 'terracota', child: Text('Terracota')),
+                        DropdownMenuItem(value: 'neutro', child: Text('Neutro')),
+                      ],
+                      onChanged: (value) => setState(() => _ctaPreset = value ?? _ctaPreset),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Sincronizar com estoque'),
+                      subtitle: const Text('Produtos disponíveis com estoque aparecem na vitrine.'),
+                      value: _syncProducts,
+                      onChanged: (value) => setState(() => _syncProducts = value),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppTokens.space5),
+              SectionLabel(label: 'Endereço', icon: LucideIcons.mapPin),
+              const SizedBox(height: AppTokens.space2),
+              AppCard(
+                child: Column(
+                  children: [
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final wide = constraints.maxWidth > 700;
+                        final fields = [
+                          TextFormField(
+                            controller: _zipController,
+                            decoration: const InputDecoration(labelText: 'CEP', hintText: '00000-000'),
+                          ),
+                          TextFormField(
+                            controller: _streetController,
+                            decoration: const InputDecoration(labelText: 'Logradouro', hintText: 'Rua, avenida...'),
+                          ),
+                        ];
+                        return wide
+                            ? Row(
+                                children: [
+                                  Expanded(child: fields[0]),
+                                  const SizedBox(width: 12),
+                                  Expanded(flex: 2, child: fields[1]),
+                                ],
+                              )
+                            : Column(
+                                children: [
+                                  fields[0],
+                                  const SizedBox(height: 12),
+                                  fields[1],
+                                ],
+                              );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final wide = constraints.maxWidth > 700;
+                        final fields = [
+                          TextFormField(
+                            controller: _numberController,
+                            decoration: const InputDecoration(labelText: 'Número'),
+                          ),
+                          TextFormField(
+                            controller: _complementController,
+                            decoration: const InputDecoration(labelText: 'Complemento'),
+                          ),
+                          TextFormField(
+                            controller: _neighborhoodController,
+                            decoration: const InputDecoration(labelText: 'Bairro'),
+                          ),
+                        ];
+                        return wide
+                            ? Row(
+                                children: [
+                                  Expanded(child: fields[0]),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: fields[1]),
                                   const SizedBox(width: 12),
                                   Expanded(child: fields[2]),
                                 ],

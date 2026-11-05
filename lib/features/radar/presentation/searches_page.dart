@@ -42,6 +42,7 @@ class _SearchesPageState extends ConsumerState<SearchesPage> {
   @override
   Widget build(BuildContext context) {
     final searchesAsync = ref.watch(searchesProvider);
+    final runningSearches = ref.watch(runningSearchesProvider);
     final isMobile = Responsive.isMobile(context);
     return PageScaffold(
       child: Column(
@@ -57,6 +58,22 @@ class _SearchesPageState extends ConsumerState<SearchesPage> {
               ),
             ],
           ),
+          if (runningSearches.isNotEmpty) ...[
+            const SizedBox(height: AppTokens.space3),
+            AppCard(
+              child: Row(
+                children: const [
+                  SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(child: Text('Varrendo fontes conectadas...')),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: AppTokens.space4),
           searchesAsync.when(
             loading: () => const Padding(
@@ -158,7 +175,7 @@ class _SearchesPageState extends ConsumerState<SearchesPage> {
                       child: EmptyState(
                         icon: LucideIcons.radar,
                         title: 'Nenhuma busca encontrada',
-                        message: 'Crie uma busca automática para monitorar OLX, Facebook e Enjoei.',
+                        message: 'Crie uma busca para monitorar Enjoei, OLX e Facebook com dados reais.',
                         actionLabel: 'Nova busca',
                         onAction: () => context.go('/buscas-programadas/nova'),
                       ),
@@ -226,6 +243,7 @@ class _SearchTable extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final runningIds = ref.watch(runningSearchesProvider);
     return Column(
       children: [
         Container(
@@ -287,7 +305,10 @@ class _SearchTable extends ConsumerWidget {
                 ),
                 Expanded(
                   flex: 2,
-                  child: Text('${search.frequencyMinutes} min', style: Theme.of(context).textTheme.bodySmall),
+                  child: Text(
+                    '${search.frequencyMinutes} min\n${search.runsAutomatically ? 'Automática' : 'Manual'}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ),
                 Expanded(
                   flex: 2,
@@ -305,6 +326,15 @@ class _SearchTable extends ConsumerWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
+                      if (runningIds.contains(search.id))
+                        const Padding(
+                          padding: EdgeInsets.only(right: 8),
+                          child: SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
                       SizedBox(
                         height: 36,
                         child: FilledButton.icon(
@@ -313,7 +343,7 @@ class _SearchTable extends ConsumerWidget {
                             foregroundColor: AppColors.primary,
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                           ),
-                          onPressed: () => context.go('/buscas-programadas//oportunidades'),
+                          onPressed: () => context.go('/buscas-programadas/${search.id}/oportunidades'),
                           icon: const Icon(LucideIcons.externalLink, size: 13),
                           label: const Text('Ver oportunidades'),
                         ),
@@ -321,8 +351,9 @@ class _SearchTable extends ConsumerWidget {
                       PopupMenuButton<String>(
                         tooltip: 'Ações da busca',
                         icon: const Icon(LucideIcons.moreVertical, size: 18),
-                        onSelected: (value) => _handle(context, ref, search, value),
+                        onSelected: (value) => _handleSearchAction(context, ref, search, value),
                         itemBuilder: (context) => [
+                          const PopupMenuItem(value: 'run', child: Text('Executar agora')),
                           PopupMenuItem(
                             value: 'toggle',
                             child: Text(search.active ? 'Pausar' : 'Ativar'),
@@ -341,34 +372,71 @@ class _SearchTable extends ConsumerWidget {
       ],
     );
   }
+}
 
-  Future<void> _handle(
-    BuildContext context,
-    WidgetRef ref,
-    RadarSearch search,
-    String value,
-  ) async {
-    switch (value) {
-      case 'toggle':
-        await ref.read(repositoryProvider).toggleSearch(search.id, !search.active);
-        ref.invalidate(searchesProvider);
-        if (context.mounted) AppSnackbar.success(context, 'Busca atualizada.');
-      case 'edit':
-        context.go('/buscas-programadas/editar/${search.id}');
-      case 'delete':
-        final confirmed = await ConfirmDialog.show(
-          context,
-          title: 'Excluir busca?',
-          message: 'A busca “${search.name}” e suas oportunidades serão removidas.',
-          confirmLabel: 'Excluir',
-          destructive: true,
-        );
-        if (!confirmed) return;
-        await ref.read(repositoryProvider).deleteSearch(search.id);
-        ref.invalidate(searchesProvider);
-        ref.invalidate(opportunitiesProvider);
-        if (context.mounted) AppSnackbar.success(context, 'Busca excluída.');
-    }
+Future<void> _handleSearchAction(
+  BuildContext context,
+  WidgetRef ref,
+  RadarSearch search,
+  String value,
+) async {
+  switch (value) {
+      case 'run':
+        if (ref.read(runningSearchesProvider).contains(search.id)) {
+          if (context.mounted) AppSnackbar.info(context, 'Esta busca já está em execução.');
+          return;
+        }
+        ref.read(runningSearchesProvider.notifier).update((ids) => {...ids, search.id});
+        try {
+          if (context.mounted) {
+            final label = search.source == MarketplaceSource.all ? 'fontes conectadas' : search.source.label;
+            AppSnackbar.info(context, 'Varrendo $label em tempo real...');
+          }
+          final results = await ref.read(repositoryProvider).runSearch(
+                storeId: search.storeId,
+                searchId: search.id,
+              );
+          ref.invalidate(searchesProvider);
+          ref.invalidate(opportunitiesProvider);
+          ref.invalidate(notificationsProvider);
+          final inserted = results.fold<int>(0, (sum, item) => sum + ((item['inserted'] as num?)?.toInt() ?? 0));
+          final updated = results.fold<int>(0, (sum, item) => sum + ((item['updated'] as num?)?.toInt() ?? 0));
+          final imported = results.fold<int>(0, (sum, item) => sum + ((item['imported'] as num?)?.toInt() ?? 0));
+          final error = results.where((item) => item['error'] != null).map((item) => item['error']).join(' ');
+          if (context.mounted) {
+            if (error.isNotEmpty) {
+              AppSnackbar.error(context, 'Radar parcial: $error');
+            } else {
+              AppSnackbar.success(
+                context,
+                '$inserted nova(s) e $updated atualizada(s) de $imported encontrada(s).',
+              );
+            }
+          }
+        } catch (error) {
+          if (context.mounted) AppSnackbar.error(context, 'Erro no Radar: $error');
+        } finally {
+          ref.read(runningSearchesProvider.notifier).update((ids) => {...ids}..remove(search.id));
+        }
+    case 'toggle':
+      await ref.read(repositoryProvider).toggleSearch(search.id, !search.active);
+      ref.invalidate(searchesProvider);
+      if (context.mounted) AppSnackbar.success(context, 'Busca atualizada.');
+    case 'edit':
+      context.go('/buscas-programadas/editar/${search.id}');
+    case 'delete':
+      final confirmed = await ConfirmDialog.show(
+        context,
+        title: 'Excluir busca?',
+        message: 'A busca “${search.name}” e suas oportunidades serão removidas.',
+        confirmLabel: 'Excluir',
+        destructive: true,
+      );
+      if (!confirmed) return;
+      await ref.read(repositoryProvider).deleteSearch(search.id);
+      ref.invalidate(searchesProvider);
+      ref.invalidate(opportunitiesProvider);
+      if (context.mounted) AppSnackbar.success(context, 'Busca excluída.');
   }
 }
 
@@ -401,6 +469,7 @@ class _SearchMobileCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final running = ref.watch(runningSearchesProvider).contains(search.id);
     return AppCard(
       padding: const EdgeInsets.all(AppTokens.space4),
       child: Column(
@@ -423,7 +492,7 @@ class _SearchMobileCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'STATUS\n${search.active ? 'Ativa' : 'Pausada'}',
+                  'STATUS\n${search.active ? 'Ativa' : 'Pausada'} · ${search.runsAutomatically ? 'Automática' : 'Manual'}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -437,15 +506,51 @@ class _SearchMobileCard extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           Text(
+            'FREQUÊNCIA\nA cada ${search.frequencyMinutes} min',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 6),
+          Text(
             'ÚLTIMA EXECUÇÃO\n${search.lastRunAt == null ? 'Nunca executada' : Formatters.dateTime(search.lastRunAt!)}',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: () => context.go('/buscas-programadas//oportunidades'),
-            icon: const Icon(LucideIcons.externalLink, size: 14),
-            label: const Text('Ver oportunidades'),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => context.go('/buscas-programadas/${search.id}/oportunidades'),
+                  icon: const Icon(LucideIcons.externalLink, size: 14),
+                  label: const Text('Ver oportunidades'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              PopupMenuButton<String>(
+                tooltip: 'Ações da busca',
+                icon: const Icon(LucideIcons.moreVertical, size: 18),
+                onSelected: (value) => _handleSearchAction(context, ref, search, value),
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'run',
+                    enabled: !running,
+                    child: Text(running ? 'Executando...' : 'Executar agora'),
+                  ),
+                  PopupMenuItem(
+                    value: 'toggle',
+                    child: Text(search.active ? 'Pausar' : 'Ativar'),
+                  ),
+                  const PopupMenuItem(value: 'edit', child: Text('Editar')),
+                  const PopupMenuItem(value: 'delete', child: Text('Excluir')),
+                ],
+              ),
+            ],
           ),
+          if (running) ...[
+            const SizedBox(height: 10),
+            const LinearProgressIndicator(minHeight: 2),
+            const SizedBox(height: 6),
+            const Text('Varrendo fontes conectadas...'),
+          ],
         ],
       ),
     );
@@ -463,6 +568,7 @@ class _SourceDot extends StatelessWidget {
       MarketplaceSource.olx => const Color(0xFF7B2CBF),
       MarketplaceSource.facebook => const Color(0xFF1877F2),
       MarketplaceSource.enjoei => const Color(0xFFE91E63),
+      MarketplaceSource.all => AppColors.primary,
     };
     return Container(
       width: 34,

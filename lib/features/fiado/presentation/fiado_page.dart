@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/receipt_actions.dart';
 import '../../../shared/widgets/amount_text.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -254,7 +255,7 @@ class _FiadoTable extends ConsumerWidget {
               Expanded(flex: 2, child: _Header('PAGO')),
               Expanded(flex: 2, child: _Header('SALDO')),
               Expanded(flex: 2, child: _Header('PRÓXIMO VENCIMENTO')),
-              const SizedBox(width: 130, child: _Header('AÇÕES', align: TextAlign.right)),
+              const SizedBox(width: 170, child: _Header('AÇÕES', align: TextAlign.right)),
             ],
           ),
         ),
@@ -310,7 +311,7 @@ class _FiadoTable extends ConsumerWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 130,
+                  width: 170,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
@@ -328,6 +329,11 @@ class _FiadoTable extends ConsumerWidget {
                           ),
                         ),
                       const SizedBox(width: 4),
+                      IconButton(
+                        tooltip: 'Comprovante',
+                        onPressed: () => ReceiptActions.shareFiado(context, ref, fiado),
+                        icon: const Icon(LucideIcons.receipt, size: 17),
+                      ),
                       IconButton(
                         tooltip: 'Detalhes',
                         onPressed: () => _showDetails(context, fiado),
@@ -599,6 +605,11 @@ class _FiadoCard extends ConsumerWidget {
                     },
                   ),
                 ),
+              IconButton(
+                tooltip: 'Comprovante',
+                onPressed: () => ReceiptActions.shareFiado(context, ref, fiado),
+                icon: const Icon(LucideIcons.receipt, size: 17),
+              ),
             ],
           ),
         ],

@@ -1,8 +1,10 @@
 import 'dart:typed_data';
 
+import '../models/ad_generation.dart';
 import '../models/assistant_message.dart';
 import '../models/dashboard_stats.dart';
 import '../models/fiado.dart';
+import '../models/marketplace_listing.dart';
 import '../models/notification_item.dart';
 import '../models/plan.dart';
 import '../models/product.dart';
@@ -10,6 +12,7 @@ import '../models/radar.dart';
 import '../models/sale.dart';
 import '../models/service_order.dart';
 import '../models/store.dart';
+import '../models/store_photo.dart';
 import '../models/warranty.dart';
 
 abstract class AppRepository {
@@ -17,6 +20,9 @@ abstract class AppRepository {
   Future<Store> updateStore(Store store);
   Future<Store> getPublicStore(String slug);
   Future<List<Product>> getPublicProducts(String slug);
+  Future<List<StorePhoto>> getStorePhotos(String storeId);
+  Future<void> addStorePhoto(String storeId, {required String url, String? storagePath});
+  Future<void> deleteStorePhoto(String id);
 
   Future<List<Product>> getProducts();
   Future<Product?> getProduct(String id);
@@ -36,7 +42,7 @@ abstract class AppRepository {
   Future<List<Sale>> getSales({DateTime? from, DateTime? to});
   Future<Sale> saveSale(Sale sale);
 
-  Future<List<Fiado>> getFiados();
+  Future<List<Fiado>> getFiados({DateTime? from, DateTime? to});
   Future<Fiado> saveFiado(Fiado fiado);
   Future<void> registerFiadoPayment(String fiadoId, int amountCents, {DateTime? paidAt});
 
@@ -47,16 +53,47 @@ abstract class AppRepository {
   Future<List<Warranty>> getWarranties();
   Future<Warranty> saveWarranty(Warranty warranty);
 
+  Future<String> uploadDocumentPdf({
+    required Uint8List bytes,
+    required String filename,
+  });
+  Future<void> saveDocumentRecord({
+    required String type,
+    String? referenceType,
+    String? referenceId,
+    required String number,
+    required Map<String, dynamic> metadata,
+    String? storagePath,
+  });
+
   Future<List<RadarSearch>> getSearches();
   Future<RadarSearch> saveSearch(RadarSearch search);
+  Future<List<Map<String, dynamic>>> runSearch({required String storeId, String? searchId});
   Future<void> toggleSearch(String id, bool active);
   Future<void> deleteSearch(String id);
 
   Future<List<Opportunity>> getOpportunities({String? searchId});
   Future<void> updateOpportunityStatus(String id, OpportunityStatus status);
+  Future<String> importOpportunityAsProduct(
+    String opportunityId, {
+    int costCents = 0,
+    int priceCents = 0,
+  });
+
+  Future<bool> hasMarketplaceTerms();
+  Future<void> acceptMarketplaceTerms();
+  Future<List<MarketplaceListing>> getMarketplaceFeed();
+  Future<void> publishMarketplaceListing({
+    required String productId,
+    required int priceCents,
+    String description = '',
+  });
+  Future<void> unpublishMarketplaceListing(String listingId);
 
   Future<DashboardStats> getDashboard({DateTime? from, DateTime? to});
-  Future<List<ChartPoint>> getRevenueSeries({int days = 7});
+  Future<List<ChartPoint>> getRevenueSeries({DateTime? from, DateTime? to});
+  Future<int> getBusinessGoal(int year, int month);
+  Future<void> setBusinessGoal(int year, int month, int goalCents);
 
   Future<List<NotificationItem>> getNotifications();
   Future<void> markNotificationRead(String id);
@@ -64,6 +101,8 @@ abstract class AppRepository {
 
   Future<List<Plan>> getPlans();
   Future<List<UsageSummary>> getUsage();
+  Future<Map<String, dynamic>> getNotificationPreferences();
+  Future<void> saveNotificationPreferences(Map<String, dynamic> values);
   Future<Subscription?> getSubscription();
 
   Future<List<AssistantMessage>> getAssistantMessages();
@@ -78,6 +117,9 @@ abstract class AppRepository {
     required String platform,
     String? details,
   });
+  Future<List<AdGeneration>> getAdGenerations();
+  Future<AdGeneration> saveAdGeneration(AdGeneration generation);
+  Future<void> deleteAdGeneration(String id);
 
   Future<void> signOut();
 }

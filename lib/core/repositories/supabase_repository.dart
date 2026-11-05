@@ -7,9 +7,11 @@ import '../ai/local_ai.dart';
 import '../offline/network_error.dart';
 import '../offline/offline_sync_service.dart';
 import '../errors/app_exception.dart';
+import '../models/ad_generation.dart';
 import '../models/assistant_message.dart';
 import '../models/dashboard_stats.dart';
 import '../models/fiado.dart';
+import '../models/marketplace_listing.dart';
 import '../models/notification_item.dart';
 import '../models/plan.dart';
 import '../models/product.dart';
@@ -17,6 +19,7 @@ import '../models/radar.dart';
 import '../models/sale.dart';
 import '../models/service_order.dart';
 import '../models/store.dart';
+import '../models/store_photo.dart';
 import '../models/warranty.dart';
 import 'app_repository.dart';
 
@@ -104,6 +107,31 @@ class SupabaseRepository implements AppRepository {
         .isFilter('deleted_at', null)
         .order('created_at', ascending: false);
     return rows.map((e) => Product.fromMap(e)).toList();
+  }
+
+  @override
+  Future<List<StorePhoto>> getStorePhotos(String storeId) async {
+    final rows = await _client
+        .from('store_photos')
+        .select()
+        .eq('store_id', storeId)
+        .order('sort_order')
+        .order('created_at');
+    return rows.map((row) => StorePhoto.fromMap(Map<String, dynamic>.from(row))).toList();
+  }
+
+  @override
+  Future<void> addStorePhoto(String storeId, {required String url, String? storagePath}) async {
+    await _client.from('store_photos').insert({
+      'store_id': storeId,
+      'url': url,
+      'storage_path': storagePath,
+    });
+  }
+
+  @override
+  Future<void> deleteStorePhoto(String id) async {
+    await _client.from('store_photos').delete().eq('id', id);
   }
 
   @override
@@ -254,22 +282,28 @@ class SupabaseRepository implements AppRepository {
 
   @override
   Future<Sale> saveSale(Sale sale) async {
+    final clientMutationId = (sale.clientMutationId == null || sale.clientMutationId!.isEmpty)
+        ? _uuid.v4()
+        : sale.clientMutationId!;
+    final localSale = sale.copyWith(clientMutationId: clientMutationId);
     try {
       await _ensureStore();
       final result = await _client.rpc<Map<String, dynamic>>(
         'create_sale',
         params: {
           'p_store_id': _storeId,
-          'p_customer_id': sale.customerId.isEmpty ? null : sale.customerId,
-          'p_customer_name': sale.customerName,
-          'p_customer_phone': sale.customerPhone,
-          'p_payment_type': sale.paymentType.value,
-          'p_delivery_type': sale.deliveryType,
-          'p_warranty_days': sale.warrantyDays,
-          'p_notes': sale.notes,
-          'p_due_date': sale.dueDate?.toUtc().toIso8601String(),
-          'p_installments': sale.installments,
-          'p_items': sale.items
+          'p_customer_id': localSale.customerId.isEmpty ? null : localSale.customerId,
+          'p_customer_name': localSale.customerName,
+          'p_customer_phone': localSale.customerPhone,
+          'p_payment_type': localSale.paymentType.value,
+          'p_delivery_type': localSale.deliveryType,
+          'p_warranty_days': localSale.warrantyDays,
+          'p_notes': localSale.notes,
+          'p_due_date': localSale.dueDate?.toUtc().toIso8601String(),
+          'p_installments': localSale.installments,
+          'p_sold_at': localSale.soldAt.toUtc().toIso8601String(),
+          'p_client_mutation_id': clientMutationId,
+          'p_items': localSale.items
               .map((e) => {
                     'product_id': e.productId,
                     'product_name': e.productName,
@@ -283,25 +317,27 @@ class SupabaseRepository implements AppRepository {
       );
       _saleCache = null;
       _productCache = null;
-      return Sale.fromMap(result, items: sale.items);
+      return Sale.fromMap(result, items: localSale.items);
     } catch (error) {
       if (isNetworkError(error) && _offline != null) {
-        await _offline.enqueueSale(sale);
-        return sale;
+        await _offline.enqueueSale(localSale);
+        return localSale;
       }
       rethrow;
     }
   }
 
   @override
-  Future<List<Fiado>> getFiados() async {
+  Future<List<Fiado>> getFiados({DateTime? from, DateTime? to}) async {
     try {
       await _ensureStore();
-      final rows = await _client
+      var query = _client
           .from('fiados')
           .select('*, fiado_installments(*)')
-          .eq('store_id', _storeId)
-          .order('created_at', ascending: false);
+          .eq('store_id', _storeId);
+      if (from != null) query = query.gte('created_at', from.toUtc().toIso8601String());
+      if (to != null) query = query.lte('created_at', to.toUtc().toIso8601String());
+      final rows = await query.order('created_at', ascending: false);
       final list = rows.map((row) {
         final installments = (row['fiado_installments'] as List<dynamic>? ?? [])
             .map((e) => FiadoInstallment.fromMap(Map<String, dynamic>.from(e as Map)))
@@ -423,14 +459,75 @@ class SupabaseRepository implements AppRepository {
   }
 
   @override
+  Future<String> uploadDocumentPdf({
+    required Uint8List bytes,
+    required String filename,
+  }) async {
+    await _ensureStore();
+    final path = '$_storeId/${DateTime.now().millisecondsSinceEpoch}-$filename.pdf';
+    await _client.storage.from('documents').uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(contentType: 'application/pdf', upsert: false),
+        );
+    return path;
+  }
+
+  @override
+  Future<void> saveDocumentRecord({
+    required String type,
+    String? referenceType,
+    String? referenceId,
+    required String number,
+    required Map<String, dynamic> metadata,
+    String? storagePath,
+  }) async {
+    await _ensureStore();
+    await _client.from('documents').insert({
+      'store_id': _storeId,
+      'type': type,
+      'reference_type': referenceType,
+      'reference_id': referenceId,
+      'number': number,
+      'metadata': metadata,
+      'storage_path': storagePath,
+      'issued_at': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
+  @override
   Future<List<RadarSearch>> getSearches() async {
     await _ensureStore();
     final rows = await _client
         .from('radar_searches')
-        .select()
+        .select('*, opportunities(count)')
         .eq('store_id', _storeId)
+        .isFilter('deleted_at', null)
         .order('created_at', ascending: false);
-    return rows.map((e) => RadarSearch.fromMap(e)).toList();
+    return rows.map((row) {
+      final map = Map<String, dynamic>.from(row);
+      final counts = map['opportunities'];
+      if (counts is List && counts.isNotEmpty && counts.first is Map) {
+        map['opportunities_count'] =
+            (Map<String, dynamic>.from(counts.first)['count'] as num?)?.toInt() ?? 0;
+      }
+      return RadarSearch.fromMap(map);
+    }).toList();
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> runSearch({
+    required String storeId,
+    String? searchId,
+  }) async {
+    final response = await _client.functions.invoke(
+      'radar-run',
+      body: {'store_id': storeId, if (searchId != null) 'search_id': searchId},
+    );
+    final data = Map<String, dynamic>.from(response.data as Map);
+    return (data['results'] as List<dynamic>? ?? [])
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList();
   }
 
   @override
@@ -458,15 +555,29 @@ class SupabaseRepository implements AppRepository {
         .update({'deleted_at': DateTime.now().toUtc().toIso8601String()})
         .eq('store_id', _storeId)
         .eq('id', id);
+    await _client.from('opportunities').delete().eq('store_id', _storeId).eq('search_id', id);
+    await _client.from('search_runs').delete().eq('store_id', _storeId).eq('search_id', id);
   }
 
   @override
   Future<List<Opportunity>> getOpportunities({String? searchId}) async {
     await _ensureStore();
+    String city = '';
+    if (searchId != null) {
+      final search = await _client
+          .from('radar_searches')
+          .select('city')
+          .eq('store_id', _storeId)
+          .eq('id', searchId)
+          .maybeSingle();
+      city = (search?['city'] as String? ?? '').trim();
+    }
     var query = _client.from('opportunities').select().eq('store_id', _storeId);
     if (searchId != null) query = query.eq('search_id', searchId);
     final rows = await query.order('found_at', ascending: false);
-    return rows.map((e) => Opportunity.fromMap(e)).toList();
+    final opportunities = rows.map((e) => Opportunity.fromMap(e)).toList();
+    if (city.isEmpty) return opportunities;
+    return opportunities.where((item) => _locationMatchesCity(item.location, city)).toList();
   }
 
   @override
@@ -477,6 +588,74 @@ class SupabaseRepository implements AppRepository {
         .update({'status': status.name.toUpperCase()})
         .eq('store_id', _storeId)
         .eq('id', id);
+  }
+
+  @override
+  Future<bool> hasMarketplaceTerms() async {
+    try {
+      final value = await _client.rpc<dynamic>('marketplace_has_terms');
+      return value == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> acceptMarketplaceTerms() async {
+    await _client.rpc('accept_marketplace_terms');
+  }
+
+  @override
+  Future<List<MarketplaceListing>> getMarketplaceFeed() async {
+    final rows = await _client.rpc<List<dynamic>>(
+      'marketplace_feed',
+      params: {'p_limit': 100, 'p_offset': 0},
+    );
+    return rows
+        .map((row) => MarketplaceListing.fromMap(Map<String, dynamic>.from(row as Map)))
+        .toList();
+  }
+
+  @override
+  Future<void> publishMarketplaceListing({
+    required String productId,
+    required int priceCents,
+    String description = '',
+  }) async {
+    await _client.rpc(
+      'publish_marketplace_listing',
+      params: {
+        'p_product_id': productId,
+        'p_price_cents': priceCents,
+        'p_description': description,
+      },
+    );
+  }
+
+  @override
+  Future<void> unpublishMarketplaceListing(String listingId) async {
+    await _client.rpc(
+      'unpublish_marketplace_listing',
+      params: {'p_listing_id': listingId},
+    );
+  }
+
+  @override
+  Future<String> importOpportunityAsProduct(
+    String opportunityId, {
+    int costCents = 0,
+    int priceCents = 0,
+  }) async {
+    final result = await _client.rpc<dynamic>(
+      'import_opportunity_as_product',
+      params: {
+        'p_opportunity_id': opportunityId,
+        'p_cost_cents': costCents,
+        'p_price_cents': priceCents,
+      },
+    );
+    _productCache = null;
+    return result.toString();
   }
 
   @override
@@ -513,18 +692,42 @@ class SupabaseRepository implements AppRepository {
   }
 
   @override
-  Future<List<ChartPoint>> getRevenueSeries({int days = 7}) async {
-    await _ensureStore();
-    final now = DateTime.now();
-    final from = now.subtract(Duration(days: days - 1));
-    final sales = await getSales(from: DateTime(from.year, from.month, from.day), to: now);
+  Future<List<ChartPoint>> getRevenueSeries({DateTime? from, DateTime? to}) async {
+    final start = from ?? DateTime.now().subtract(const Duration(days: 6));
+    final end = to ?? DateTime.now();
+    final days = end.difference(start).inDays + 1;
+    final sales = await getSales(from: start, to: end);
     return List.generate(days, (index) {
-      final date = now.subtract(Duration(days: days - 1 - index));
+      final date = DateTime(start.year, start.month, start.day + index);
       final total = sales
           .where((s) => s.soldAt.year == date.year && s.soldAt.month == date.month && s.soldAt.day == date.day)
           .fold(0, (sum, s) => sum + s.totalCents);
       return ChartPoint(label: '${date.day}', valueCents: total);
     });
+  }
+
+  @override
+  Future<int> getBusinessGoal(int year, int month) async {
+    await _ensureStore();
+    final value = await _client.rpc<dynamic>(
+      'get_business_goal',
+      params: {'p_store_id': _storeId, 'p_year': year, 'p_month': month},
+    );
+    return (value as num?)?.toInt() ?? 0;
+  }
+
+  @override
+  Future<void> setBusinessGoal(int year, int month, int goalCents) async {
+    await _ensureStore();
+    await _client.rpc(
+      'set_business_goal',
+      params: {
+        'p_store_id': _storeId,
+        'p_year': year,
+        'p_month': month,
+        'p_goal_cents': goalCents,
+      },
+    );
   }
 
   @override
@@ -575,6 +778,25 @@ class SupabaseRepository implements AppRepository {
         .update({'read_at': DateTime.now().toUtc().toIso8601String()})
         .eq('store_id', _storeId)
         .isFilter('read_at', null);
+  }
+
+  @override
+  Future<Map<String, dynamic>> getNotificationPreferences() async {
+    final row = await _client
+        .from('notification_preferences')
+        .select()
+        .eq('user_id', _userId)
+        .maybeSingle();
+    return row == null ? <String, dynamic>{} : Map<String, dynamic>.from(row);
+  }
+
+  @override
+  Future<void> saveNotificationPreferences(Map<String, dynamic> values) async {
+    await _client.from('notification_preferences').upsert({
+      'user_id': _userId,
+      ...values,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    });
   }
 
   @override
@@ -674,8 +896,15 @@ class SupabaseRepository implements AppRepository {
         .select()
         .eq('store_id', _storeId)
         .order('created_at', ascending: false)
-        .limit(50);
-    return rows.map((e) => Map<String, dynamic>.from(e)).toList();
+        .limit(100);
+    final seen = <String>{};
+    final result = <Map<String, dynamic>>[];
+    for (final row in rows) {
+      final map = Map<String, dynamic>.from(row);
+      final imei = map['imei'] as String? ?? '';
+      if (imei.isEmpty || seen.add(imei)) result.add(map);
+    }
+    return result.take(50).toList();
   }
 
   @override
@@ -720,10 +949,67 @@ class SupabaseRepository implements AppRepository {
   }
 
   @override
+  Future<List<AdGeneration>> getAdGenerations() async {
+    await _ensureStore();
+    final rows = await _client
+        .from('ai_generations')
+        .select()
+        .eq('store_id', _storeId)
+        .order('created_at', ascending: false)
+        .limit(100);
+    return rows.map((row) => AdGeneration.fromMap(Map<String, dynamic>.from(row))).toList();
+  }
+
+  @override
+  Future<AdGeneration> saveAdGeneration(AdGeneration generation) async {
+    await _ensureStore();
+    final row = await _client
+        .from('ai_generations')
+        .insert({
+          'store_id': _storeId,
+          'product': generation.product,
+          'platform': generation.platform,
+          'content': generation.content,
+        })
+        .select()
+        .single();
+    return AdGeneration.fromMap(Map<String, dynamic>.from(row));
+  }
+
+  @override
+  Future<void> deleteAdGeneration(String id) async {
+    await _ensureStore();
+    await _client.from('ai_generations').delete().eq('store_id', _storeId).eq('id', id);
+  }
+
+  @override
   Future<void> signOut() async {
     await _client.auth.signOut();
     _store = null;
     _productCache = null;
     _saleCache = null;
   }
+}
+
+String _normalizePlace(String value) {
+  const accents = 'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ';
+  const plain = 'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC';
+  final buffer = StringBuffer();
+  for (final rune in value.runes) {
+    final char = String.fromCharCode(rune);
+    final index = accents.indexOf(char);
+    buffer.write(index >= 0 ? plain[index] : char);
+  }
+  return buffer.toString().toLowerCase().trim();
+}
+
+bool _locationMatchesCity(String location, String city) {
+  final normalizedLocation = _normalizePlace(location);
+  final normalizedCity = _normalizePlace(city);
+  if (normalizedLocation.isEmpty || normalizedCity.isEmpty) return false;
+  final first = _normalizePlace(location.split(',').first);
+  return normalizedLocation.contains(normalizedCity) ||
+      first == normalizedCity ||
+      first.contains(normalizedCity) ||
+      normalizedCity.contains(first);
 }

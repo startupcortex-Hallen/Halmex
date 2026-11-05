@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/models/product.dart';
 import '../../../core/models/store.dart';
+import '../../../core/models/store_photo.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -38,25 +39,40 @@ class PublicStorePage extends ConsumerWidget {
             ),
           ),
         ),
-        data: (store) => productsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Center(child: Text('Erro ao carregar produtos: $error')),
-          data: (products) => _Storefront(store: store, products: products),
-        ),
+        data: (store) {
+          final photos = ref.watch(storePhotosProvider(store.id)).valueOrNull ?? const <StorePhoto>[];
+          return productsAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, _) => Center(child: Text('Erro ao carregar produtos: $error')),
+            data: (products) => _Storefront(store: store, products: products, photos: photos),
+          );
+        },
       ),
     );
   }
 }
 
 class _Storefront extends StatelessWidget {
-  const _Storefront({required this.store, required this.products});
+  const _Storefront({required this.store, required this.products, required this.photos});
 
   final Store store;
   final List<Product> products;
+  final List<StorePhoto> photos;
 
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.sizeOf(context).width < AppTokens.mobileBreakpoint;
+    final visibleProducts = store.syncProducts
+        ? products.where((product) => product.stockQuantity > 0).toList()
+        : products;
+    final accent = _hexColor(store.primaryColor);
+    final address = [
+      store.street,
+      store.addressNumber,
+      store.neighborhood,
+      store.city,
+      store.state,
+    ].where((item) => item != null && item.trim().isNotEmpty).join(', ');
     return CustomScrollView(
       slivers: [
         SliverAppBar(
@@ -131,14 +147,16 @@ class _Storefront extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                store.name,
+                                store.storeTitle.isEmpty ? store.name : store.storeTitle,
                                 style: Theme.of(context).textTheme.displaySmall,
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                store.description.isEmpty
-                                    ? 'Produtos com procedência e atendimento direto.'
-                                    : store.description,
+                                store.bio.isEmpty
+                                    ? (store.description.isEmpty
+                                        ? 'Produtos com procedência e atendimento direto.'
+                                        : store.description)
+                                    : store.bio,
                                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                                     ),
@@ -153,26 +171,51 @@ class _Storefront extends StatelessWidget {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        if (store.city != null)
+                        if (address.isNotEmpty)
                           StatusBadge(
-                            label: '${store.city}${store.state == null ? '' : ' · ${store.state}'}',
+                            label: address,
                             tone: BadgeTone.neutral,
                             icon: LucideIcons.mapPin,
                           ),
                         StatusBadge(
-                          label: '${products.length} produto(s)',
+                          label: '${visibleProducts.length} produto(s)',
                           tone: BadgeTone.success,
                           icon: LucideIcons.package,
                         ),
                       ],
                     ),
+                    if (photos.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        height: 92,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: photos.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 8),
+                          itemBuilder: (context, index) => ClipRRect(
+                            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                            child: AspectRatio(
+                              aspectRatio: 1,
+                              child: Image.network(
+                                photos[index].url,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const ColoredBox(
+                                  color: AppColors.darkSurface,
+                                  child: Icon(LucideIcons.imageOff, color: Colors.white54),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     if (store.whatsapp != null)
                       SizedBox(
                         width: isMobile ? double.infinity : 260,
                         child: FilledButton.icon(
                           style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.primary,
+                            backgroundColor: accent,
                             foregroundColor: Colors.white,
                             minimumSize: const Size(0, AppTokens.touchButton),
                           ),
@@ -192,7 +235,7 @@ class _Storefront extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 12),
-                    if (products.isEmpty)
+                    if (visibleProducts.isEmpty)
                       AppCard(
                         child: EmptyState(
                           icon: LucideIcons.package,
@@ -215,11 +258,11 @@ class _Storefront extends StatelessWidget {
                           return Wrap(
                             spacing: 12,
                             runSpacing: 12,
-                            children: products
+                            children: visibleProducts
                                 .map(
                                   (product) => SizedBox(
                                     width: width,
-                                    child: _PublicProductCard(product: product, store: store),
+                                    child: _PublicProductCard(product: product, store: store, accent: accent),
                                   ),
                                 )
                                 .toList(),
@@ -245,10 +288,11 @@ class _Storefront extends StatelessWidget {
 }
 
 class _PublicProductCard extends StatelessWidget {
-  const _PublicProductCard({required this.product, required this.store});
+  const _PublicProductCard({required this.product, required this.store, required this.accent});
 
   final Product product;
   final Store store;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
@@ -292,7 +336,7 @@ class _PublicProductCard extends StatelessWidget {
                   Formatters.currency(product.priceCents),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontFamily: 'Outfit',
-                        color: AppColors.primary,
+                        color: accent,
                       ),
                 ),
                 const SizedBox(height: 8),
@@ -329,4 +373,13 @@ class _PublicProductCard extends StatelessWidget {
       ),
     );
   }
+}
+
+Color _hexColor(String? value) {
+  final hex = (value ?? '').replaceAll('#', '').trim();
+  if (hex.length == 6) {
+    final parsed = int.tryParse(hex, radix: 16);
+    if (parsed != null) return Color(0xFF000000 | parsed);
+  }
+  return AppColors.primary;
 }

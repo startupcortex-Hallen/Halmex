@@ -101,8 +101,10 @@
 - Oportunidades com preço, média, desconto, local e tempo.
 - Salvar/descartar oportunidade.
 - Abrir anúncio original.
-- Importação autorizada via Edge Function `radar-import`.
-- Sem scraping não autorizado.
+- Coletor real do Enjoei via Edge Function `radar-run`, com importação de até 30 anúncios por busca.
+- Verificação automática a cada 5 minutos via `pg_cron` + `pg_net`, respeitando a frequência de cada busca (15/30/60/120 min); buscas manuais só rodam sob demanda.
+- Importação autorizada via Edge Function `radar-import` como alternativa manual/licenciada.
+- OLX e Facebook via Apify, busca unificada "Todas" com resultados parciais, chaves server-side e filtro rígido de cidade; sem chaves, a fonte falha explicitamente em vez de simular dados.
 
 ## Marketplace de revendedores
 - Termos e aceite.

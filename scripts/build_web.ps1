@@ -1,3 +1,7 @@
+param(
+  [string]$BaseHref = "/"
+)
+
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -20,8 +24,8 @@ if (Test-Path $envPath) {
 }
 
 $keys = @(
-  "SUPABASE_URL", "SUPABASE_ANON_KEY", "BRAND_NAME", "BRAND_PRIMARY_COLOR",
-  "SUPPORT_WHATSAPP", "SUPPORT_TELEGRAM", "SUPPORT_EMAIL"
+  "SUPABASE_URL", "SUPABASE_ANON_KEY", "APP_ENV", "BRAND_NAME", "BRAND_PRIMARY_COLOR",
+  "SUPPORT_WHATSAPP", "SUPPORT_TELEGRAM", "SUPPORT_EMAIL", "GROUP_WHATSAPP", "REFERRAL_WHATSAPP"
 )
 
 $args = @()
@@ -32,4 +36,4 @@ foreach ($key in $keys) {
 }
 
 Set-Location $root
-flutter build web --release @args
+flutter build web --release --base-href $BaseHref @args

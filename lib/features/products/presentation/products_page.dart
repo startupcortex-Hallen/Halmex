@@ -32,6 +32,8 @@ class ProductsPage extends ConsumerStatefulWidget {
 
 class _ProductsPageState extends ConsumerState<ProductsPage> {
   final _searchController = TextEditingController();
+  int _page = 0;
+  static const _pageSize = 10;
 
   @override
   void dispose() {
@@ -71,7 +73,10 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
             ),
             data: (products) {
               final filtered = _filter(products, filter, search);
-              final stockValue = products.fold(0, (sum, p) => sum + p.costCents * p.stockQuantity);
+              final pageCount = filtered.isEmpty ? 1 : (filtered.length / _pageSize).ceil();
+              final currentPage = _page.clamp(0, pageCount - 1);
+              final pageItems = filtered.skip(currentPage * _pageSize).take(_pageSize).toList();
+              final stockValue = products.fold(0, (sum, p) => sum + p.totalCostCents * p.stockQuantity);
               final potentialProfit = products.fold(0, (sum, p) => sum + p.profitCents * p.stockQuantity);
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,10 +165,12 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                     ],
                   ),
                   const SizedBox(height: AppTokens.space4),
-                  Text(
-                    '${filtered.length} produto${filtered.length == 1 ? '' : 's'}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
+                   Text(
+                     filtered.isEmpty
+                         ? 'Nenhum produto'
+                         : 'Mostrando ${currentPage * _pageSize + 1}–${currentPage * _pageSize + pageItems.length} de ${filtered.length} produto${filtered.length == 1 ? '' : 's'}',
+                     style: Theme.of(context).textTheme.bodySmall,
+                   ),
                   const SizedBox(height: AppTokens.space2),
                   if (filtered.isEmpty)
                     AppCard(
@@ -179,7 +186,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                     )
                   else if (isMobile)
                     Column(
-                      children: filtered
+                      children: pageItems
                           .map((product) => Padding(
                                 padding: const EdgeInsets.only(bottom: AppTokens.space3),
                                 child: _ProductMobileCard(product: product),
@@ -189,8 +196,34 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                   else
                     AppCard(
                       padding: EdgeInsets.zero,
-                      child: _ProductTable(products: filtered),
+                      child: _ProductTable(products: pageItems),
                     ),
+                  if (pageCount > 1) ...[
+                    const SizedBox(height: AppTokens.space3),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton(
+                          tooltip: 'Página anterior',
+                          onPressed: currentPage > 0
+                              ? () => setState(() => _page = currentPage - 1)
+                              : null,
+                          icon: const Icon(LucideIcons.chevronLeft, size: 18),
+                        ),
+                        Text(
+                          '${currentPage + 1} / $pageCount',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        IconButton(
+                          tooltip: 'Próxima página',
+                          onPressed: currentPage < pageCount - 1
+                              ? () => setState(() => _page = currentPage + 1)
+                              : null,
+                          icon: const Icon(LucideIcons.chevronRight, size: 18),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               );
             },
@@ -358,7 +391,7 @@ class _ProductRow extends ConsumerWidget {
           ),
           Expanded(
             flex: 2,
-            child: AmountText(product.costCents, fontSize: 14),
+            child: AmountText(product.totalCostCents, fontSize: 14),
           ),
           Expanded(
             flex: 2,
@@ -409,6 +442,7 @@ class _ProductRow extends ConsumerWidget {
                   onSelected: (value) => _handleAction(context, ref, value),
                   itemBuilder: (context) => const [
                     PopupMenuItem(value: 'edit', child: Text('Editar')),
+                    PopupMenuItem(value: 'duplicate', child: Text('Duplicar')),
                     PopupMenuItem(value: 'sell', child: Text('Vender')),
                     PopupMenuItem(value: 'delete', child: Text('Excluir')),
                   ],
@@ -425,6 +459,12 @@ class _ProductRow extends ConsumerWidget {
     switch (value) {
       case 'edit':
         context.go('/produtos/editar/${product.id}');
+      case 'duplicate':
+        final copy = product.copyWith(id: '', name: '${product.name} (cópia)');
+        await ref.read(repositoryProvider).saveProduct(copy);
+        ref.invalidate(productsProvider);
+        ref.invalidate(dashboardProvider);
+        if (context.mounted) AppSnackbar.success(context, 'Produto duplicado.');
       case 'sell':
         context.go('/vendas/nova?produto=${product.id}');
       case 'delete':
@@ -510,7 +550,7 @@ class _ProductMobileCard extends ConsumerWidget {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    Expanded(child: AmountText(product.costCents, fontSize: 16)),
+                    Expanded(child: AmountText(product.totalCostCents, fontSize: 16)),
                     Expanded(
                       child: Align(
                         alignment: Alignment.centerRight,
@@ -568,6 +608,12 @@ class _ProductMobileCard extends ConsumerWidget {
                 onSelected: (value) async {
                   if (value == 'edit') {
                     context.go('/produtos/editar/${product.id}');
+                  } else if (value == 'duplicate') {
+                    final copy = product.copyWith(id: '', name: '${product.name} (cópia)');
+                    await ref.read(repositoryProvider).saveProduct(copy);
+                    ref.invalidate(productsProvider);
+                    ref.invalidate(dashboardProvider);
+                    if (context.mounted) AppSnackbar.success(context, 'Produto duplicado.');
                   } else if (value == 'delete') {
                     final confirmed = await ConfirmDialog.show(
                       context,
@@ -585,6 +631,7 @@ class _ProductMobileCard extends ConsumerWidget {
                 },
                 itemBuilder: (context) => const [
                   PopupMenuItem(value: 'edit', child: Text('Editar')),
+                  PopupMenuItem(value: 'duplicate', child: Text('Duplicar')),
                   PopupMenuItem(value: 'delete', child: Text('Excluir')),
                 ],
               ),

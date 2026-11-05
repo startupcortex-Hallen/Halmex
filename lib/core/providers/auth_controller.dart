@@ -154,12 +154,16 @@ class AuthController extends StateNotifier<AppAuthState> {
         password: password,
         data: {'name': name.trim()},
       );
-      final user = response.user;
-      if (user == null) {
+      if (response.session == null) {
         state = state.copyWith(
           loading: false,
-          error: 'Cadastro criado. Verifique seu e-mail para confirmar a conta.',
+          error: 'Cadastro criado. Verifique seu e-mail para confirmar a conta antes de entrar.',
         );
+        return false;
+      }
+      final user = response.user;
+      if (user == null) {
+        state = state.copyWith(loading: false, error: 'Não foi possível criar a conta.');
         return false;
       }
       state = AppAuthState(user: await _profileFromAuth(user));

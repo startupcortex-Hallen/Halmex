@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/receipt_actions.dart';
 import '../../../shared/widgets/amount_text.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -335,6 +336,7 @@ class _OrdersTable extends ConsumerWidget {
                         icon: const Icon(LucideIcons.moreVertical, size: 18),
                         onSelected: (value) => _handleAction(context, ref, order, value),
                         itemBuilder: (context) => const [
+                          PopupMenuItem(value: 'receipt', child: Text('Comprovante')),
                           PopupMenuItem(value: 'ready', child: Text('Marcar como pronta')),
                           PopupMenuItem(value: 'delivered', child: Text('Marcar como entregue')),
                           PopupMenuItem(value: 'open', child: Text('Reabrir')),
@@ -357,6 +359,10 @@ class _OrdersTable extends ConsumerWidget {
     ServiceOrder order,
     String value,
   ) async {
+    if (value == 'receipt') {
+      await ReceiptActions.shareServiceOrder(context, ref, order);
+      return;
+    }
     final status = switch (value) {
       'ready' => ServiceOrderStatus.ready,
       'delivered' => ServiceOrderStatus.delivered,
@@ -471,6 +477,11 @@ class _OrderCard extends ConsumerWidget {
                   },
                   child: const Text('Pronta'),
                 ),
+              ),
+              IconButton(
+                tooltip: 'Comprovante',
+                onPressed: () => ReceiptActions.shareServiceOrder(context, ref, order),
+                icon: const Icon(LucideIcons.receipt, size: 17),
               ),
               const SizedBox(width: 8),
               Expanded(

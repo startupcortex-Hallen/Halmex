@@ -36,7 +36,9 @@
 - Fluxo OS: abrir → pronta → entregue.
 - Fluxo garantia: venda com garantia → listagem → vencimento.
 - Fluxo documento: modelo → preenchimento → PDF.
-- Fluxo Radar: busca → importação → oportunidade → salvar.
+- Fluxo Radar: busca real Enjoei → `radar-run` → oportunidade → importar/salvar; verificação agendada por `pg_cron` a cada 5 minutos, respeitando a frequência da busca e ignorando buscas manuais.
+- Radar executado no emulador: criar busca, executar agora, ver imagens reais, salvar, descartar/reabrir, importar produto, excluir busca e remover oportunidades.
+- OLX/Facebook: conectores Apify validados com "bicicleta" em Barreiras; filtro de cidade, imagens HTTP 200, URLs originais e resultados parciais quando uma fonte falha.
 - Fluxo assinatura: checkout → webhook → liberação.
 
 ## Testes de banco

@@ -5,6 +5,8 @@ class PlanLimits {
     required this.imeiPerMonth,
     required this.aiPerMonth,
     required this.listings,
+    this.aiChatPerMonth,
+    this.aiAdsPerMonth,
   });
 
   final int searches;
@@ -12,12 +14,16 @@ class PlanLimits {
   final int imeiPerMonth;
   final int aiPerMonth;
   final int listings;
+  final int? aiChatPerMonth;
+  final int? aiAdsPerMonth;
 
   Map<String, dynamic> toMap() => {
         'searches': searches,
         'frequency_minutes': frequencyMinutes,
         'imei_per_month': imeiPerMonth,
         'ai_per_month': aiPerMonth,
+        'ai_chat_per_month': aiChatPerMonth ?? aiPerMonth,
+        'ai_ads_per_month': aiAdsPerMonth ?? aiPerMonth,
         'listings': listings,
       };
 
@@ -27,6 +33,8 @@ class PlanLimits {
         imeiPerMonth: (map['imei_per_month'] as num?)?.toInt() ?? 0,
         aiPerMonth: (map['ai_per_month'] as num?)?.toInt() ?? 0,
         listings: (map['listings'] as num?)?.toInt() ?? 0,
+        aiChatPerMonth: (map['ai_chat_per_month'] as num?)?.toInt(),
+        aiAdsPerMonth: (map['ai_ads_per_month'] as num?)?.toInt(),
       );
 }
 

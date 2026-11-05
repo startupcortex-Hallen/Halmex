@@ -68,7 +68,7 @@ class PublicPlansPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        'Monitoramos OLX, Facebook e Enjoei 24h e avisamos no celular quando surgir um achado. Negocie com IA, anuncie, controle estoque, vendas e fiado — em qualquer ciclo.',
+                        'Monitoramos o Enjoei em tempo real e avisamos no celular quando surgir um achado. Novas fontes entram conforme conector autorizado. Negocie com IA, anuncie, controle estoque, vendas e fiado — em qualquer ciclo.',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: Theme.of(context).colorScheme.onSurfaceVariant,

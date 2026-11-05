@@ -64,19 +64,25 @@ class _AdOptimizerFormPageState extends ConsumerState<AdOptimizerFormPage> {
     }
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (_result == null) return;
-    ref.read(adGenerationsProvider.notifier).add(
-          AdGeneration(
-            id: const Uuid().v4(),
-            product: _productController.text.trim(),
-            platform: _platform,
-            content: _result!,
-            createdAt: DateTime.now(),
-          ),
-        );
-    AppSnackbar.success(context, 'Geração salva.');
-    context.go('/anuncios/otimizar');
+    try {
+      await ref.read(repositoryProvider).saveAdGeneration(
+            AdGeneration(
+              id: const Uuid().v4(),
+              product: _productController.text.trim(),
+              platform: _platform,
+              content: _result!,
+              createdAt: DateTime.now(),
+            ),
+          );
+      ref.invalidate(adGenerationsProvider);
+      if (!mounted) return;
+      AppSnackbar.success(context, 'Geração salva.');
+      context.go('/anuncios/otimizar');
+    } catch (error) {
+      if (mounted) AppSnackbar.error(context, 'Erro ao salvar geração: $error');
+    }
   }
 
   @override

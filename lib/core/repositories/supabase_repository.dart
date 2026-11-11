@@ -11,6 +11,7 @@ import '../models/ad_generation.dart';
 import '../models/assistant_message.dart';
 import '../models/dashboard_stats.dart';
 import '../models/fiado.dart';
+import '../models/imei_validation.dart';
 import '../models/marketplace_listing.dart';
 import '../models/notification_item.dart';
 import '../models/plan.dart';
@@ -38,6 +39,8 @@ class SupabaseRepository implements AppRepository {
     if (user == null) throw const AppException('Sessão expirada. Entre novamente.');
     return user.id;
   }
+
+  String? get _userIdOrNull => _client.auth.currentUser?.id;
 
   Future<Store> _ensureStore() async {
     if (_store != null) return _store!;
@@ -85,28 +88,62 @@ class SupabaseRepository implements AppRepository {
 
   @override
   Future<Store> getPublicStore(String slug) async {
+    try {
+      final payload = await _client.rpc<dynamic>(
+        'public_storefront',
+        params: {'p_slug': slug},
+      );
+      if (payload is Map) {
+        return Store.fromMap(Map<String, dynamic>.from(payload));
+      }
+      if (payload == null) throw const AppException('Loja não encontrada.');
+    } catch (error) {
+      if (error is AppException) rethrow;
+      // Fallback for projects that have not applied the storefront migration.
+    }
+
     final row = await _client
         .from('stores')
-        .select()
+        .select(
+          'id,name,slug,owner_name,logo_url,cover_url,description,store_title,bio,'
+          'whatsapp,phone,city,state,zip_code,street,address_number,address_complement,'
+          'neighborhood,primary_color,storefront_theme,cta_color_preset,sync_products',
+        )
         .eq('slug', slug)
         .eq('is_public', true)
         .isFilter('deleted_at', null)
         .maybeSingle();
     if (row == null) throw const AppException('Loja não encontrada.');
-    return Store.fromMap(row);
+    return Store.fromMap(Map<String, dynamic>.from(row));
   }
 
   @override
   Future<List<Product>> getPublicProducts(String slug) async {
+    try {
+      final rows = await _client.rpc<List<dynamic>>(
+        'public_storefront_products',
+        params: {'p_slug': slug},
+      );
+      return rows
+          .map((e) => Product.fromMap(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    } catch (_) {
+      // Fallback for projects that have not applied the storefront migration.
+    }
+
     final store = await getPublicStore(slug);
     final rows = await _client
         .from('products')
-        .select()
+        .select(
+          'id,store_id,name,description,category,image_url,image_urls,condition,'
+          'price_cents,stock_quantity,status,brand,model,storage,ram,battery_health,'
+          'dual_sim,location,created_at',
+        )
         .eq('store_id', store.id)
         .eq('status', 'AVAILABLE')
         .isFilter('deleted_at', null)
         .order('created_at', ascending: false);
-    return rows.map((e) => Product.fromMap(e)).toList();
+    return rows.map((e) => Product.fromMap(Map<String, dynamic>.from(e))).toList();
   }
 
   @override
@@ -145,10 +182,11 @@ class SupabaseRepository implements AppRepository {
           .isFilter('deleted_at', null)
           .order('created_at', ascending: false);
       _productCache = rows.map((e) => Product.fromMap(e)).toList();
-      await _offline?.cacheProducts(_productCache!);
+      await _offline?.cacheProducts(_userId, _productCache!);
       return List.unmodifiable(_productCache!);
     } catch (error) {
-      final cached = await _offline?.cachedProducts();
+      final userId = _userIdOrNull;
+      final cached = userId == null ? null : await _offline?.cachedProducts(userId);
       if (cached != null && cached.isNotEmpty) return cached;
       rethrow;
     }
@@ -184,7 +222,7 @@ class SupabaseRepository implements AppRepository {
       return Product.fromMap(saved);
     } catch (error) {
       if (isNetworkError(error) && _offline != null) {
-        await _offline.enqueueProductSave(localProduct);
+        await _offline.enqueueProductSave(_userId, localProduct);
         return localProduct;
       }
       rethrow;
@@ -203,7 +241,7 @@ class SupabaseRepository implements AppRepository {
       _productCache = null;
     } catch (error) {
       if (isNetworkError(error) && _offline != null) {
-        await _offline.enqueueProductDelete(id);
+        await _offline.enqueueProductDelete(_userId, id);
         return;
       }
       rethrow;
@@ -271,10 +309,12 @@ class SupabaseRepository implements AppRepository {
             .toList();
         return Sale.fromMap(Map<String, dynamic>.from(row), items: items);
       }).toList();
-      await _offline?.cacheSales(_saleCache!);
+      await _offline?.cacheSales(_userId, _saleCache!);
       return List.unmodifiable(_saleCache!);
     } catch (error) {
-      final cached = await _offline?.cachedSales();
+      final userId = _userIdOrNull;
+      final cached =
+          userId == null ? null : await _offline?.cachedSales(userId, from: from, to: to);
       if (cached != null && cached.isNotEmpty) return cached;
       rethrow;
     }
@@ -320,7 +360,7 @@ class SupabaseRepository implements AppRepository {
       return Sale.fromMap(result, items: localSale.items);
     } catch (error) {
       if (isNetworkError(error) && _offline != null) {
-        await _offline.enqueueSale(localSale);
+        await _offline.enqueueSale(_userId, localSale);
         return localSale;
       }
       rethrow;
@@ -345,10 +385,12 @@ class SupabaseRepository implements AppRepository {
           ..sort((a, b) => a.number.compareTo(b.number));
         return Fiado.fromMap(Map<String, dynamic>.from(row), installments: installments);
       }).toList();
-      await _offline?.cacheFiados(list);
+      await _offline?.cacheFiados(_userId, list);
       return list;
     } catch (error) {
-      final cached = await _offline?.cachedFiados();
+      final userId = _userIdOrNull;
+      final cached =
+          userId == null ? null : await _offline?.cachedFiados(userId, from: from, to: to);
       if (cached != null && cached.isNotEmpty) return cached;
       rethrow;
     }
@@ -373,7 +415,7 @@ class SupabaseRepository implements AppRepository {
       return Fiado.fromMap(saved, installments: local.installments);
     } catch (error) {
       if (isNetworkError(error) && _offline != null) {
-        await _offline.enqueueFiado(local);
+        await _offline.enqueueFiado(_userId, local);
         return local;
       }
       rethrow;
@@ -395,7 +437,7 @@ class SupabaseRepository implements AppRepository {
       );
     } catch (error) {
       if (isNetworkError(error) && _offline != null) {
-        await _offline.enqueueFiadoPayment(fiadoId, amountCents);
+        await _offline.enqueueFiadoPayment(_userId, fiadoId, amountCents);
         return;
       }
       rethrow;
@@ -660,35 +702,68 @@ class SupabaseRepository implements AppRepository {
 
   @override
   Future<DashboardStats> getDashboard({DateTime? from, DateTime? to}) async {
-    await _ensureStore();
-    final result = await _client.rpc<Map<String, dynamic>>(
-      'dashboard_stats',
-      params: {
-        'p_store_id': _storeId,
-        'p_from': (from ?? DateTime(DateTime.now().year, DateTime.now().month, 1))
-            .toUtc()
-            .toIso8601String(),
-        'p_to': (to ?? DateTime(DateTime.now().year, DateTime.now().month + 1, 0, 23, 59))
-            .toUtc()
-            .toIso8601String(),
-      },
-    );
-    return DashboardStats(
-      revenueCents: (result['revenue_cents'] as num?)?.toInt() ?? 0,
-      investmentCents: (result['investment_cents'] as num?)?.toInt() ?? 0,
-      stockValueCents: (result['stock_value_cents'] as num?)?.toInt() ?? 0,
-      soldCount: (result['sold_count'] as num?)?.toInt() ?? 0,
-      profitCents: (result['profit_cents'] as num?)?.toInt() ?? 0,
-      goalCents: (result['goal_cents'] as num?)?.toInt() ?? 0,
-      salesCount: (result['sales_count'] as num?)?.toInt() ?? 0,
-      productsCount: (result['products_count'] as num?)?.toInt() ?? 0,
-      openFiadoCents: (result['open_fiado_cents'] as num?)?.toInt() ?? 0,
-      openServiceOrders: (result['open_service_orders'] as num?)?.toInt() ?? 0,
-      activeWarranties: (result['active_warranties'] as num?)?.toInt() ?? 0,
-      opportunitiesCount: (result['opportunities_count'] as num?)?.toInt() ?? 0,
-      periodStart: from ?? DateTime(DateTime.now().year, DateTime.now().month, 1),
-      periodEnd: to ?? DateTime(DateTime.now().year, DateTime.now().month + 1, 0, 23, 59),
-    );
+    final start = from ?? DateTime(DateTime.now().year, DateTime.now().month, 1);
+    final end = to ?? DateTime(DateTime.now().year, DateTime.now().month + 1, 0, 23, 59);
+    try {
+      await _ensureStore();
+      final result = await _client.rpc<Map<String, dynamic>>(
+        'dashboard_stats',
+        params: {
+          'p_store_id': _storeId,
+          'p_from': start.toUtc().toIso8601String(),
+          'p_to': end.toUtc().toIso8601String(),
+        },
+      );
+      return DashboardStats(
+        revenueCents: (result['revenue_cents'] as num?)?.toInt() ?? 0,
+        investmentCents: (result['investment_cents'] as num?)?.toInt() ?? 0,
+        stockValueCents: (result['stock_value_cents'] as num?)?.toInt() ?? 0,
+        soldCount: (result['sold_count'] as num?)?.toInt() ?? 0,
+        profitCents: (result['profit_cents'] as num?)?.toInt() ?? 0,
+        goalCents: (result['goal_cents'] as num?)?.toInt() ?? 0,
+        salesCount: (result['sales_count'] as num?)?.toInt() ?? 0,
+        productsCount: (result['products_count'] as num?)?.toInt() ?? 0,
+        openFiadoCents: (result['open_fiado_cents'] as num?)?.toInt() ?? 0,
+        openServiceOrders: (result['open_service_orders'] as num?)?.toInt() ?? 0,
+        activeWarranties: (result['active_warranties'] as num?)?.toInt() ?? 0,
+        opportunitiesCount: (result['opportunities_count'] as num?)?.toInt() ?? 0,
+        periodStart: start,
+        periodEnd: end,
+      );
+    } catch (error) {
+      final userId = _userIdOrNull;
+      if (userId == null || _offline == null) rethrow;
+      final sales = await _offline.cachedSales(userId, from: start, to: end);
+      final products = await _offline.cachedProducts(userId);
+      final fiados = await _offline.cachedFiados(userId);
+      if (sales.isEmpty && products.isEmpty && fiados.isEmpty) rethrow;
+      final revenue = sales.fold(0, (sum, sale) => sum + sale.totalCents);
+      final soldProfit = sales.fold(0, (sum, sale) => sum + sale.profitCents);
+      final stockValue = products.fold(
+        0,
+        (sum, product) => sum + product.totalCostCents * product.stockQuantity,
+      );
+      final soldCount = sales.fold(0, (sum, sale) => sum + sale.itemCount);
+      final openFiado = fiados
+          .where((fiado) => fiado.remainingCents > 0)
+          .fold(0, (sum, fiado) => sum + fiado.remainingCents);
+      return DashboardStats(
+        revenueCents: revenue,
+        investmentCents: stockValue,
+        stockValueCents: stockValue,
+        soldCount: soldCount,
+        profitCents: soldProfit,
+        goalCents: 0,
+        salesCount: sales.length,
+        productsCount: products.length,
+        openFiadoCents: openFiado,
+        openServiceOrders: 0,
+        activeWarranties: 0,
+        opportunitiesCount: 0,
+        periodStart: start,
+        periodEnd: end,
+      );
+    }
   }
 
   @override
@@ -850,8 +925,8 @@ class SupabaseRepository implements AppRepository {
 
   @override
   Future<AssistantMessage> sendAssistantMessage(String message) async {
-    await _ensureStore();
     try {
+      await _ensureStore();
       final response = await _client.functions.invoke(
         'ai-assistant',
         body: {'store_id': _storeId, 'message': message},
@@ -863,28 +938,64 @@ class SupabaseRepository implements AppRepository {
         content: data['content'] as String? ?? LocalAi.assistantReply(message),
         createdAt: DateTime.now(),
       );
-    } catch (_) {
-      return AssistantMessage(
+    } catch (error) {
+      if (_isQuotaError(error)) {
+        throw const AppException('Sua cota de IA do mês acabou. Faça upgrade para continuar.');
+      }
+      final fallback = AssistantMessage(
         id: _uuid.v4(),
         role: AssistantRole.assistant,
-        content: LocalAi.assistantReply(message),
+        content:
+            '${LocalAi.assistantReply(message)}\n\n(Resposta local: o provedor de IA não respondeu.)',
         createdAt: DateTime.now(),
       );
+      try {
+        await _client.from('ai_messages').insert([
+          {
+            'store_id': _storeId,
+            'user_id': _userId,
+            'role': 'user',
+            'content': message,
+          },
+          {
+            'store_id': _storeId,
+            'user_id': _userId,
+            'role': 'assistant',
+            'content': fallback.content,
+          },
+        ]);
+      } catch (_) {
+        // The local answer is still shown even if the offline record fails.
+      }
+      return fallback;
     }
   }
 
   @override
-  Future<String> validateImei(String imei) async {
-    await _ensureStore();
+  Future<ImeiValidation> validateImei(String imei) async {
     try {
+      await _ensureStore();
       final response = await _client.functions.invoke(
         'imei-validate',
         body: {'store_id': _storeId, 'imei': imei.replaceAll(RegExp(r'\D'), '')},
       );
       final data = Map<String, dynamic>.from(response.data as Map);
-      return data['result'] as String? ?? LocalAi.imei(imei).result;
-    } catch (_) {
-      return LocalAi.imei(imei).result;
+      return ImeiValidation(
+        result: data['result'] as String? ?? LocalAi.imei(imei).result,
+        regular: data['regular'] as bool?,
+        provider: data['provider'] as String? ?? 'infosimples',
+      );
+    } catch (error) {
+      if (_isQuotaError(error)) {
+        throw const AppException('Sua cota de consultas de IMEI do mês acabou.');
+      }
+      final local = LocalAi.imei(imei);
+      return ImeiValidation(
+        result: local.result,
+        regular: local.regular,
+        provider: 'local',
+        isFallback: true,
+      );
     }
   }
 
@@ -915,8 +1026,8 @@ class SupabaseRepository implements AppRepository {
     required String platform,
     String? details,
   }) async {
-    await _ensureStore();
     try {
+      await _ensureStore();
       final response = await _client.functions.invoke(
         'ai-ad-copy',
         body: {
@@ -937,14 +1048,17 @@ class SupabaseRepository implements AppRepository {
             platform: platform,
             details: details,
           );
-    } catch (_) {
-      return LocalAi.adCopy(
+    } catch (error) {
+      if (_isQuotaError(error)) {
+        throw const AppException('Sua cota de IA do mês acabou. Faça upgrade para continuar.');
+      }
+      return '${LocalAi.adCopy(
         product: product,
         condition: condition,
         price: price,
         platform: platform,
         details: details,
-      );
+      )}\n\n(Geração local: o provedor de IA não respondeu.)';
     }
   }
 
@@ -984,11 +1098,21 @@ class SupabaseRepository implements AppRepository {
 
   @override
   Future<void> signOut() async {
+    final userId = _userIdOrNull;
+    if (userId != null) {
+      await _offline?.clearUser(userId);
+    }
     await _client.auth.signOut();
     _store = null;
     _productCache = null;
     _saleCache = null;
   }
+}
+
+bool _isQuotaError(Object error) {
+  if (error is FunctionException && error.status == 429) return true;
+  final text = error.toString().toLowerCase();
+  return text.contains('quota') || text.contains('cota');
 }
 
 String _normalizePlace(String value) {

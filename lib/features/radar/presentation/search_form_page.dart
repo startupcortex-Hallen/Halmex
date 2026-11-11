@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/data/brazilian_states.dart';
@@ -16,6 +19,68 @@ import '../../../shared/widgets/gradient_button.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/page_scaffold.dart';
 import '../../../shared/widgets/section_label.dart';
+
+class _CityOption {
+  const _CityOption(this.name, this.state);
+
+  final String name;
+  final String state;
+}
+
+Future<List<_CityOption>>? _municipalitiesFuture;
+
+Future<List<_CityOption>> _loadMunicipalities() {
+  _municipalitiesFuture ??= () async {
+    final response = await http
+        .get(Uri.parse('https://servicodados.ibge.gov.br/api/v1/localidades/municipios'))
+        .timeout(const Duration(seconds: 15));
+    if (response.statusCode != 200) {
+      throw Exception('IBGE respondeu ${response.statusCode}');
+    }
+    final raw = jsonDecode(utf8.decode(response.bodyBytes));
+    if (raw is! List) throw Exception('Formato de municípios inválido.');
+    final options = <_CityOption>[];
+    for (final entry in raw) {
+      if (entry is! Map) continue;
+      final map = Map<String, dynamic>.from(entry);
+      final name = (map['nome'] as String? ?? '').trim();
+      final micro = map['microrregiao'];
+      final immediate = map['regiao-imediata'];
+      final uf = (micro is Map
+              ? (micro['mesorregiao'] is Map
+                  ? (micro['mesorregiao']['UF'] is Map
+                      ? micro['mesorregiao']['UF']['sigla']
+                      : null)
+                  : null)
+              : null) ??
+          (immediate is Map
+              ? (immediate['regiao-intermediaria'] is Map
+                  ? (immediate['regiao-intermediaria']['UF'] is Map
+                      ? immediate['regiao-intermediaria']['UF']['sigla']
+                      : null)
+                  : null)
+              : null);
+      if (name.isNotEmpty && uf is String && uf.isNotEmpty) {
+        options.add(_CityOption(name, uf));
+      }
+    }
+    options.sort((a, b) => a.name.compareTo(b.name));
+    return options;
+  }();
+  return _municipalitiesFuture!;
+}
+
+String _normalizeCityQuery(String value) {
+  const accents = 'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ';
+  const plain = 'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC';
+  final buffer = StringBuffer();
+  for (final rune in value.runes) {
+    final char = String.fromCharCode(rune);
+    final index = accents.indexOf(char);
+    buffer.write(index >= 0 ? plain[index] : char);
+  }
+  return buffer.toString().toLowerCase().trim();
+}
 
 class SearchFormPage extends ConsumerStatefulWidget {
   const SearchFormPage({super.key, this.searchId});
@@ -34,13 +99,22 @@ class _SearchFormPageState extends ConsumerState<SearchFormPage> {
   final _minPriceController = TextEditingController(text: '0,00');
   final _maxPriceController = TextEditingController();
   final _cityController = TextEditingController();
-  MarketplaceSource _source = MarketplaceSource.enjoei;
-  String _state = 'RJ';
+  final _cityFocusNode = FocusNode();
+  MarketplaceSource _source = MarketplaceSource.all;
+  String _state = '';
   int _frequency = 30;
   SearchMode _mode = SearchMode.automatic;
   bool _active = true;
   bool _saving = false;
   bool _loaded = false;
+  bool _loadingCities = false;
+  List<_CityOption> _cityOptions = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCityOptions();
+  }
 
   @override
   void dispose() {
@@ -50,7 +124,52 @@ class _SearchFormPageState extends ConsumerState<SearchFormPage> {
     _minPriceController.dispose();
     _maxPriceController.dispose();
     _cityController.dispose();
+    _cityFocusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadCityOptions() async {
+    if (_loadingCities || _cityOptions.isNotEmpty) return;
+    setState(() => _loadingCities = true);
+    try {
+      final options = await _loadMunicipalities();
+      if (mounted) setState(() => _cityOptions = options);
+    } catch (_) {
+      // Mantém o preenchimento manual quando o IBGE não estiver acessível.
+    } finally {
+      if (mounted) setState(() => _loadingCities = false);
+    }
+  }
+
+  Iterable<_CityOption> _citySuggestions(String query) {
+    final normalized = _normalizeCityQuery(query);
+    final candidates = _cityOptions.where((option) => _state.isEmpty || option.state == _state);
+    if (normalized.isEmpty) return candidates.take(20);
+    final startsWith = <_CityOption>[];
+    final contains = <_CityOption>[];
+    for (final option in candidates) {
+      final name = _normalizeCityQuery(option.name);
+      if (name.startsWith(normalized)) {
+        startsWith.add(option);
+      } else if (name.contains(normalized)) {
+        contains.add(option);
+      }
+    }
+    return [...startsWith, ...contains].take(20);
+  }
+
+  void _selectCity(_CityOption option) {
+    setState(() {
+      _cityController.text = option.name;
+      _state = option.state;
+    });
+  }
+
+  void _changeState(String? value) {
+    setState(() {
+      _state = value ?? '';
+      _cityController.clear();
+    });
   }
 
   void _load(RadarSearch search) {
@@ -63,7 +182,7 @@ class _SearchFormPageState extends ConsumerState<SearchFormPage> {
     _maxPriceController.text = Formatters.centsToInput(search.maxPriceCents);
     _cityController.text = search.city;
     _source = search.source;
-    _state = search.state.isEmpty ? 'RJ' : search.state;
+    _state = search.state;
     _frequency = search.frequencyMinutes;
     _mode = search.mode;
     _active = search.active;
@@ -71,8 +190,8 @@ class _SearchFormPageState extends ConsumerState<SearchFormPage> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_source != MarketplaceSource.enjoei && _cityController.text.trim().isEmpty) {
-      AppSnackbar.error(context, 'Informe a cidade para filtrar anúncios da OLX ou do Facebook.');
+    if (_state.isEmpty || _cityController.text.trim().isEmpty) {
+      AppSnackbar.error(context, 'Selecione o estado e a cidade para filtrar os anúncios.');
       return;
     }
     final minCents = Formatters.parseCurrencyToCents(_minPriceController.text);
@@ -105,7 +224,17 @@ class _SearchFormPageState extends ConsumerState<SearchFormPage> {
       AppSnackbar.success(context, widget.searchId == null ? 'Busca criada.' : 'Busca atualizada.');
       context.go('/buscas-programadas');
     } catch (error) {
-      if (mounted) AppSnackbar.error(context, 'Erro ao salvar busca: $error');
+      if (mounted) {
+        final message = error.toString();
+        final friendly = message.contains('radar_search_limit_reached')
+            ? 'Seu plano já atingiu o limite de buscas simultâneas. Pause ou exclua uma busca ou faça upgrade.'
+            : message.contains('radar_frequency_below_plan')
+                ? 'A frequência escolhida é menor que a permitida no seu plano.'
+                : message.contains('radar_not_available')
+                    ? 'O Radar não está disponível no seu plano atual.'
+                    : 'Erro ao salvar busca: $error';
+        AppSnackbar.error(context, friendly);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -202,8 +331,8 @@ class _SearchFormPageState extends ConsumerState<SearchFormPage> {
                             child: Text(
                               switch (source) {
                                 MarketplaceSource.enjoei => 'Enjoei (coleta real)',
-                                MarketplaceSource.olx => 'OLX (Apify)',
-                                MarketplaceSource.facebook => 'Facebook (Apify)',
+                                MarketplaceSource.olx => 'OLX (RapidAPI grátis)',
+                                MarketplaceSource.facebook => 'Facebook (RapidAPI grátis)',
                                 MarketplaceSource.all => 'Todas as fontes (OLX + Facebook + Enjoei)',
                               },
                             ),
@@ -216,8 +345,8 @@ class _SearchFormPageState extends ConsumerState<SearchFormPage> {
                   Text(
                     switch (_source) {
                       MarketplaceSource.enjoei => 'O Enjoei é consultado em tempo real e importa anúncios reais.',
-                      MarketplaceSource.olx => 'A OLX usa um actor autorizado no Apify. Configure APIFY_TOKEN e OLX_ACTOR_ID no Painel admin.',
-                      MarketplaceSource.facebook => 'O Facebook usa um actor oficial no Apify. Configure APIFY_TOKEN e FACEBOOK_ACTOR_ID no Painel admin.',
+                      MarketplaceSource.olx => 'A OLX usa o plano gratuito da RapidAPI (1.000 buscas/mês). Configure RAPIDAPI_KEY no Painel admin.',
+                      MarketplaceSource.facebook => 'O Facebook usa o plano gratuito da RapidAPI (200 buscas/mês). Configure RAPIDAPI_KEY no Painel admin.',
                       MarketplaceSource.all => 'Consulta OLX, Facebook e Enjoei em paralelo; se uma fonte falhar, mostra os resultados das demais.',
                     },
                     style: Theme.of(context).textTheme.bodySmall,
@@ -287,19 +416,72 @@ class _SearchFormPageState extends ConsumerState<SearchFormPage> {
                       final wide = constraints.maxWidth > 700;
                       final fields = [
                         DropdownButtonFormField<String>(
-                          initialValue: _state,
-                          decoration: const InputDecoration(labelText: 'Localização *'),
+                          initialValue: _state.isEmpty ? null : _state,
+                          decoration: const InputDecoration(labelText: 'Estado *'),
                           items: BrazilianStates.all
                               .map((state) => DropdownMenuItem(value: state, child: Text(state)))
                               .toList(),
-                          onChanged: (value) => setState(() => _state = value ?? _state),
+                          onChanged: _changeState,
+                          validator: (value) =>
+                              value == null || value.isEmpty ? 'Selecione o estado.' : null,
                         ),
-                        TextFormField(
-                          controller: _cityController,
-                          decoration: const InputDecoration(
-                            labelText: 'Cidade / região',
-                            hintText: 'Toda a região',
-                          ),
+                        RawAutocomplete<_CityOption>(
+                          textEditingController: _cityController,
+                          focusNode: _cityFocusNode,
+                          displayStringForOption: (option) => option.name,
+                          optionsBuilder: (value) => _citySuggestions(value.text),
+                          onSelected: _selectCity,
+                          fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+                            return TextFormField(
+                              controller: controller,
+                              focusNode: focusNode,
+                              decoration: InputDecoration(
+                                labelText: 'Cidade *',
+                                hintText: 'Digite e selecione a cidade',
+                                helperText: 'Sugestões do IBGE; você também pode digitar.',
+                                suffixIcon: _loadingCities
+                                    ? const Padding(
+                                        padding: EdgeInsets.all(14),
+                                        child: SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(strokeWidth: 2),
+                                        ),
+                                      )
+                                    : const Icon(LucideIcons.mapPin, size: 18),
+                              ),
+                              validator: (value) => value == null || value.trim().isEmpty
+                                  ? 'Selecione ou informe a cidade.'
+                                  : null,
+                              onFieldSubmitted: (_) => onFieldSubmitted(),
+                            );
+                          },
+                          optionsViewBuilder: (context, onSelected, options) {
+                            return Align(
+                              alignment: Alignment.topLeft,
+                              child: Material(
+                                elevation: 8,
+                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxHeight: 280, maxWidth: 420),
+                                  child: ListView.builder(
+                                    padding: EdgeInsets.zero,
+                                    shrinkWrap: true,
+                                    itemCount: options.length,
+                                    itemBuilder: (context, index) {
+                                      final option = options.elementAt(index);
+                                      return ListTile(
+                                        dense: true,
+                                        title: Text('${option.name} — ${option.state}'),
+                                        onTap: () => onSelected(option),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ];
                       return wide

@@ -57,10 +57,11 @@ Com planos de 10/30/100 consultas/mês, o custo máximo por usuário seria aprox
 - Sentry: free tier para erros; opcional.
 
 ## Marketplaces
-- OLX: integração para anúncios/leads/chat; custo e contrato a orçar.
-- Facebook Marketplace: sem API pública de busca confirmada; custo a orçar com parceiro licenciado.
-- Enjoei: sem API pública localizada; custo a orçar.
-- Scraping/RPA: não implementado sem autorização; custo jurídico e técnico a avaliar.
+- OLX: RapidAPI `best-olx-brazil-scraper-free-1000-calls`; 1.000 chamadas/mês grátis, sem cartão.
+- Facebook Marketplace: RapidAPI `best-facebook-scraper-free-200-calls`; 200 chamadas/mês grátis, sem cartão.
+- Enjoei: endpoint GraphQL público do site; R$ 0.
+- Apify: fallback legado opcional; Free tier descontinuado para este uso.
+- Acima dos limites gratuitos, as fontes falham explicitamente; não há cobrança automática.
 
 ## Resumo mensal mínimo
 

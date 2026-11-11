@@ -266,9 +266,38 @@ Completado depois da primeira versão do admin:
 - Teste real "bicicleta" em Barreiras: OLX 2, Facebook 25 e Enjoei 18 anúncios após filtro; 0 fora de Barreiras, 0 sem URL e imagens válidas (HTTP 200). Resultado parcial confirmado com Facebook inválido: OLX/Enjoei continuaram e o erro ficou isolado.
 - Agendador executou a busca "Todas" com 49 itens e status DONE; cron `brique-radar-scheduler-5m` ativo.
 
-OLX e Facebook Marketplace possuem conectores reais implementados no servidor: OLX via `solidcode/olx-brazil-scraper` e Facebook via `apify/facebook-marketplace-scraper`, ambos com filtro rígido de cidade e cache de localidade do Facebook. Cadastre `APIFY_TOKEN`, `OLX_ACTOR_ID` e `FACEBOOK_ACTOR_ID` em Painel admin > Integrações; sem as chaves, a busca falha de forma explícita e o agendador ignora a fonte. O ator do Mercado Livre fornecido não aceita palavra-chave/cidade e ficou fora do Radar por cidade. Kiwify e demais secrets também dependem de credenciais válidas.
+OLX e Facebook Marketplace possuem conectores reais implementados no servidor: OLX via `best-olx-brazil-scraper-free-1000-calls` e Facebook via `best-facebook-scraper-free-200-calls`, ambos no plano gratuito da RapidAPI, com filtro rígido de cidade e cache de localidade do Facebook. Cadastre `RAPIDAPI_KEY` em Painel admin > Integrações; sem a chave, a busca falha de forma explícita e o agendador ignora a fonte. `APIFY_TOKEN`/`OLX_ACTOR_ID`/`FACEBOOK_ACTOR_ID` seguem como fallback legado. O ator do Mercado Livre fornecido não aceita palavra-chave/cidade e ficou fora do Radar por cidade. Kiwify e demais secrets também dependem de credenciais válidas.
 
 ## 10. Critério de paridade
 
 A paridade só poderá ser declarada quando os itens acima estiverem implementados e testados, com evidências de persistência, RLS, imagens, cálculos, APK e Web.
+
+## 11. Terceira rodada — 08/11/2026
+
+Correções aplicadas no código nesta rodada:
+
+- Vitrine pública passou a usar RPCs (`public_storefront` e `public_storefront_products`) que não expõem custo, IMEI, notas internas, PIX ou banco; a leitura anônima direta de `stores`/`products` foi removida.
+- Cache e outbox offline agora são isolados por `user_id` e apagados no logout; período e dashboard offline foram corrigidos.
+- Reset de senha ganhou `redirectTo`, deep link Android/iOS e tela de nova senha.
+- Links de suporte deixam de apontar para números placeholder: ficam ocultos até serem configurados.
+- Checkout sem URL mostra “Checkout em configuração” em vez de erro; planos públicos não usam mais dados de demonstração.
+- Minha loja ganhou link público com copiar/compartilhar/abrir, e `web/404.html` cobre rotas diretas no GitHub Pages.
+- Limites de buscas simultâneas e frequência do Radar são impostos por trigger no banco.
+- IA e IMEI não mascaram mais cota esgotada; o IMEI usa o campo `regular` e indica quando é verificação local.
+- Telegram recebe notificações por trigger/`pg_net` quando o bot e o Vault estão configurados; push/e-mail/WhatsApp aparecem como “Em breve”.
+- `flutter analyze` sem issues e `flutter test` com 16 testes passando.
+
+Pendências que dependem de aplicação/credenciais:
+
+- Aplicar as migrations `20261108000000`, `20261108001000` e `20261108002000` no Supabase real.
+- Configurar Redirect URLs no Auth, publicar Functions e cadastrar secrets (RapidAPI, Telegram, Kiwify).
+- Rebuildar e republicar Web/APK com `PUBLIC_APP_URL`.
+- Conflitos offline e testes de widget/integração/RLS automatizados.
+
+## 12. Verificação da terceira rodada
+
+- `flutter analyze`: No issues found.
+- `flutter test`: 16 testes passando.
+- `flutter build web --release`: gerado em `build/web` com `404.html`.
+- Nenhuma migration foi aplicada automaticamente porque o ambiente não possui `SUPABASE_ACCESS_TOKEN` nem `SUPABASE_DB_URL`; os arquivos SQL estão prontos para `supabase db push`.
 

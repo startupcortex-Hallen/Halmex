@@ -31,15 +31,16 @@ Secrets do Radar:
 
 | Secret | Uso |
 |---|---|
-| `APIFY_TOKEN` | Token da conta Apify |
-| `OLX_ACTOR_ID` | `solidcode/olx-brazil-scraper` |
-| `FACEBOOK_ACTOR_ID` | `apify/facebook-marketplace-scraper` |
+| `RAPIDAPI_KEY` | Chave gratuita da RapidAPI (OLX: 1.000/mês; Facebook: 200/mês) |
 | `RADAR_MAX_RESULTS` | Limite de resultados por fonte (30 em produção) |
+| `APIFY_TOKEN` | Fallback legado (opcional) |
+| `OLX_ACTOR_ID` | Actor ID da OLX (fallback legado) |
+| `FACEBOOK_ACTOR_ID` | Actor ID do Facebook (fallback legado) |
 
 Boas práticas:
 
 - Nunca compartilhe o token no WhatsApp, e-mail ou código.
-- Se um token for exposto, gere outro na Apify e atualize no painel.
+- Se uma chave for exposta, gere outra na RapidAPI e atualize no painel.
 - Se uma fonte não estiver configurada, ela falha de forma explícita; o sistema não inventa anúncios.
 - O Facebook usa um cache de localidade por cidade/UF. Novas cidades podem levar alguns segundos na primeira execução para resolver a localidade.
 
@@ -164,6 +165,15 @@ Ações:
 ## 8. Segurança
 
 - Não compartilhe tokens, senhas ou chaves PIX.
-- O token da Apify fica apenas no servidor; ele não é gravado no APK.
+- A chave da RapidAPI fica apenas no servidor; ela não é gravada no APK.
 - Ao trocar de operador, remova o acesso antigo no painel administrativo.
-- Em caso de suspeita de vazamento, rotacione imediatamente os secrets da Apify e da assinatura.
+- Em caso de suspeita de vazamento, rotacione imediatamente os secrets da RapidAPI e da assinatura.
+
+## 9. Minha loja, link público e senha
+
+- Em **Minha loja**, ative a loja pública, preencha o identificador, a cidade e o WhatsApp e salve.
+- Depois de salvar, use **Copiar link**, **Compartilhar** ou **Abrir vitrine** no cartão de link público.
+- O link usa o formato `#/loja/seu-identificador` e funciona no navegador e no celular.
+- Para trocar a senha, use **Esqueceu sua senha?** na tela de login. O link de recuperação abre a tela de nova senha no app.
+- Notificações internas aparecem no sino. Telegram depende de configuração do servidor; push, e-mail e WhatsApp automáticos ainda não estão disponíveis.
+- Se o checkout do plano aparecer como **Checkout em configuração**, fale com o suporte; a assinatura ainda não foi liberada para venda.

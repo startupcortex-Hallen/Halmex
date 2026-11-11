@@ -528,7 +528,7 @@ Requer macOS/CI. Estrutura presente em `ios/`.
 4. **Kiwify** precisa dos links e token do proprietário.
 5. **Gemini** é opcional; sem chave, o fallback local funciona.
 6. **IMEI oficial** depende de provedor autorizado.
-7. **Marketplaces** não têm API pública de busca confirmada; o Radar usa importação autorizada.
+7. **Marketplaces**: OLX e Facebook usam atores gratuitos da RapidAPI (`RAPIDAPI_KEY`); Enjoei usa o endpoint GraphQL público. Apify permanece como fallback legado.
 8. **Offline/sync** está planejado, não concluído.
 9. **Admin CRUD completo** de usuários/lojas/pagamentos depende de credenciais administrativas.
 10. **Push notifications** mobile (FCM/APNs) não implementado.
@@ -624,16 +624,17 @@ O script insere 8 produtos, 1 busca programada e 6 oportunidades na primeira loj
 
 Implementado:
 
-- Banco local Drift (`lib/core/offline/offline_database.dart`) com tabelas de outbox e caches de produtos, vendas e fiados.
+- Banco local Drift (`lib/core/offline/offline_database.dart`) com tabelas de outbox e caches de produtos, vendas e fiados, todas isoladas por `user_id`.
 - Serviço de sincronização (`lib/core/offline/offline_sync_service.dart`) com enfileiramento, cache, replay e tentativas com backoff.
-- `SupabaseRepository` usa cache local em falhas de rede para produtos, vendas e fiados.
+- `SupabaseRepository` usa cache local em falhas de rede para produtos, vendas e fiados, respeitando o período selecionado e a conta logada.
+- Ao sair, os dados locais daquele usuário são apagados.
+- O dashboard monta uma visão local com vendas/produtos/fiados em cache quando o RPC não responde.
 - Escritas de produto, venda, fiado e recebimento são enfileiradas quando a rede falha.
 - Indicador de pendências no header com botão de sincronização manual.
 - No Web, a camada offline fica desativada (`kIsWeb`) porque o Drift Web exige configuração de `sqlite3.wasm`/worker; Android usa a camada local.
 
 Ainda recomendado:
 
-- Sincronização automática ao recuperar conectividade.
 - Resolução manual de conflitos críticos.
 - Testes de perda de conexão e replay.
 - Configuração do Drift Web, se offline no navegador for requisito.
@@ -651,7 +652,7 @@ adb install -r build\app\outputs\flutter-apk\app-release.apk
 Resultados:
 
 - `flutter analyze`: No issues found.
-- `flutter test`: 12 testes passando.
+- `flutter test`: 16 testes passando.
 - Web: `build/web`.
 - Android: `build/app/outputs/flutter-apk/app-release.apk` (66.8 MB).
 - Emulador: `Pixel_8_Fresh` com APK instalado e fluxos principais validados.

@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -33,7 +34,7 @@ class OpportunitiesPage extends ConsumerStatefulWidget {
 class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
   final _searchController = TextEditingController();
   MarketplaceSource? _source;
-  OpportunityStatus? _status = OpportunityStatus.newItem;
+  OpportunityStatus? _status;
   String _sort = 'relevant';
   String _search = '';
 
@@ -46,6 +47,10 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
   @override
   Widget build(BuildContext context) {
     final opportunitiesAsync = ref.watch(opportunitiesProvider);
+    final searches = ref.watch(searchesProvider).valueOrNull ?? const <RadarSearch>[];
+    final currentSearch = widget.searchId == null
+        ? null
+        : searches.where((search) => search.id == widget.searchId).firstOrNull;
     return PageScaffold(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,7 +61,9 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
                 : widget.best
                     ? 'Melhores Oportunidades'
                     : 'Últimas Oportunidades',
-            subtitle: 'Monitoramento',
+            subtitle: currentSearch == null
+                ? 'Monitoramento'
+                : '${currentSearch.term} • ${currentSearch.city}/${currentSearch.state}',
             actions: [
               GradientButton(
                 label: 'Nova busca',
@@ -73,7 +80,7 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
             ),
             error: (error, _) => AppCard(child: Text('Erro ao carregar oportunidades: $error')),
             data: (opportunities) {
-              final filtered = _filter(opportunities);
+              final filtered = _filter(opportunities, currentSearch?.term ?? '');
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -185,15 +192,15 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
     );
   }
 
-  List<Opportunity> _filter(List<Opportunity> opportunities) {
-    final normalized = _search.trim().toLowerCase();
+  List<Opportunity> _filter(List<Opportunity> opportunities, String term) {
+    final normalized = _normalizeSearchText(_search);
     final filtered = opportunities.where((opportunity) {
       if (widget.searchId != null && opportunity.searchId != widget.searchId) return false;
       final matchesSource = _source == null || opportunity.source == _source;
       final matchesStatus = _status == null || opportunity.status == _status;
       final matchesSearch = normalized.isEmpty ||
-          opportunity.title.toLowerCase().contains(normalized) ||
-          opportunity.location.toLowerCase().contains(normalized);
+          _normalizeSearchText(opportunity.title).contains(normalized) ||
+          _normalizeSearchText(opportunity.location).contains(normalized);
       return matchesSource && matchesStatus && matchesSearch;
     }).toList();
     switch (_sort) {
@@ -202,10 +209,44 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
       case 'price':
         filtered.sort((a, b) => a.priceCents.compareTo(b.priceCents));
       default:
-        filtered.sort((a, b) => b.discountPercent.compareTo(a.discountPercent));
+        filtered.sort((a, b) {
+          final score = _relevanceScore(b, term).compareTo(_relevanceScore(a, term));
+          if (score != 0) return score;
+          return b.foundAt.compareTo(a.foundAt);
+        });
     }
     return filtered;
   }
+
+  int _relevanceScore(Opportunity opportunity, String term) {
+    final normalizedTerm = _normalizeSearchText(term);
+    final title = _normalizeSearchText(opportunity.title);
+    var score = 0;
+    if (normalizedTerm.isNotEmpty) {
+      if (title.contains(normalizedTerm)) score += 100;
+      final tokens = normalizedTerm
+          .split(RegExp(r'[^a-z0-9]+'))
+          .where((token) => token.length >= 3);
+      for (final token in tokens) {
+        if (title.contains(token)) score += 25;
+      }
+      if (score == 0) score -= 25;
+    }
+    score += opportunity.discountPercent.clamp(0, 30).round();
+    return score;
+  }
+}
+
+String _normalizeSearchText(String value) {
+  const accents = 'áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ';
+  const plain = 'aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC';
+  final buffer = StringBuffer();
+  for (final rune in value.runes) {
+    final char = String.fromCharCode(rune);
+    final index = accents.indexOf(char);
+    buffer.write(index >= 0 ? plain[index] : char);
+  }
+  return buffer.toString().toLowerCase().trim();
 }
 
 class _SourceFilters extends StatelessWidget {

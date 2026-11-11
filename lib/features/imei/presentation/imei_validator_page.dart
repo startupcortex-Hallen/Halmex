@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
+import '../../../core/models/imei_validation.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -23,7 +24,7 @@ class ImeiValidatorPage extends ConsumerStatefulWidget {
 
 class _ImeiValidatorPageState extends ConsumerState<ImeiValidatorPage> {
   final _controller = TextEditingController();
-  String? _result;
+  ImeiValidation? _validation;
   bool _loading = false;
 
   @override
@@ -40,13 +41,13 @@ class _ImeiValidatorPageState extends ConsumerState<ImeiValidatorPage> {
     }
     setState(() {
       _loading = true;
-      _result = null;
+      _validation = null;
     });
     try {
       final result = await ref.read(repositoryProvider).validateImei(digits);
       ref.invalidate(imeiHistoryProvider);
       if (!mounted) return;
-      setState(() => _result = result);
+      setState(() => _validation = result);
     } catch (error) {
       if (mounted) AppSnackbar.error(context, 'Erro na consulta: $error');
     } finally {
@@ -126,37 +127,74 @@ class _ImeiValidatorPageState extends ConsumerState<ImeiValidatorPage> {
               ],
             ),
           ),
-          if (_result != null) ...[
+          if (_validation != null) ...[
             const SizedBox(height: AppTokens.space4),
-            AppCard(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    _result!.toLowerCase().contains('regular') && !_result!.toLowerCase().contains('restrição')
-                        ? LucideIcons.checkCircle2
-                        : LucideIcons.alertTriangle,
-                    size: 24,
-                    color: _result!.toLowerCase().contains('regular') && !_result!.toLowerCase().contains('restrição')
-                        ? AppColors.success
-                        : AppColors.warning,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Resultado da consulta', style: Theme.of(context).textTheme.titleSmall),
-                        const SizedBox(height: 6),
-                        Text(_result!, style: Theme.of(context).textTheme.bodyMedium),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _ResultCard(validation: _validation!),
           ],
           const SizedBox(height: AppTokens.space4),
+        ],
+      ),
+    );
+  }
+}
+
+class _ResultCard extends StatelessWidget {
+  const _ResultCard({required this.validation});
+
+  final ImeiValidation validation;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, color, title) = switch (validation) {
+      ImeiValidation(regular: true) => (
+          LucideIcons.checkCircle2,
+          AppColors.success,
+          'IMEI regular',
+        ),
+      ImeiValidation(regular: false) => (
+          LucideIcons.xCircle,
+          AppColors.danger,
+          'IMEI irregular ou inválido',
+        ),
+      _ => (
+          LucideIcons.info,
+          AppColors.warning,
+          'Verificação parcial',
+        ),
+    };
+
+    return AppCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 24, color: color),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 6),
+                Text(validation.result, style: Theme.of(context).textTheme.bodyMedium),
+                const SizedBox(height: 8),
+                Text(
+                  validation.providerLabel,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+                if (validation.isFallback) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Sem consulta oficial neste momento: o resultado acima não confirma restrição de roubo, perda ou furto.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.warning,
+                        ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );

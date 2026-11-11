@@ -16,9 +16,10 @@ Legenda: [ ] pendente, [~] em andamento, [x] concluído, [!] bloqueado por crede
 - [x] Configurar assinatura release e script de build APK.
 - [x] Corrigir build Web/PWA e manifest.
 - [x] Migration de segurança: Storage por loja/usuário.
+- [x] Migration de segurança da vitrine: RPC pública sem custo/IMEI/notas internas.
 - [x] Corrigir `create_sale`: data, custo server-side e idempotência.
 - [x] Corrigir consistência financeira inicial de fiado.
-- [~] Validar cotas/limites de plano no servidor (marketplace validado; buscas/IA/IMEI parcial).
+- [x] Validar cotas/limites de plano no servidor (marketplace, IA, IMEI e agora Radar).
 - [x] Smoke test real com duas lojas, CRUD, imagens, venda, meta, marketplace e RLS.
 - [x] `flutter analyze`, `flutter test` e builds Web/APK.
 - [x] Testar APK real no emulador.
@@ -76,12 +77,14 @@ Legenda: [ ] pendente, [~] em andamento, [x] concluído, [!] bloqueado por crede
 - [x] Galeria de até 12 fotos da loja.
 - [x] Endereço, tema e cores da vitrine.
 - [x] Título, bio e sync de estoque.
-- [~] Perfil real, Telegram, localização, push e preferências: preferências de notificação e tema persistente implementados; envio real depende de bot/FCM.
+- [~] Perfil real, Telegram, localização, push e preferências: preferências de notificação e tema persistente implementados; Telegram com entrega via trigger e Vault; push/e-mail/WhatsApp aparecem como “Em breve”.
 - [x] Tema persistente.
-- [ ] Checkout Kiwify e cotas/webhook testados (funções prontas; sem credenciais).
-- [ ] Push/Telegram e lembretes diários (envio real bloqueado por token/FCM).
-- [~] Offline: outbox, sync manual e sync automático ao reconectar; conflitos pendentes.
-- [x] Links “Grupo WhatsApp” e “Seja sócio” com ação configurável.
+- [~] Checkout Kiwify e cotas/webhook testados (funções prontas; sem credenciais; UI mostra “Checkout em configuração”).
+- [~] Push/Telegram e lembretes diários (Telegram implementado no servidor; FCM/e-mail/WhatsApp bloqueados por credencial).
+- [~] Offline: outbox, sync manual e sync automático ao reconectar; cache isolado por conta, período e dashboard local; conflitos pendentes.
+- [x] Links “Grupo WhatsApp” e “Seja sócio” com ação configurável; ocultos quando não configurados.
+- [x] Link público da vitrine com copiar/compartilhar/abrir e fallback `404.html`.
+- [x] Reset de senha com deep link (`briquepro://reset-password`) e tela de nova senha.
 
 ## P2 — Paridade visual
 
@@ -140,7 +143,7 @@ Legenda: [ ] pendente, [~] em andamento, [x] concluído, [!] bloqueado por crede
 - [!] Telegram/FCM: bot token, chat e projeto Firebase.
 - [x] Radar Enjoei real: coletor GraphQL, imagens, filtros de status, importação como produto, contagem por busca e anti-duplicidade.
 - [x] Agendador: verificação a cada 5 minutos, frequência por busca e modo manual sem execução automática.
-- [x] Conectores OLX e Facebook via Apify implementados no servidor, com filtro rígido de cidade, chaves fora do APK e busca unificada "Todas".
+- [x] Conectores OLX e Facebook via RapidAPI (planos gratuitos) implementados no servidor, com filtro rígido de cidade, chaves fora do APK e busca unificada "Todas". Apify mantido como fallback legado.
 - [x] Validado ao vivo: "bicicleta" em Barreiras retornou 45 anúncios reais (OLX 2, Facebook 25, Enjoei 18), todos na cidade, com imagens e URLs originais; resultado parcial e agendador também testados.
 - [!] Mercado Livre: o ator fornecido não aceita termo/cidade; fora do Radar por cidade até haver ator compatível.
 - [!] iOS: macOS/CI.
@@ -164,4 +167,31 @@ Legenda: [ ] pendente, [~] em andamento, [x] concluído, [!] bloqueado por crede
 | 05/11/2026 | Segunda rodada | Documentos automáticos, galeria/endereço/tema, comprovantes, importar oportunidade, cotas de IA e preferências |
 | 05/11/2026 | Testes extras | 12 testes unitários; smoke de documentos/Storage, importação de oportunidade, store_photos e cotas |
 | 05/11/2026 | Limpeza | Contas/dados de teste removidos; app final na tela de login |
+| 08/11/2026 | Terceira rodada | Vitrine pública segura, offline por conta, deep link de reset, checkout honesto, limites do Radar, IA/IMEI transparentes, Telegram e link público |
+
+## Terceira rodada — 08/11/2026
+
+Concluído no código:
+
+- Migration `20261108000000_public_storefront_security.sql`: RPCs públicas `public_storefront` e `public_storefront_products`, remoção da leitura anônima direta de `stores`/`products` e helper para fotos da vitrine.
+- Migration `20261108001000_radar_plan_limits.sql`: limite de buscas simultâneas e frequência mínima por plano no banco.
+- Migration `20261108002000_telegram_notifications.sql`: entrega de notificações via Telegram usando Vault + `pg_net`.
+- Cache/outbox offline com `user_id`, limpeza no logout, filtro de período nos fallbacks e dashboard offline calculado localmente.
+- Reset de senha com `redirectTo`, intent filter Android, URL scheme iOS e tela `/reset-password`.
+- Checkout sem URL agora exibe estado honesto; planos públicos não usam mais dados de demonstração.
+- Link público da vitrine em Minha loja (copiar, compartilhar e abrir) e `web/404.html` para rotas diretas.
+- IA e IMEI não engolem mais erro de cota; o IMEI usa o campo `regular` e informa quando a consulta é local.
+- Contatos de suporte vazios deixam de gerar links falsos.
+- `scripts/prepare_dart_defines.ps1` para rodar pelo IDE com as chaves públicas.
+- Testes unitários novos para link público e resultado de IMEI.
+
+Ainda depende de aplicação/credenciais:
+
+- Aplicar as três migrations no Supabase de produção (`supabase db push` ou SQL Editor).
+- Configurar Redirect URLs no Supabase Auth (`PUBLIC_APP_URL` e `briquepro://reset-password`).
+- Publicar `radar-run`, `admin-api`, `telegram-notify` e demais Functions alteradas.
+- Cadastrar `RAPIDAPI_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_INTERNAL_SECRET` e o segredo `telegram_internal_secret` no Vault.
+- Cadastrar checkout Kiwify dos planos.
+- Rebuildar e republicar Web (com `PUBLIC_APP_URL`) e APK.
+- Testes de widget/integração/RLS automatizados e resolução de conflitos offline continuam pendentes.
 

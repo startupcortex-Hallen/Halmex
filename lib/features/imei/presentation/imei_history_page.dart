@@ -51,11 +51,25 @@ class ImeiHistoryPage extends ConsumerWidget {
               }
               return Column(
                 children: items.map((item) {
-                  final regular = item['regular'] == true;
+                  final regular = item['regular'] as bool?;
                   final imei = item['imei'] as String? ?? '';
                   final result = item['result'] as String? ?? '';
                   final createdAt = DateTime.tryParse(item['created_at'] as String? ?? '');
-                  return Padding(
+                  final color = regular == true
+                      ? AppColors.success
+                      : regular == false
+                          ? AppColors.danger
+                          : AppColors.warning;
+                  final softColor = regular == true
+                      ? AppColors.successSoft
+                      : regular == false
+                          ? AppColors.dangerSoft
+                          : AppColors.warningSoft;
+                  final icon = regular == true
+                      ? LucideIcons.checkCircle2
+                      : regular == false
+                          ? LucideIcons.xCircle
+                          : LucideIcons.info;                  return Padding(
                     padding: const EdgeInsets.only(bottom: AppTokens.space3),
                     child: AppCard(
                       padding: const EdgeInsets.all(AppTokens.space4),
@@ -66,13 +80,13 @@ class ImeiHistoryPage extends ConsumerWidget {
                             width: 42,
                             height: 42,
                             decoration: BoxDecoration(
-                              color: regular ? AppColors.successSoft : AppColors.dangerSoft,
+                              color: softColor,
                               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                             ),
                             child: Icon(
-                              regular ? LucideIcons.checkCircle2 : LucideIcons.alertTriangle,
+                              icon,
                               size: 20,
-                              color: regular ? AppColors.success : AppColors.danger,
+                              color: color,
                             ),
                           ),
                           const SizedBox(width: 12),

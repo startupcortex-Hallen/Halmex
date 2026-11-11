@@ -95,7 +95,7 @@
 - Frequência mínima depende do plano.
 - Oportunidades têm preço, média, desconto, local, URL e status.
 - Salvar/descartar não apaga o anúncio original.
-- O Enjoei usa endpoint GraphQL do próprio site. OLX e Facebook usam atores Apify no servidor, com filtro rígido de cidade e cache de localidade do Facebook. O agendador verifica a cada 5 minutos e executa apenas buscas automáticas vencidas (15/30/60/120 min); buscas manuais só rodam em “Executar agora”. Fontes sem chave configurada são ignoradas pelo agendador e retornam erro explícito no “Executar agora”.
+- O Enjoei usa endpoint GraphQL do próprio site. OLX e Facebook usam os atores gratuitos da RapidAPI no servidor, com filtro rígido de cidade e cache de localidade do Facebook. O agendador verifica a cada 5 minutos e executa apenas buscas automáticas vencidas (15/30/60/120 min); buscas manuais só rodam em “Executar agora”. Fontes sem chave configurada são ignoradas pelo agendador e retornam erro explícito no “Executar agora”.
 - Scraping não autorizado é proibido.
 
 ## 11. IA

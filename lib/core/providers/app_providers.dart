@@ -324,7 +324,8 @@ final offlineSyncServiceProvider = Provider<OfflineSyncService?>((ref) {
 
 final pendingOutboxProvider = FutureProvider<int>((ref) async {
   final service = ref.watch(offlineSyncServiceProvider);
-  if (service == null) return 0;
-  return service.pendingCount();
+  final userId = ref.watch(authStateProvider).user?.id;
+  if (service == null || userId == null) return 0;
+  return service.pendingCount(userId);
 });
 

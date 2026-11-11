@@ -1,11 +1,14 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/data/brazilian_states.dart';
 import '../../../core/models/store.dart';
 import '../../../core/models/store_photo.dart';
@@ -13,6 +16,7 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../core/utils/public_links.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/gradient_button.dart';
@@ -118,6 +122,58 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
       ref.invalidate(storePhotosProvider(storeId));
     } catch (error) {
       if (mounted) AppSnackbar.error(context, 'Erro ao remover foto: $error');
+    }
+  }
+
+  String? _publicLink(Store store) {
+    final slug = _slugController.text.trim().isEmpty ? store.slug.trim() : _slugController.text.trim();
+    if (slug.isEmpty) return null;
+    return publicStoreUrl(slug);
+  }
+
+  Future<void> _copyPublicLink(Store store) async {
+    final link = _publicLink(store);
+    if (link == null) {
+      AppSnackbar.error(
+        context,
+        'Configure PUBLIC_APP_URL no build para gerar o link público.',
+      );
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: link));
+    if (mounted) AppSnackbar.success(context, 'Link da vitrine copiado.');
+  }
+
+  Future<void> _sharePublicLink(Store store) async {
+    final link = _publicLink(store);
+    if (link == null) {
+      AppSnackbar.error(
+        context,
+        'Configure PUBLIC_APP_URL no build para gerar o link público.',
+      );
+      return;
+    }
+    final name = _storeTitleController.text.trim().isEmpty ? store.name : _storeTitleController.text.trim();
+    await SharePlus.instance.share(
+      ShareParams(
+        text: 'Confira $name: $link',
+        subject: 'Vitrine $name',
+      ),
+    );
+  }
+
+  Future<void> _openPublicLink(Store store) async {
+    final link = _publicLink(store);
+    if (link == null) {
+      AppSnackbar.error(
+        context,
+        'Configure PUBLIC_APP_URL no build para gerar o link público.',
+      );
+      return;
+    }
+    final opened = await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      AppSnackbar.error(context, 'Não foi possível abrir o link da vitrine.');
     }
   }
 
@@ -279,6 +335,72 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                   ],
                 ),
               ),
+              if (_isPublic) ...[
+                const SizedBox(height: AppTokens.space3),
+                Builder(
+                  builder: (context) {
+                    final link = _publicLink(store);
+                    return AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(LucideIcons.link, size: 18, color: AppColors.primary),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Link público da vitrine',
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          SelectableText(
+                            link ?? 'Configure PUBLIC_APP_URL no build para gerar o link.',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: link == null
+                                      ? AppColors.warning
+                                      : Theme.of(context).colorScheme.onSurface,
+                                ),
+                          ),
+                          if (link != null) ...[
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: () => _copyPublicLink(store),
+                                  icon: const Icon(LucideIcons.copy, size: 16),
+                                  label: const Text('Copiar link'),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () => _sharePublicLink(store),
+                                  icon: const Icon(LucideIcons.share2, size: 16),
+                                  label: const Text('Compartilhar'),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () => _openPublicLink(store),
+                                  icon: const Icon(LucideIcons.externalLink, size: 16),
+                                  label: const Text('Abrir vitrine'),
+                                ),
+                              ],
+                            ),
+                          ],
+                          if (AppConfig.publicAppUrl.isEmpty && link == null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(
+                                'No APK, defina PUBLIC_APP_URL no .env para compartilhar a vitrine.',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
               const SizedBox(height: AppTokens.space5),
               SectionLabel(label: 'Identidade visual', icon: LucideIcons.image),
               const SizedBox(height: AppTokens.space2),
@@ -425,6 +547,7 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                           ),
                           TextFormField(
                             controller: _slugController,
+                            onChanged: (_) => setState(() {}),
                             decoration: const InputDecoration(
                               labelText: 'Identificador público *',
                               hintText: 'minha-loja',

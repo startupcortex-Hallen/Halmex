@@ -90,6 +90,7 @@ class _SearchesPageState extends ConsumerState<SearchesPage> {
                 final matchesFilter = switch (_filter) {
                   'active' => search.active,
                   'paused' => !search.active,
+                  'running' => runningSearches.contains(search.id),
                   _ => true,
                 };
                 return matchesSearch && matchesFilter;
@@ -280,13 +281,26 @@ class _SearchTable extends ConsumerWidget {
                       _SourceDot(source: search.source),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          search.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              search.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    color: Theme.of(context).colorScheme.onSurface,
+                                  ),
+                            ),
+                            Text(
+                              search.city.isEmpty
+                                  ? 'Toda a região'
+                                  : '${search.city}/${search.state}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -479,7 +493,20 @@ class _SearchMobileCard extends ConsumerWidget {
             children: [
               _SourceDot(source: search.source),
               const SizedBox(width: 10),
-              Expanded(child: Text(search.name, style: Theme.of(context).textTheme.titleSmall)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(search.name, style: Theme.of(context).textTheme.titleSmall),
+                    Text(
+                      search.city.isEmpty
+                          ? 'Toda a região'
+                          : '${search.city}/${search.state}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
               StatusBadge(
                 label: search.active ? 'Ativa' : 'Pausada',
                 tone: search.active ? BadgeTone.success : BadgeTone.neutral,

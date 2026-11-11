@@ -14,11 +14,13 @@ class AppAuthState {
     this.user,
     this.loading = false,
     this.error,
+    this.recoveryMode = false,
   });
 
   final AppUser? user;
   final bool loading;
   final String? error;
+  final bool recoveryMode;
 
   bool get isAuthenticated => user != null;
 
@@ -26,6 +28,7 @@ class AppAuthState {
     AppUser? user,
     bool? loading,
     String? error,
+    bool? recoveryMode,
     bool clearUser = false,
     bool clearError = false,
   }) {
@@ -33,6 +36,7 @@ class AppAuthState {
       user: clearUser ? null : (user ?? this.user),
       loading: loading ?? this.loading,
       error: clearError ? null : (error ?? this.error),
+      recoveryMode: recoveryMode ?? this.recoveryMode,
     );
   }
 }
@@ -67,7 +71,10 @@ class AuthController extends StateNotifier<AppAuthState> {
         return;
       }
       final profile = await _profileFromAuth(user);
-      state = AppAuthState(user: profile);
+      state = AppAuthState(
+        user: profile,
+        recoveryMode: event.event == sb.AuthChangeEvent.passwordRecovery,
+      );
     });
   }
 
@@ -197,8 +204,28 @@ class AuthController extends StateNotifier<AppAuthState> {
         state = state.copyWith(loading: false);
         return true;
       }
-      await _client!.auth.resetPasswordForEmail(email.trim());
+      await _client!.auth.resetPasswordForEmail(
+        email.trim(),
+        redirectTo: AppConfig.passwordResetRedirect,
+      );
       state = state.copyWith(loading: false);
+      return true;
+    } catch (error) {
+      state = state.copyWith(loading: false, error: friendlyError(error));
+      return false;
+    }
+  }
+
+  Future<bool> updatePassword(String password) async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      if (AppConfig.isDemo || _client == null) {
+        await Future<void>.delayed(const Duration(milliseconds: 350));
+        state = state.copyWith(loading: false, recoveryMode: false);
+        return true;
+      }
+      await _client!.auth.updateUser(sb.UserAttributes(password: password));
+      state = state.copyWith(loading: false, recoveryMode: false);
       return true;
     } catch (error) {
       state = state.copyWith(loading: false, error: friendlyError(error));

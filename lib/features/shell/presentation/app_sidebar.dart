@@ -212,20 +212,18 @@ class AppSidebar extends ConsumerWidget {
                   active: _active(location, '/como-usar'),
                   onNavigate: onNavigate,
                 ),
-                _NavExternal(
-                  icon: LucideIcons.messageCircle,
-                  label: 'Grupo WhatsApp',
-                  url: AppConfig.groupWhatsApp.isNotEmpty
-                      ? AppConfig.groupWhatsApp
-                      : 'https://wa.me/${AppConfig.supportWhatsApp}',
-                ),
-                _NavExternal(
-                  icon: LucideIcons.users,
-                  label: 'Seja sócio',
-                  url: AppConfig.referralWhatsApp.isNotEmpty
-                      ? AppConfig.referralWhatsApp
-                      : 'https://wa.me/${AppConfig.supportWhatsApp}',
-                ),
+                if (AppConfig.groupWhatsApp.isNotEmpty)
+                  _NavExternal(
+                    icon: LucideIcons.messageCircle,
+                    label: 'Grupo WhatsApp',
+                    url: AppConfig.groupWhatsApp,
+                  ),
+                if (AppConfig.referralWhatsApp.isNotEmpty)
+                  _NavExternal(
+                    icon: LucideIcons.users,
+                    label: 'Seja sócio',
+                    url: AppConfig.referralWhatsApp,
+                  ),
               ],
             ),
           ),

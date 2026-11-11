@@ -2,8 +2,8 @@
 
 ## Já executado
 
-- `flutter analyze` — sem erros/warnings; apenas infos cosméticos.
-- `flutter test` — 2 testes passando.
+- `flutter analyze` — sem erros (08/11/2026).
+- `flutter test` — 16 testes unitários passando.
 - `flutter build web --release` — build gerado com sucesso.
 - Auditoria autenticada com Playwright — 50 capturas.
 
@@ -16,6 +16,8 @@
 - Fallback local de IA.
 - Cálculo de parcelas de fiado.
 - Estados de garantia.
+- Link público da vitrine (base com subdiretório, sem barra final e base inválida).
+- Classificação de resultado de IMEI (regular, irregular e inconclusivo).
 
 ## Testes de widget
 
@@ -38,7 +40,7 @@
 - Fluxo documento: modelo → preenchimento → PDF.
 - Fluxo Radar: busca real Enjoei → `radar-run` → oportunidade → importar/salvar; verificação agendada por `pg_cron` a cada 5 minutos, respeitando a frequência da busca e ignorando buscas manuais.
 - Radar executado no emulador: criar busca, executar agora, ver imagens reais, salvar, descartar/reabrir, importar produto, excluir busca e remover oportunidades.
-- OLX/Facebook: conectores Apify validados com "bicicleta" em Barreiras; filtro de cidade, imagens HTTP 200, URLs originais e resultados parciais quando uma fonte falha.
+- OLX/Facebook: conectores RapidAPI (planos gratuitos) validados com "bicicleta" em Barreiras; filtro de cidade, imagens HTTP 200, URLs originais e resultados parciais quando uma fonte falha.
 - Fluxo assinatura: checkout → webhook → liberação.
 
 ## Testes de banco

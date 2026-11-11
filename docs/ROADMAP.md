@@ -37,7 +37,7 @@
 - [x] RLS.
 - [x] Funções atômicas.
 - [x] Seeds de planos.
-- [ ] Aplicar no projeto Supabase (requer credenciais).
+- [x] Aplicar no projeto Supabase (validado em 05/11/2026).
 
 ## Fase 7 — Auth e segurança
 - [x] Login/cadastro/recuperação.
@@ -99,13 +99,14 @@
 - [x] Página protegida.
 - [x] Visão geral.
 - [x] Planos, cotas e integrações.
-- [ ] CRUD completo de usuários/lojas/pagamentos com credenciais administrativas.
+- [x] CRUD completo de usuários/lojas/pagamentos com credenciais administrativas.
 
 ## Fase 12 — Offline
-- [ ] Drift + outbox.
-- [ ] Sync pull/push.
-- [ ] Resolução de conflitos.
-- [ ] Testes.
+- [x] Drift + outbox.
+- [x] Sync pull/push parcial (produtos, vendas e fiado).
+- [x] Cache isolado por conta e limpeza no logout.
+- [~] Resolução de conflitos.
+- [~] Testes.
 
 ## Fase 13 — Testes
 - [x] Analyze.
@@ -120,7 +121,7 @@
 
 ## Fase 14 — Builds
 - [x] Web.
-- [ ] Android assinado.
+- [x] Android assinado.
 - [ ] iOS via CI macOS.
-- [ ] Deploy.
-- [ ] Ícones/splash finais.
+- [~] Deploy.
+- [x] Ícones/splash finais.

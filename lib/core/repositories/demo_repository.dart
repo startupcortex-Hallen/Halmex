@@ -10,6 +10,7 @@ import '../models/ad_generation.dart';
 import '../models/assistant_message.dart';
 import '../models/dashboard_stats.dart';
 import '../models/fiado.dart';
+import '../models/imei_validation.dart';
 import '../models/marketplace_listing.dart';
 import '../models/notification_item.dart';
 import '../models/plan.dart';
@@ -556,7 +557,7 @@ class DemoRepository implements AppRepository {
   }
 
   @override
-  Future<String> validateImei(String imei) async {
+  Future<ImeiValidation> validateImei(String imei) async {
     final digits = imei.replaceAll(RegExp(r'\D'), '');
     await Future<void>.delayed(const Duration(milliseconds: 700));
     final regular = digits.length == 15 && digits.endsWith('8') == false;
@@ -569,7 +570,12 @@ class DemoRepository implements AppRepository {
       'regular': regular,
       'created_at': DateTime.now().toIso8601String(),
     });
-    return result;
+    return ImeiValidation(
+      result: result,
+      regular: regular,
+      provider: 'demo',
+      isFallback: true,
+    );
   }
 
   @override

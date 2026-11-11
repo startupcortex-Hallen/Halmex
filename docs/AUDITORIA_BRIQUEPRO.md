@@ -102,8 +102,8 @@ Essas rotas não foram inventadas na reconstrução. O painel administrativo foi
 | Mixpanel | Analytics e session replay | Confirmado |
 | Telegram | Alertas e suporte | Confirmado |
 | WhatsApp | Suporte e contato | Confirmado |
-| OLX | Fonte do Radar / anúncios | Conector server-side via actor autorizado no Apify; requer chaves |
-| Facebook Marketplace | Fonte do Radar | Conector server-side via Apify; valida localidade e cidade |
+| OLX | Fonte do Radar / anúncios | Conector server-side via RapidAPI (plano free, 1.000 chamadas/mês); requer `RAPIDAPI_KEY` |
+| Facebook Marketplace | Fonte do Radar | Conector server-side via RapidAPI (plano free, 200 chamadas/mês); valida localidade e cidade |
 | Enjoei | Fonte do Radar | Endpoint GraphQL do site validado; coletor real implementado |
 | Anatel / Infosimples | Consulta de IMEI | Candidato; fornecedor original não confirmado |
 | Gemini | IA de anúncio e negociação | Implementado como alternativa gratuita |
@@ -112,9 +112,18 @@ Essas rotas não foram inventadas na reconstrução. O painel administrativo foi
 
 ## 6. Limitações e riscos
 
-- O Enjoei usa endpoint GraphQL do site e foi validado com anúncios reais. OLX e Facebook usam atores Apify, no servidor, com filtro rígido de cidade, cache de localidade do Facebook e chaves fora do APK. Sem `APIFY_TOKEN`/`OLX_ACTOR_ID`/`FACEBOOK_ACTOR_ID`, a fonte falha explicitamente e não simula resultados.
+- O Enjoei usa endpoint GraphQL do site e foi validado com anúncios reais. OLX e Facebook usam os atores gratuitos da RapidAPI, no servidor, com filtro rígido de cidade, cache de localidade do Facebook e chaves fora do APK. Sem `RAPIDAPI_KEY` (ou, no legado, `APIFY_TOKEN` + actors), a fonte falha explicitamente e não simula resultados.
 - O validador de IMEI oficial depende de provedor autorizado. Sem `INFOSIMPLES_TOKEN`, o app só valida o dígito verificador e informa que a consulta oficial não está configurada.
 - O original usa Kiwify; os links de checkout originais não foram reutilizados. É necessário configurar a conta Kiwify do proprietário.
 - O build iOS não é possível nesta máquina Windows; a estrutura está pronta para CI macOS.
 - A vitrine pública em Flutter Web tem SEO limitado. Para produção comercial, avaliar vitrine SSR separada.
 - Nenhum código-fonte proprietário foi copiado. A reconstrução é white-label, com layout e comportamento equivalentes.
+
+## 7. Terceira rodada — 08/11/2026
+
+- Vitrine pública com RPCs seguras e link compartilhável; `web/404.html` para rotas diretas.
+- Offline isolado por conta, limpeza no logout, período e dashboard local.
+- Reset de senha com deep link e tela de nova senha.
+- Checkout honesto, limites do Radar no banco, IA/IMEI transparentes e Telegram via trigger.
+- `flutter analyze` limpo e 16 testes unitários passando.
+- Migrations novas ainda precisam ser aplicadas no Supabase; deploy Web/APK e secrets dependem de credenciais.

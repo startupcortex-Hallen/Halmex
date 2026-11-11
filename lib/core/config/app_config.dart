@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 class AppConfig {
   const AppConfig._();
 
@@ -25,17 +27,17 @@ class AppConfig {
 
   static const supportWhatsApp = String.fromEnvironment(
     'SUPPORT_WHATSAPP',
-    defaultValue: '5511999999999',
+    defaultValue: '',
   );
 
   static const supportTelegram = String.fromEnvironment(
     'SUPPORT_TELEGRAM',
-    defaultValue: 'https://t.me/briquepro',
+    defaultValue: '',
   );
 
   static const supportEmail = String.fromEnvironment(
     'SUPPORT_EMAIL',
-    defaultValue: 'suporte@briquepro.com.br',
+    defaultValue: '',
   );
 
   static const groupWhatsApp = String.fromEnvironment(
@@ -48,9 +50,36 @@ class AppConfig {
     defaultValue: '',
   );
 
+  static const publicAppUrl = String.fromEnvironment(
+    'PUBLIC_APP_URL',
+    defaultValue: '',
+  );
+
+  static const authRedirectUrl = String.fromEnvironment(
+    'AUTH_REDIRECT_URL',
+    defaultValue: '',
+  );
+
   static bool get isConfigured => supabaseAnonKey.trim().isNotEmpty;
 
   static bool get isDemo => !isConfigured || appEnv == 'demo';
 
   static bool get isProduction => appEnv == 'prod';
+
+  static bool get hasSupportWhatsApp => supportWhatsApp.trim().isNotEmpty;
+
+  static String get passwordResetRedirect {
+    if (authRedirectUrl.trim().isNotEmpty) return authRedirectUrl.trim();
+    if (kIsWeb) {
+      final base = Uri.base;
+      var path = base.path;
+      final lastSegment = path.split('/').last;
+      if (lastSegment.contains('.')) {
+        path = path.substring(0, path.lastIndexOf('/') + 1);
+      }
+      if (!path.endsWith('/')) path = '$path/';
+      return '${base.origin}$path';
+    }
+    return 'briquepro://reset-password';
+  }
 }

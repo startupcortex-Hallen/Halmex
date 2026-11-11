@@ -5,6 +5,7 @@ part 'offline_database.g.dart';
 
 class OutboxEntries extends Table {
   TextColumn get id => text()();
+  TextColumn get userId => text().withDefault(const Constant(''))();
   TextColumn get entity => text()();
   TextColumn get action => text()();
   TextColumn get payload => text()();
@@ -19,6 +20,7 @@ class OutboxEntries extends Table {
 
 class CachedProducts extends Table {
   TextColumn get id => text()();
+  TextColumn get userId => text().withDefault(const Constant(''))();
   TextColumn get storeId => text()();
   TextColumn get data => text()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
@@ -30,6 +32,7 @@ class CachedProducts extends Table {
 
 class CachedSales extends Table {
   TextColumn get id => text()();
+  TextColumn get userId => text().withDefault(const Constant(''))();
   TextColumn get storeId => text()();
   TextColumn get data => text()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
@@ -41,6 +44,7 @@ class CachedSales extends Table {
 
 class CachedFiados extends Table {
   TextColumn get id => text()();
+  TextColumn get userId => text().withDefault(const Constant(''))();
   TextColumn get storeId => text()();
   TextColumn get data => text()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
@@ -55,10 +59,32 @@ class OfflineDatabase extends _$OfflineDatabase {
   OfflineDatabase() : super(driftDatabase(name: 'brique_offline'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) async {
+          await m.createAll();
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            // Version 2 scopes the local cache by account. Dropping the old
+            // rows prevents one user from seeing another user's data.
+            await customStatement('drop table if exists outbox_entries');
+            await customStatement('drop table if exists cached_products');
+            await customStatement('drop table if exists cached_sales');
+            await customStatement('drop table if exists cached_fiados');
+            await m.createTable(outboxEntries);
+            await m.createTable(cachedProducts);
+            await m.createTable(cachedSales);
+            await m.createTable(cachedFiados);
+          }
+        },
+      );
 
   Future<void> enqueue({
     required String id,
+    required String userId,
     required String entity,
     required String action,
     required String payload,
@@ -67,6 +93,7 @@ class OfflineDatabase extends _$OfflineDatabase {
     await into(outboxEntries).insertOnConflictUpdate(
       OutboxEntriesCompanion.insert(
         id: id,
+        userId: Value(userId),
         entity: entity,
         action: action,
         payload: payload,
@@ -75,11 +102,12 @@ class OfflineDatabase extends _$OfflineDatabase {
     );
   }
 
-  Future<List<OutboxEntry>> pendingOutbox() {
+  Future<List<OutboxEntry>> pendingOutbox(String userId) {
     return (select(outboxEntries)
           ..where((table) =>
-              table.nextRetryAt.isNull() |
-              table.nextRetryAt.isSmallerOrEqualValue(DateTime.now()))
+              table.userId.equals(userId) &
+              (table.nextRetryAt.isNull() |
+                  table.nextRetryAt.isSmallerOrEqualValue(DateTime.now())))
           ..orderBy([(table) => OrderingTerm.asc(table.createdAt)]))
         .get();
   }
@@ -105,7 +133,8 @@ class OfflineDatabase extends _$OfflineDatabase {
     });
   }
 
-  Future<List<CachedProduct>> allProducts() => select(cachedProducts).get();
+  Future<List<CachedProduct>> allProducts(String userId) =>
+      (select(cachedProducts)..where((table) => table.userId.equals(userId))).get();
 
   Future<void> cacheSales(List<CachedSalesCompanion> rows) async {
     await batch((batch) {
@@ -113,8 +142,10 @@ class OfflineDatabase extends _$OfflineDatabase {
     });
   }
 
-  Future<List<CachedSale>> allSales() =>
-      (select(cachedSales)..orderBy([(table) => OrderingTerm.desc(table.updatedAt)])).get();
+  Future<List<CachedSale>> allSales(String userId) => (select(cachedSales)
+        ..where((table) => table.userId.equals(userId))
+        ..orderBy([(table) => OrderingTerm.desc(table.updatedAt)]))
+      .get();
 
   Future<void> cacheFiados(List<CachedFiadosCompanion> rows) async {
     await batch((batch) {
@@ -122,12 +153,24 @@ class OfflineDatabase extends _$OfflineDatabase {
     });
   }
 
-  Future<List<CachedFiado>> allFiados() =>
-      (select(cachedFiados)..orderBy([(table) => OrderingTerm.desc(table.updatedAt)])).get();
+  Future<List<CachedFiado>> allFiados(String userId) => (select(cachedFiados)
+        ..where((table) => table.userId.equals(userId))
+        ..orderBy([(table) => OrderingTerm.desc(table.updatedAt)]))
+      .get();
 
-  Future<int> pendingCount() async {
+  Future<int> pendingCount(String userId) async {
     final count = countAll();
-    final row = await (selectOnly(outboxEntries)..addColumns([count])).getSingle();
+    final row = await (selectOnly(outboxEntries)
+          ..addColumns([count])
+          ..where(outboxEntries.userId.equals(userId)))
+        .getSingle();
     return row.read(count) ?? 0;
+  }
+
+  Future<void> clearUser(String userId) async {
+    await (delete(outboxEntries)..where((table) => table.userId.equals(userId))).go();
+    await (delete(cachedProducts)..where((table) => table.userId.equals(userId))).go();
+    await (delete(cachedSales)..where((table) => table.userId.equals(userId))).go();
+    await (delete(cachedFiados)..where((table) => table.userId.equals(userId))).go();
   }
 }

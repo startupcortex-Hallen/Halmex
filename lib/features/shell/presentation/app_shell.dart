@@ -45,11 +45,12 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   Future<void> _syncPending() async {
     final service = ref.read(offlineSyncServiceProvider);
-    if (service == null) return;
-    final pending = await service.pendingCount();
+    final userId = ref.read(authStateProvider).user?.id;
+    if (service == null || userId == null) return;
+    final pending = await service.pendingCount(userId);
     if (pending == 0) return;
     try {
-      await service.sync(ref.read(repositoryProvider));
+      await service.sync(ref.read(repositoryProvider), userId);
       ref.invalidate(pendingOutboxProvider);
       ref.invalidate(productsProvider);
       ref.invalidate(salesProvider);

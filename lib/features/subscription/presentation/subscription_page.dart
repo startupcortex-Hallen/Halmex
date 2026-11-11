@@ -92,11 +92,12 @@ class SubscriptionPage extends ConsumerWidget {
                       ),
                     ],
                     const SizedBox(height: 16),
-                    TextButton.icon(
-                      onPressed: () => _openWhatsApp(context),
-                      icon: const Icon(LucideIcons.messageCircle, size: 16),
-                      label: const Text('Pagou e não liberou? Falar no WhatsApp'),
-                    ),
+                    if (AppConfig.hasSupportWhatsApp)
+                      TextButton.icon(
+                        onPressed: () => _openWhatsApp(context),
+                        icon: const Icon(LucideIcons.messageCircle, size: 16),
+                        label: const Text('Pagou e não liberou? Falar no WhatsApp'),
+                      ),
                   ],
                 ),
               );
@@ -171,6 +172,10 @@ class SubscriptionPage extends ConsumerWidget {
   }
 
   void _openWhatsApp(BuildContext context) {
+    if (!AppConfig.hasSupportWhatsApp) {
+      AppSnackbar.info(context, 'Canal de suporte ainda não configurado.');
+      return;
+    }
     final url = Uri.parse(
       'https://wa.me/${AppConfig.supportWhatsApp}?text=Olá! Preciso de ajuda com minha assinatura.',
     );
@@ -221,18 +226,33 @@ class _PlanCard extends StatelessWidget {
           _PlanLimit(label: 'IA de negociação e anúncio', value: '${plan.limits.aiPerMonth}/mês'),
           _PlanLimit(label: 'Anúncios no marketplace', value: '${plan.limits.listings} ativos'),
           const SizedBox(height: 14),
-          GradientButton(
-            label: 'Assinar ${plan.name}',
-            expand: true,
-            onPressed: () async {
-              final url = plan.checkoutUrl;
-              if (url == null || url.isEmpty) {
-                AppSnackbar.error(context, 'Checkout não configurado para este plano.');
-                return;
-              }
-              await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-            },
-          ),
+          if (plan.checkoutUrl == null || plan.checkoutUrl!.trim().isEmpty)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const GradientButton(
+                  label: 'Checkout em configuração',
+                  expand: true,
+                  onPressed: null,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'O administrador ainda não configurou o link deste plano.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            )
+          else
+            GradientButton(
+              label: 'Assinar ${plan.name}',
+              expand: true,
+              onPressed: () async {
+                await launchUrl(
+                  Uri.parse(plan.checkoutUrl!.trim()),
+                  mode: LaunchMode.externalApplication,
+                );
+              },
+            ),
         ],
       ),
     );

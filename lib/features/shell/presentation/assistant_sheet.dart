@@ -6,6 +6,7 @@ import '../../../core/models/assistant_message.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/gradient_button.dart';
 
@@ -52,6 +53,10 @@ class _AssistantSheetState extends ConsumerState<_AssistantSheet> {
           duration: AppTokens.durationBase,
           curve: AppTokens.curveStandard,
         );
+      }
+    } catch (error) {
+      if (mounted) {
+        AppSnackbar.error(context, 'Não foi possível responder: $error');
       }
     } finally {
       if (mounted) setState(() => _sending = false);

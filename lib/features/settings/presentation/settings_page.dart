@@ -76,10 +76,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   void _loadPreferences(Map<String, dynamic> prefs) {
     if (_prefsLoaded || prefs.isEmpty) return;
     _prefsLoaded = true;
-    _pushEnabled = prefs['push_enabled'] as bool? ?? true;
+    _pushEnabled = false;
     _telegramEnabled = prefs['telegram_enabled'] as bool? ?? false;
-    _emailEnabled = prefs['email_enabled'] as bool? ?? false;
-    _whatsappEnabled = prefs['whatsapp_enabled'] as bool? ?? false;
+    _emailEnabled = false;
+    _whatsappEnabled = false;
     _telegramChatController.text = prefs['telegram_chat_id'] as String? ?? '';
     _notificationEmailController.text = prefs['email'] as String? ?? '';
     _notificationWhatsappController.text = prefs['whatsapp'] as String? ?? '';
@@ -215,14 +215,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Push no dispositivo'),
-                      subtitle: const Text('Depende do FCM configurado no build mobile.'),
-                      value: _pushEnabled,
-                      onChanged: (value) => setState(() => _pushEnabled = value),
+                      subtitle: const Text('Em breve: requer FCM configurado no build mobile.'),
+                      value: false,
+                      onChanged: null,
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Telegram'),
-                      subtitle: const Text('Alertas de oportunidades, fiado e assinatura.'),
+                      subtitle: const Text('Alertas via bot do Telegram; requer configuração no servidor.'),
                       value: _telegramEnabled,
                       onChanged: (value) => setState(() => _telegramEnabled = value),
                     ),
@@ -237,33 +237,22 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('E-mail'),
-                      value: _emailEnabled,
-                      onChanged: (value) => setState(() => _emailEnabled = value),
+                      subtitle: const Text('Em breve: provedor de e-mail ainda não configurado.'),
+                      value: false,
+                      onChanged: null,
                     ),
-                    if (_emailEnabled)
-                      TextFormField(
-                        controller: _notificationEmailController,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(labelText: 'E-mail para alertas'),
-                      ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('WhatsApp'),
-                      subtitle: const Text('Em manutenção no original; requer provedor.'),
-                      value: _whatsappEnabled,
-                      onChanged: (value) => setState(() => _whatsappEnabled = value),
+                      subtitle: const Text('Em breve: envio automático ainda não disponível.'),
+                      value: false,
+                      onChanged: null,
                     ),
-                    if (_whatsappEnabled)
-                      TextFormField(
-                        controller: _notificationWhatsappController,
-                        keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(labelText: 'WhatsApp para alertas'),
-                      ),
                     const SizedBox(height: 6),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        'As preferências são salvas. O envio real depende de bot/FCM/provedor configurado.',
+                        'As preferências são salvas. Por enquanto, apenas o painel interno e o Telegram (quando configurado) entregam alertas.',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),

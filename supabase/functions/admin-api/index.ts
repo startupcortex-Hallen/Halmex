@@ -340,9 +340,12 @@ async function integrationsStatus(service: SupabaseClient) {
     telegram_configured: Boolean(Deno.env.get('TELEGRAM_BOT_TOKEN')),
     telegram_secret_configured: Boolean(Deno.env.get('TELEGRAM_INTERNAL_SECRET')),
     kiwiify_webhook_configured: Boolean(Deno.env.get('KIWIFY_WEBHOOK_TOKEN')),
+    rapidapi_configured: Boolean(Deno.env.get('RAPIDAPI_KEY')),
     apify_configured: Boolean(Deno.env.get('APIFY_TOKEN')),
-    olx_configured: Boolean(Deno.env.get('APIFY_TOKEN') && Deno.env.get('OLX_ACTOR_ID')),
-    facebook_configured: Boolean(Deno.env.get('APIFY_TOKEN') && Deno.env.get('FACEBOOK_ACTOR_ID')),
+    olx_configured: Boolean(Deno.env.get('RAPIDAPI_KEY')) ||
+      Boolean(Deno.env.get('APIFY_TOKEN') && Deno.env.get('OLX_ACTOR_ID')),
+    facebook_configured: Boolean(Deno.env.get('RAPIDAPI_KEY')) ||
+      Boolean(Deno.env.get('APIFY_TOKEN') && Deno.env.get('FACEBOOK_ACTOR_ID')),
     serpapi_configured: Boolean(Deno.env.get('SERPAPI_KEY')),
     supabase_storage: true,
   };
@@ -736,6 +739,9 @@ async function handleAction(req: Request, action: string, payload: Payload) {
         'INFOSIMPLES_TOKEN',
         'TELEGRAM_BOT_TOKEN',
         'TELEGRAM_INTERNAL_SECRET',
+        'RAPIDAPI_KEY',
+        'OLX_RAPIDAPI_HOST',
+        'FACEBOOK_RAPIDAPI_HOST',
         'APIFY_TOKEN',
         'OLX_ACTOR_ID',
         'FACEBOOK_ACTOR_ID',

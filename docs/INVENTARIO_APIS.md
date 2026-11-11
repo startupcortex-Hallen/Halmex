@@ -11,8 +11,8 @@ Classificação: **Confirmado**, **Planejado**, **Não confirmado**.
 | Telegram Bot API | Alertas e suporte | `api.telegram.org` | Bot token | Sim | Gratuito | 30 msg/s padrão | Confirmado |
 | WhatsApp | Suporte e contato | `wa.me` | — | Link | Gratuito | — | Confirmado |
 | Mixpanel | Analytics | `api-js.mixpanel.com`, `cdn.mxpnl.com` | Token | Sim | Free até 1M eventos/mês | Conforme plano | Confirmado |
-| OLX | Fonte do Radar | Actor autorizado no Apify | `APIFY_TOKEN` + `OLX_ACTOR_ID` | Sim | Conforme plano Apify | 30 itens/busca | Implementado no servidor |
-| Facebook Marketplace | Fonte do Radar | `apify/facebook-marketplace-scraper` | `APIFY_TOKEN` + `FACEBOOK_ACTOR_ID` | Sim | Conforme plano Apify | 30 itens/busca | Validado com dados reais |
+| OLX | Fonte do Radar | RapidAPI: `best-olx-brazil-scraper-free-1000-calls` | `RAPIDAPI_KEY` | Sim | Free: 1.000 chamadas/mês, sem cartão | 50 itens/página | Implementado no servidor |
+| Facebook Marketplace | Fonte do Radar | RapidAPI: `best-facebook-scraper-free-200-calls` | `RAPIDAPI_KEY` | Sim | Free: 200 chamadas/mês, sem cartão | 30 itens/busca | Implementado no servidor |
 | Enjoei | Fonte do Radar | Endpoint GraphQL do site | Validado | Real | Gratuito | 30 itens/busca | Funcional |
 | Anatel / Infosimples | Consulta de IMEI | `api.infosimples.com` | Token | Sim (RPA) | R$ 0,24/consulta no exemplo | Conforme plano | Candidato |
 | FCM/APNs | Push mobile | — | Credenciais do projeto | Sim | Gratuito | — | Planejado |
@@ -25,7 +25,7 @@ Classificação: **Confirmado**, **Planejado**, **Não confirmado**.
 ## Observações críticas
 
 1. **Kiwify**: os links de checkout do BriquePRO original não foram reutilizados. Configure a conta Kiwify do proprietário e cadastre `kiwify_offer_id` em `plans`.
-2. **Marketplaces**: o Enjoei usa o endpoint GraphQL do site. OLX e Facebook usam atores Apify — `solidcode/olx-brazil-scraper` e `apify/facebook-marketplace-scraper` — com coleta server-side, filtro rígido de cidade e sem expor chaves no APK. Cadastre `APIFY_TOKEN`, `OLX_ACTOR_ID` e `FACEBOOK_ACTOR_ID` em Painel admin > Integrações. O Facebook resolve a cidade para um location ID e mantém cache; sem as chaves, a fonte falha explicitamente.
+2. **Marketplaces**: o Enjoei usa o endpoint GraphQL do site. OLX e Facebook usam os atores gratuitos da RapidAPI (`best-olx-brazil-scraper-free-1000-calls` e `best-facebook-scraper-free-200-calls`), com coleta server-side, filtro rígido de cidade e sem expor chaves no APK. Cadastre `RAPIDAPI_KEY` em Painel admin > Integrações e assine os dois planos free na RapidAPI. O Facebook resolve a cidade para um location ID e mantém cache (com fallback para slug); sem a chave, a fonte falha explicitamente. `APIFY_TOKEN`, `OLX_ACTOR_ID` e `FACEBOOK_ACTOR_ID` continuam suportados como fallback legado.
 3. **IMEI**: sem `INFOSIMPLES_TOKEN`, o app valida apenas o dígito verificador e informa que a consulta oficial não está configurada. Não há promessa de consulta oficial sem provedor.
 4. **IA**: Gemini é o provedor gratuito principal. Sem `GEMINI_API_KEY`, o backend usa templates locais. DeepSeek é opcional.
 5. **Nenhuma integração foi inventada**: o que não foi confirmado está marcado como Não confirmado.
@@ -37,5 +37,8 @@ Classificação: **Confirmado**, **Planejado**, **Não confirmado**.
 - `KIWIFY_CLIENT_SECRET`, `KIWIFY_ACCOUNT_ID`, `KIWIFY_WEBHOOK_TOKEN`
 - `GEMINI_API_KEY`, `GEMINI_MODEL`
 - `INFOSIMPLES_TOKEN`
+- `RAPIDAPI_KEY`, `OLX_RAPIDAPI_HOST`, `FACEBOOK_RAPIDAPI_HOST` (Radar grátis)
+- `APIFY_TOKEN`, `OLX_ACTOR_ID`, `FACEBOOK_ACTOR_ID` (fallback legado)
 - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_INTERNAL_SECRET`
+- `PUBLIC_APP_URL`, `AUTH_REDIRECT_URL`
 - `MIXPANEL_TOKEN`

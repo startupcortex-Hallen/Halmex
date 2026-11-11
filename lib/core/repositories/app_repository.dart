@@ -4,6 +4,7 @@ import '../models/ad_generation.dart';
 import '../models/assistant_message.dart';
 import '../models/dashboard_stats.dart';
 import '../models/fiado.dart';
+import '../models/imei_validation.dart';
 import '../models/marketplace_listing.dart';
 import '../models/notification_item.dart';
 import '../models/plan.dart';
@@ -108,7 +109,7 @@ abstract class AppRepository {
   Future<List<AssistantMessage>> getAssistantMessages();
   Future<AssistantMessage> sendAssistantMessage(String message);
 
-  Future<String> validateImei(String imei);
+  Future<ImeiValidation> validateImei(String imei);
   Future<List<Map<String, dynamic>>> getImeiHistory();
   Future<String> generateAdCopy({
     required String product,

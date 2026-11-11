@@ -5,6 +5,8 @@ import { corsHeaders, errorResponse, jsonResponse } from '../_shared/cors.ts';
 
 const ENJOEI_QUERY_ID = 'c5faa5f85fb47bf0beaa97b67d8a9189';
 const ENJOEI_IMAGE_SIZE = '800x800';
+const DEFAULT_OLX_RAPIDAPI_HOST = 'best-olx-brazil-scraper-free-1000-calls.p.rapidapi.com';
+const DEFAULT_FACEBOOK_RAPIDAPI_HOST = 'best-facebook-scraper-free-200-calls.p.rapidapi.com';
 
 const TERM_SYNONYMS: Record<string, string[]> = {
   bicicleta: ['bicicleta', 'bicicletas', 'bike', 'bikes'],
@@ -157,10 +159,24 @@ function maxPerSource() {
   return Math.min(Math.max(Number.isFinite(value) ? value : 30, 1), 100);
 }
 
+function rapidApiKey() {
+  return Deno.env.get('RAPIDAPI_KEY')?.trim() ?? '';
+}
+
+function rapidApiHost(kind: 'OLX' | 'FACEBOOK') {
+  const envName = kind === 'OLX' ? 'OLX_RAPIDAPI_HOST' : 'FACEBOOK_RAPIDAPI_HOST';
+  const fallback = kind === 'OLX' ? DEFAULT_OLX_RAPIDAPI_HOST : DEFAULT_FACEBOOK_RAPIDAPI_HOST;
+  return Deno.env.get(envName)?.trim() || fallback;
+}
+
+function hasApifySource(actorEnv: string) {
+  return Boolean(Deno.env.get('APIFY_TOKEN') && Deno.env.get(actorEnv));
+}
+
 function configuredSources() {
   const sources = new Set<string>(['ENJOEI']);
-  if (Deno.env.get('APIFY_TOKEN') && Deno.env.get('OLX_ACTOR_ID')) sources.add('OLX');
-  if (Deno.env.get('APIFY_TOKEN') && Deno.env.get('FACEBOOK_ACTOR_ID')) sources.add('FACEBOOK');
+  if (rapidApiKey() || hasApifySource('OLX_ACTOR_ID')) sources.add('OLX');
+  if (rapidApiKey() || hasApifySource('FACEBOOK_ACTOR_ID')) sources.add('FACEBOOK');
   return sources;
 }
 
@@ -185,6 +201,32 @@ async function fetchJson(url: URL, options: RequestInit, timeoutMs: number) {
   } finally {
     clearTimeout(timeout);
   }
+}
+
+async function rapidApiRequest(
+  host: string,
+  path: string,
+  params: Record<string, string | number | undefined>,
+  timeoutMs = 45_000,
+) {
+  const key = rapidApiKey();
+  if (!key) throw new Error('RAPIDAPI_KEY não configurado no servidor.');
+  const endpoint = new URL(`https://${host}${path}`);
+  for (const [name, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === '') continue;
+    endpoint.searchParams.set(name, String(value));
+  }
+
+  log('rapidapi_request', { host, path });
+  const data = await fetchJson(endpoint, {
+    headers: {
+      'x-rapidapi-key': key,
+      'x-rapidapi-host': host,
+      Accept: 'application/json',
+    },
+  }, timeoutMs);
+  log('rapidapi_response', { host, path, ok: true });
+  return data;
 }
 
 async function apifyRequest(actorId: string, input: Record<string, unknown>, limit: number) {
@@ -265,9 +307,44 @@ async function fetchEnjoei(term: string, state: string, city: string): Promise<R
   throw lastError instanceof Error ? lastError : new Error('Falha ao consultar o Enjoei');
 }
 
-async function fetchOlx(term: string, state: string, city: string, minPrice: number, maxPrice: number) {
+async function fetchOlxFree(term: string, state: string, city: string, minPrice: number, maxPrice: number) {
+  const params: Record<string, string | number | undefined> = {
+    query: term,
+    sort: 'relevance',
+    page: 1,
+  };
+  if (state.trim()) params.location = state.trim().toLowerCase();
+  if (minPrice > 0) params.price_min = Math.ceil(minPrice / 100);
+  if (maxPrice > 0) params.price_max = Math.floor(maxPrice / 100);
+
+  const json = await rapidApiRequest(rapidApiHost('OLX'), '/ads/search', params);
+  const results = Array.isArray(json?.results) ? json.results : [];
+  return results
+    .map((item: any) => {
+      const municipality = text(item?.location?.municipality);
+      const itemState = text(item?.location?.state);
+      const location = [municipality, itemState].filter(Boolean).join(', ') ||
+        text(item?.location?.text);
+      const amount = Number(item?.price?.amount);
+      return {
+        external_id: text(item?.id ?? item?.link),
+        title: text(item?.title),
+        price_cents: Number.isFinite(amount) && amount > 0
+          ? Math.round(amount * 100)
+          : priceCents(item?.price?.text),
+        location,
+        url: text(item?.link),
+        image_url: imageUrl(item?.images),
+      } satisfies RadarItem;
+    })
+    .filter((item: RadarItem) => item.external_id && item.title && item.price_cents > 0)
+    .filter((item: RadarItem) => cityMatches(item.location, city))
+    .slice(0, maxPerSource());
+}
+
+async function fetchOlxApify(term: string, state: string, city: string, minPrice: number, maxPrice: number) {
   const actorId = Deno.env.get('OLX_ACTOR_ID');
-  if (!actorId) throw new Error('OLX_ACTOR_ID não configurado no servidor.');
+  if (!actorId) throw new Error('Configure RAPIDAPI_KEY (grátis) ou APIFY_TOKEN + OLX_ACTOR_ID no servidor.');
   const limit = maxPerSource();
   const input: Record<string, unknown> = {
     searchQueries: [term],
@@ -294,6 +371,11 @@ async function fetchOlx(term: string, state: string, city: string, minPrice: num
     } satisfies RadarItem))
     .filter((item: RadarItem) => item.external_id && item.title && item.price_cents > 0)
     .filter((item: RadarItem) => cityMatches(item.location, city));
+}
+
+async function fetchOlx(term: string, state: string, city: string, minPrice: number, maxPrice: number) {
+  if (rapidApiKey()) return fetchOlxFree(term, state, city, minPrice, maxPrice);
+  return fetchOlxApify(term, state, city, minPrice, maxPrice);
 }
 
 async function resolveFacebookLocation(service: any, city: string, state: string) {
@@ -346,9 +428,53 @@ async function resolveFacebookLocation(service: any, city: string, state: string
   return locationId;
 }
 
-async function fetchFacebook(service: any, term: string, state: string, city: string, minPrice: number, maxPrice: number) {
+function facebookCitySlug(city: string) {
+  return normalize(city).replace(/[^a-z0-9]+/g, '');
+}
+
+async function facebookMarketplaceCity(service: any, city: string, state: string) {
+  try {
+    const locationId = await resolveFacebookLocation(service, city, state);
+    return `https://www.facebook.com/marketplace/${locationId}/`;
+  } catch (error) {
+    const slug = facebookCitySlug(city);
+    if (!slug) throw error;
+    log('facebook_location_fallback', { city, slug, error: errorMessage(error) });
+    return slug;
+  }
+}
+
+async function fetchFacebookFree(service: any, term: string, state: string, city: string, minPrice: number, maxPrice: number) {
+  const marketplaceCity = await facebookMarketplaceCity(service, city, state);
+  const json = await rapidApiRequest(rapidApiHost('FACEBOOK'), '/marketplace/search', {
+    query: term,
+    city: marketplaceCity,
+  });
+  const listings = Array.isArray(json?.listings) ? json.listings : [];
+  return listings
+    .map((item: any) => {
+      const amount = Number(item?.price?.amount);
+      return {
+        external_id: text(item?.id ?? item?.link),
+        title: text(item?.title),
+        price_cents: Number.isFinite(amount) && amount > 0
+          ? Math.round(amount * 100)
+          : priceCents(item?.price?.text),
+        location: text(item?.location?.display ?? [item?.location?.city, item?.location?.state].filter(Boolean).join(', ')),
+        url: text(item?.link),
+        image_url: imageUrl(item?.image),
+      } satisfies RadarItem;
+    })
+    .filter((item: RadarItem) => item.external_id && item.title && item.price_cents > 0)
+    .filter((item: RadarItem) => item.price_cents >= minPrice || minPrice <= 0)
+    .filter((item: RadarItem) => item.price_cents <= maxPrice || maxPrice <= 0)
+    .filter((item: RadarItem) => cityMatches(item.location, city))
+    .slice(0, maxPerSource());
+}
+
+async function fetchFacebookApify(service: any, term: string, state: string, city: string, minPrice: number, maxPrice: number) {
   const actorId = Deno.env.get('FACEBOOK_ACTOR_ID');
-  if (!actorId) throw new Error('FACEBOOK_ACTOR_ID não configurado no servidor.');
+  if (!actorId) throw new Error('Configure RAPIDAPI_KEY (grátis) ou APIFY_TOKEN + FACEBOOK_ACTOR_ID no servidor.');
   if (!city.trim()) throw new Error('Informe a cidade para buscar no Facebook Marketplace.');
 
   const locationId = await resolveFacebookLocation(service, city, state);
@@ -388,6 +514,12 @@ async function fetchFacebook(service: any, term: string, state: string, city: st
     .filter((item: RadarItem) => item.price_cents >= minPrice || minPrice <= 0)
     .filter((item: RadarItem) => item.price_cents <= maxPrice || maxPrice <= 0)
     .filter((item: RadarItem) => cityMatches(item.location, city));
+}
+
+async function fetchFacebook(service: any, term: string, state: string, city: string, minPrice: number, maxPrice: number) {
+  if (!city.trim()) throw new Error('Informe a cidade para buscar no Facebook Marketplace.');
+  if (rapidApiKey()) return fetchFacebookFree(service, term, state, city, minPrice, maxPrice);
+  return fetchFacebookApify(service, term, state, city, minPrice, maxPrice);
 }
 
 async function loadSource(service: any, source: string, search: any): Promise<SourceOutcome> {

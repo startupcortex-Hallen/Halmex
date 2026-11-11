@@ -107,8 +107,9 @@ class AppHeader extends ConsumerWidget {
               tooltip: '$pending alteração(ões) pendente(s)',
               onPressed: () async {
                 final service = ref.read(offlineSyncServiceProvider);
-                if (service == null) return;
-                await service.sync(ref.read(repositoryProvider));
+                final userId = user?.id;
+                if (service == null || userId == null) return;
+                await service.sync(ref.read(repositoryProvider), userId);
                 ref.invalidate(pendingOutboxProvider);
                 ref.invalidate(productsProvider);
                 ref.invalidate(salesProvider);

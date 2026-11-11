@@ -18,6 +18,16 @@ class $OutboxEntriesTable extends OutboxEntries
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _entityMeta = const VerificationMeta('entity');
   @override
   late final GeneratedColumn<String> entity = GeneratedColumn<String>(
@@ -97,6 +107,7 @@ class $OutboxEntriesTable extends OutboxEntries
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    userId,
     entity,
     action,
     payload,
@@ -121,6 +132,12 @@ class $OutboxEntriesTable extends OutboxEntries
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
     }
     if (data.containsKey('entity')) {
       context.handle(
@@ -191,6 +208,10 @@ class $OutboxEntriesTable extends OutboxEntries
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
       entity: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}entity'],
@@ -230,6 +251,7 @@ class $OutboxEntriesTable extends OutboxEntries
 
 class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
   final String id;
+  final String userId;
   final String entity;
   final String action;
   final String payload;
@@ -239,6 +261,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
   final DateTime createdAt;
   const OutboxEntry({
     required this.id,
+    required this.userId,
     required this.entity,
     required this.action,
     required this.payload,
@@ -251,6 +274,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
     map['entity'] = Variable<String>(entity);
     map['action'] = Variable<String>(action);
     map['payload'] = Variable<String>(payload);
@@ -266,6 +290,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
   OutboxEntriesCompanion toCompanion(bool nullToAbsent) {
     return OutboxEntriesCompanion(
       id: Value(id),
+      userId: Value(userId),
       entity: Value(entity),
       action: Value(action),
       payload: Value(payload),
@@ -285,6 +310,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return OutboxEntry(
       id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
       entity: serializer.fromJson<String>(json['entity']),
       action: serializer.fromJson<String>(json['action']),
       payload: serializer.fromJson<String>(json['payload']),
@@ -299,6 +325,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
       'entity': serializer.toJson<String>(entity),
       'action': serializer.toJson<String>(action),
       'payload': serializer.toJson<String>(payload),
@@ -311,6 +338,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
 
   OutboxEntry copyWith({
     String? id,
+    String? userId,
     String? entity,
     String? action,
     String? payload,
@@ -320,6 +348,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     DateTime? createdAt,
   }) => OutboxEntry(
     id: id ?? this.id,
+    userId: userId ?? this.userId,
     entity: entity ?? this.entity,
     action: action ?? this.action,
     payload: payload ?? this.payload,
@@ -331,6 +360,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
   OutboxEntry copyWithCompanion(OutboxEntriesCompanion data) {
     return OutboxEntry(
       id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
       entity: data.entity.present ? data.entity.value : this.entity,
       action: data.action.present ? data.action.value : this.action,
       payload: data.payload.present ? data.payload.value : this.payload,
@@ -349,6 +379,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
   String toString() {
     return (StringBuffer('OutboxEntry(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('entity: $entity, ')
           ..write('action: $action, ')
           ..write('payload: $payload, ')
@@ -363,6 +394,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
   @override
   int get hashCode => Object.hash(
     id,
+    userId,
     entity,
     action,
     payload,
@@ -376,6 +408,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
       identical(this, other) ||
       (other is OutboxEntry &&
           other.id == this.id &&
+          other.userId == this.userId &&
           other.entity == this.entity &&
           other.action == this.action &&
           other.payload == this.payload &&
@@ -387,6 +420,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
 
 class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
   final Value<String> id;
+  final Value<String> userId;
   final Value<String> entity;
   final Value<String> action;
   final Value<String> payload;
@@ -397,6 +431,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
   final Value<int> rowid;
   const OutboxEntriesCompanion({
     this.id = const Value.absent(),
+    this.userId = const Value.absent(),
     this.entity = const Value.absent(),
     this.action = const Value.absent(),
     this.payload = const Value.absent(),
@@ -408,6 +443,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
   });
   OutboxEntriesCompanion.insert({
     required String id,
+    this.userId = const Value.absent(),
     required String entity,
     required String action,
     required String payload,
@@ -423,6 +459,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
        clientMutationId = Value(clientMutationId);
   static Insertable<OutboxEntry> custom({
     Expression<String>? id,
+    Expression<String>? userId,
     Expression<String>? entity,
     Expression<String>? action,
     Expression<String>? payload,
@@ -434,6 +471,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
       if (entity != null) 'entity': entity,
       if (action != null) 'action': action,
       if (payload != null) 'payload': payload,
@@ -447,6 +485,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
 
   OutboxEntriesCompanion copyWith({
     Value<String>? id,
+    Value<String>? userId,
     Value<String>? entity,
     Value<String>? action,
     Value<String>? payload,
@@ -458,6 +497,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
   }) {
     return OutboxEntriesCompanion(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       entity: entity ?? this.entity,
       action: action ?? this.action,
       payload: payload ?? this.payload,
@@ -474,6 +514,9 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
     }
     if (entity.present) {
       map['entity'] = Variable<String>(entity.value);
@@ -506,6 +549,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
   String toString() {
     return (StringBuffer('OutboxEntriesCompanion(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('entity: $entity, ')
           ..write('action: $action, ')
           ..write('payload: $payload, ')
@@ -533,6 +577,16 @@ class $CachedProductsTable extends CachedProducts
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
   );
   static const VerificationMeta _storeIdMeta = const VerificationMeta(
     'storeId',
@@ -580,7 +634,14 @@ class $CachedProductsTable extends CachedProducts
     defaultValue: const Constant(false),
   );
   @override
-  List<GeneratedColumn> get $columns => [id, storeId, data, updatedAt, dirty];
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    storeId,
+    data,
+    updatedAt,
+    dirty,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -597,6 +658,12 @@ class $CachedProductsTable extends CachedProducts
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
     }
     if (data.containsKey('store_id')) {
       context.handle(
@@ -639,6 +706,10 @@ class $CachedProductsTable extends CachedProducts
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
       storeId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}store_id'],
@@ -666,12 +737,14 @@ class $CachedProductsTable extends CachedProducts
 
 class CachedProduct extends DataClass implements Insertable<CachedProduct> {
   final String id;
+  final String userId;
   final String storeId;
   final String data;
   final DateTime updatedAt;
   final bool dirty;
   const CachedProduct({
     required this.id,
+    required this.userId,
     required this.storeId,
     required this.data,
     required this.updatedAt,
@@ -681,6 +754,7 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
     map['store_id'] = Variable<String>(storeId);
     map['data'] = Variable<String>(data);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -691,6 +765,7 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
   CachedProductsCompanion toCompanion(bool nullToAbsent) {
     return CachedProductsCompanion(
       id: Value(id),
+      userId: Value(userId),
       storeId: Value(storeId),
       data: Value(data),
       updatedAt: Value(updatedAt),
@@ -705,6 +780,7 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return CachedProduct(
       id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
       storeId: serializer.fromJson<String>(json['storeId']),
       data: serializer.fromJson<String>(json['data']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -716,6 +792,7 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
       'storeId': serializer.toJson<String>(storeId),
       'data': serializer.toJson<String>(data),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -725,12 +802,14 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
 
   CachedProduct copyWith({
     String? id,
+    String? userId,
     String? storeId,
     String? data,
     DateTime? updatedAt,
     bool? dirty,
   }) => CachedProduct(
     id: id ?? this.id,
+    userId: userId ?? this.userId,
     storeId: storeId ?? this.storeId,
     data: data ?? this.data,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -739,6 +818,7 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
   CachedProduct copyWithCompanion(CachedProductsCompanion data) {
     return CachedProduct(
       id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
       storeId: data.storeId.present ? data.storeId.value : this.storeId,
       data: data.data.present ? data.data.value : this.data,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -750,6 +830,7 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
   String toString() {
     return (StringBuffer('CachedProduct(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('storeId: $storeId, ')
           ..write('data: $data, ')
           ..write('updatedAt: $updatedAt, ')
@@ -759,12 +840,13 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
   }
 
   @override
-  int get hashCode => Object.hash(id, storeId, data, updatedAt, dirty);
+  int get hashCode => Object.hash(id, userId, storeId, data, updatedAt, dirty);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is CachedProduct &&
           other.id == this.id &&
+          other.userId == this.userId &&
           other.storeId == this.storeId &&
           other.data == this.data &&
           other.updatedAt == this.updatedAt &&
@@ -773,6 +855,7 @@ class CachedProduct extends DataClass implements Insertable<CachedProduct> {
 
 class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
   final Value<String> id;
+  final Value<String> userId;
   final Value<String> storeId;
   final Value<String> data;
   final Value<DateTime> updatedAt;
@@ -780,6 +863,7 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
   final Value<int> rowid;
   const CachedProductsCompanion({
     this.id = const Value.absent(),
+    this.userId = const Value.absent(),
     this.storeId = const Value.absent(),
     this.data = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -788,6 +872,7 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
   });
   CachedProductsCompanion.insert({
     required String id,
+    this.userId = const Value.absent(),
     required String storeId,
     required String data,
     this.updatedAt = const Value.absent(),
@@ -798,6 +883,7 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
        data = Value(data);
   static Insertable<CachedProduct> custom({
     Expression<String>? id,
+    Expression<String>? userId,
     Expression<String>? storeId,
     Expression<String>? data,
     Expression<DateTime>? updatedAt,
@@ -806,6 +892,7 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
       if (storeId != null) 'store_id': storeId,
       if (data != null) 'data': data,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -816,6 +903,7 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
 
   CachedProductsCompanion copyWith({
     Value<String>? id,
+    Value<String>? userId,
     Value<String>? storeId,
     Value<String>? data,
     Value<DateTime>? updatedAt,
@@ -824,6 +912,7 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
   }) {
     return CachedProductsCompanion(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       storeId: storeId ?? this.storeId,
       data: data ?? this.data,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -837,6 +926,9 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
     }
     if (storeId.present) {
       map['store_id'] = Variable<String>(storeId.value);
@@ -860,6 +952,7 @@ class CachedProductsCompanion extends UpdateCompanion<CachedProduct> {
   String toString() {
     return (StringBuffer('CachedProductsCompanion(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('storeId: $storeId, ')
           ..write('data: $data, ')
           ..write('updatedAt: $updatedAt, ')
@@ -884,6 +977,16 @@ class $CachedSalesTable extends CachedSales
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
   );
   static const VerificationMeta _storeIdMeta = const VerificationMeta(
     'storeId',
@@ -931,7 +1034,14 @@ class $CachedSalesTable extends CachedSales
     defaultValue: const Constant(false),
   );
   @override
-  List<GeneratedColumn> get $columns => [id, storeId, data, updatedAt, dirty];
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    storeId,
+    data,
+    updatedAt,
+    dirty,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -948,6 +1058,12 @@ class $CachedSalesTable extends CachedSales
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
     }
     if (data.containsKey('store_id')) {
       context.handle(
@@ -990,6 +1106,10 @@ class $CachedSalesTable extends CachedSales
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
       storeId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}store_id'],
@@ -1017,12 +1137,14 @@ class $CachedSalesTable extends CachedSales
 
 class CachedSale extends DataClass implements Insertable<CachedSale> {
   final String id;
+  final String userId;
   final String storeId;
   final String data;
   final DateTime updatedAt;
   final bool dirty;
   const CachedSale({
     required this.id,
+    required this.userId,
     required this.storeId,
     required this.data,
     required this.updatedAt,
@@ -1032,6 +1154,7 @@ class CachedSale extends DataClass implements Insertable<CachedSale> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
     map['store_id'] = Variable<String>(storeId);
     map['data'] = Variable<String>(data);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -1042,6 +1165,7 @@ class CachedSale extends DataClass implements Insertable<CachedSale> {
   CachedSalesCompanion toCompanion(bool nullToAbsent) {
     return CachedSalesCompanion(
       id: Value(id),
+      userId: Value(userId),
       storeId: Value(storeId),
       data: Value(data),
       updatedAt: Value(updatedAt),
@@ -1056,6 +1180,7 @@ class CachedSale extends DataClass implements Insertable<CachedSale> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return CachedSale(
       id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
       storeId: serializer.fromJson<String>(json['storeId']),
       data: serializer.fromJson<String>(json['data']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -1067,6 +1192,7 @@ class CachedSale extends DataClass implements Insertable<CachedSale> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
       'storeId': serializer.toJson<String>(storeId),
       'data': serializer.toJson<String>(data),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -1076,12 +1202,14 @@ class CachedSale extends DataClass implements Insertable<CachedSale> {
 
   CachedSale copyWith({
     String? id,
+    String? userId,
     String? storeId,
     String? data,
     DateTime? updatedAt,
     bool? dirty,
   }) => CachedSale(
     id: id ?? this.id,
+    userId: userId ?? this.userId,
     storeId: storeId ?? this.storeId,
     data: data ?? this.data,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -1090,6 +1218,7 @@ class CachedSale extends DataClass implements Insertable<CachedSale> {
   CachedSale copyWithCompanion(CachedSalesCompanion data) {
     return CachedSale(
       id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
       storeId: data.storeId.present ? data.storeId.value : this.storeId,
       data: data.data.present ? data.data.value : this.data,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -1101,6 +1230,7 @@ class CachedSale extends DataClass implements Insertable<CachedSale> {
   String toString() {
     return (StringBuffer('CachedSale(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('storeId: $storeId, ')
           ..write('data: $data, ')
           ..write('updatedAt: $updatedAt, ')
@@ -1110,12 +1240,13 @@ class CachedSale extends DataClass implements Insertable<CachedSale> {
   }
 
   @override
-  int get hashCode => Object.hash(id, storeId, data, updatedAt, dirty);
+  int get hashCode => Object.hash(id, userId, storeId, data, updatedAt, dirty);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is CachedSale &&
           other.id == this.id &&
+          other.userId == this.userId &&
           other.storeId == this.storeId &&
           other.data == this.data &&
           other.updatedAt == this.updatedAt &&
@@ -1124,6 +1255,7 @@ class CachedSale extends DataClass implements Insertable<CachedSale> {
 
 class CachedSalesCompanion extends UpdateCompanion<CachedSale> {
   final Value<String> id;
+  final Value<String> userId;
   final Value<String> storeId;
   final Value<String> data;
   final Value<DateTime> updatedAt;
@@ -1131,6 +1263,7 @@ class CachedSalesCompanion extends UpdateCompanion<CachedSale> {
   final Value<int> rowid;
   const CachedSalesCompanion({
     this.id = const Value.absent(),
+    this.userId = const Value.absent(),
     this.storeId = const Value.absent(),
     this.data = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -1139,6 +1272,7 @@ class CachedSalesCompanion extends UpdateCompanion<CachedSale> {
   });
   CachedSalesCompanion.insert({
     required String id,
+    this.userId = const Value.absent(),
     required String storeId,
     required String data,
     this.updatedAt = const Value.absent(),
@@ -1149,6 +1283,7 @@ class CachedSalesCompanion extends UpdateCompanion<CachedSale> {
        data = Value(data);
   static Insertable<CachedSale> custom({
     Expression<String>? id,
+    Expression<String>? userId,
     Expression<String>? storeId,
     Expression<String>? data,
     Expression<DateTime>? updatedAt,
@@ -1157,6 +1292,7 @@ class CachedSalesCompanion extends UpdateCompanion<CachedSale> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
       if (storeId != null) 'store_id': storeId,
       if (data != null) 'data': data,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -1167,6 +1303,7 @@ class CachedSalesCompanion extends UpdateCompanion<CachedSale> {
 
   CachedSalesCompanion copyWith({
     Value<String>? id,
+    Value<String>? userId,
     Value<String>? storeId,
     Value<String>? data,
     Value<DateTime>? updatedAt,
@@ -1175,6 +1312,7 @@ class CachedSalesCompanion extends UpdateCompanion<CachedSale> {
   }) {
     return CachedSalesCompanion(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       storeId: storeId ?? this.storeId,
       data: data ?? this.data,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -1188,6 +1326,9 @@ class CachedSalesCompanion extends UpdateCompanion<CachedSale> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
     }
     if (storeId.present) {
       map['store_id'] = Variable<String>(storeId.value);
@@ -1211,6 +1352,7 @@ class CachedSalesCompanion extends UpdateCompanion<CachedSale> {
   String toString() {
     return (StringBuffer('CachedSalesCompanion(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('storeId: $storeId, ')
           ..write('data: $data, ')
           ..write('updatedAt: $updatedAt, ')
@@ -1235,6 +1377,16 @@ class $CachedFiadosTable extends CachedFiados
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
   );
   static const VerificationMeta _storeIdMeta = const VerificationMeta(
     'storeId',
@@ -1282,7 +1434,14 @@ class $CachedFiadosTable extends CachedFiados
     defaultValue: const Constant(false),
   );
   @override
-  List<GeneratedColumn> get $columns => [id, storeId, data, updatedAt, dirty];
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    storeId,
+    data,
+    updatedAt,
+    dirty,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1299,6 +1458,12 @@ class $CachedFiadosTable extends CachedFiados
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
     }
     if (data.containsKey('store_id')) {
       context.handle(
@@ -1341,6 +1506,10 @@ class $CachedFiadosTable extends CachedFiados
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
       storeId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}store_id'],
@@ -1368,12 +1537,14 @@ class $CachedFiadosTable extends CachedFiados
 
 class CachedFiado extends DataClass implements Insertable<CachedFiado> {
   final String id;
+  final String userId;
   final String storeId;
   final String data;
   final DateTime updatedAt;
   final bool dirty;
   const CachedFiado({
     required this.id,
+    required this.userId,
     required this.storeId,
     required this.data,
     required this.updatedAt,
@@ -1383,6 +1554,7 @@ class CachedFiado extends DataClass implements Insertable<CachedFiado> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
     map['store_id'] = Variable<String>(storeId);
     map['data'] = Variable<String>(data);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -1393,6 +1565,7 @@ class CachedFiado extends DataClass implements Insertable<CachedFiado> {
   CachedFiadosCompanion toCompanion(bool nullToAbsent) {
     return CachedFiadosCompanion(
       id: Value(id),
+      userId: Value(userId),
       storeId: Value(storeId),
       data: Value(data),
       updatedAt: Value(updatedAt),
@@ -1407,6 +1580,7 @@ class CachedFiado extends DataClass implements Insertable<CachedFiado> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return CachedFiado(
       id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
       storeId: serializer.fromJson<String>(json['storeId']),
       data: serializer.fromJson<String>(json['data']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -1418,6 +1592,7 @@ class CachedFiado extends DataClass implements Insertable<CachedFiado> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
       'storeId': serializer.toJson<String>(storeId),
       'data': serializer.toJson<String>(data),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -1427,12 +1602,14 @@ class CachedFiado extends DataClass implements Insertable<CachedFiado> {
 
   CachedFiado copyWith({
     String? id,
+    String? userId,
     String? storeId,
     String? data,
     DateTime? updatedAt,
     bool? dirty,
   }) => CachedFiado(
     id: id ?? this.id,
+    userId: userId ?? this.userId,
     storeId: storeId ?? this.storeId,
     data: data ?? this.data,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -1441,6 +1618,7 @@ class CachedFiado extends DataClass implements Insertable<CachedFiado> {
   CachedFiado copyWithCompanion(CachedFiadosCompanion data) {
     return CachedFiado(
       id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
       storeId: data.storeId.present ? data.storeId.value : this.storeId,
       data: data.data.present ? data.data.value : this.data,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -1452,6 +1630,7 @@ class CachedFiado extends DataClass implements Insertable<CachedFiado> {
   String toString() {
     return (StringBuffer('CachedFiado(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('storeId: $storeId, ')
           ..write('data: $data, ')
           ..write('updatedAt: $updatedAt, ')
@@ -1461,12 +1640,13 @@ class CachedFiado extends DataClass implements Insertable<CachedFiado> {
   }
 
   @override
-  int get hashCode => Object.hash(id, storeId, data, updatedAt, dirty);
+  int get hashCode => Object.hash(id, userId, storeId, data, updatedAt, dirty);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is CachedFiado &&
           other.id == this.id &&
+          other.userId == this.userId &&
           other.storeId == this.storeId &&
           other.data == this.data &&
           other.updatedAt == this.updatedAt &&
@@ -1475,6 +1655,7 @@ class CachedFiado extends DataClass implements Insertable<CachedFiado> {
 
 class CachedFiadosCompanion extends UpdateCompanion<CachedFiado> {
   final Value<String> id;
+  final Value<String> userId;
   final Value<String> storeId;
   final Value<String> data;
   final Value<DateTime> updatedAt;
@@ -1482,6 +1663,7 @@ class CachedFiadosCompanion extends UpdateCompanion<CachedFiado> {
   final Value<int> rowid;
   const CachedFiadosCompanion({
     this.id = const Value.absent(),
+    this.userId = const Value.absent(),
     this.storeId = const Value.absent(),
     this.data = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -1490,6 +1672,7 @@ class CachedFiadosCompanion extends UpdateCompanion<CachedFiado> {
   });
   CachedFiadosCompanion.insert({
     required String id,
+    this.userId = const Value.absent(),
     required String storeId,
     required String data,
     this.updatedAt = const Value.absent(),
@@ -1500,6 +1683,7 @@ class CachedFiadosCompanion extends UpdateCompanion<CachedFiado> {
        data = Value(data);
   static Insertable<CachedFiado> custom({
     Expression<String>? id,
+    Expression<String>? userId,
     Expression<String>? storeId,
     Expression<String>? data,
     Expression<DateTime>? updatedAt,
@@ -1508,6 +1692,7 @@ class CachedFiadosCompanion extends UpdateCompanion<CachedFiado> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
       if (storeId != null) 'store_id': storeId,
       if (data != null) 'data': data,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -1518,6 +1703,7 @@ class CachedFiadosCompanion extends UpdateCompanion<CachedFiado> {
 
   CachedFiadosCompanion copyWith({
     Value<String>? id,
+    Value<String>? userId,
     Value<String>? storeId,
     Value<String>? data,
     Value<DateTime>? updatedAt,
@@ -1526,6 +1712,7 @@ class CachedFiadosCompanion extends UpdateCompanion<CachedFiado> {
   }) {
     return CachedFiadosCompanion(
       id: id ?? this.id,
+      userId: userId ?? this.userId,
       storeId: storeId ?? this.storeId,
       data: data ?? this.data,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -1539,6 +1726,9 @@ class CachedFiadosCompanion extends UpdateCompanion<CachedFiado> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
     }
     if (storeId.present) {
       map['store_id'] = Variable<String>(storeId.value);
@@ -1562,6 +1752,7 @@ class CachedFiadosCompanion extends UpdateCompanion<CachedFiado> {
   String toString() {
     return (StringBuffer('CachedFiadosCompanion(')
           ..write('id: $id, ')
+          ..write('userId: $userId, ')
           ..write('storeId: $storeId, ')
           ..write('data: $data, ')
           ..write('updatedAt: $updatedAt, ')
@@ -1594,6 +1785,7 @@ abstract class _$OfflineDatabase extends GeneratedDatabase {
 typedef $$OutboxEntriesTableCreateCompanionBuilder =
     OutboxEntriesCompanion Function({
       required String id,
+      Value<String> userId,
       required String entity,
       required String action,
       required String payload,
@@ -1606,6 +1798,7 @@ typedef $$OutboxEntriesTableCreateCompanionBuilder =
 typedef $$OutboxEntriesTableUpdateCompanionBuilder =
     OutboxEntriesCompanion Function({
       Value<String> id,
+      Value<String> userId,
       Value<String> entity,
       Value<String> action,
       Value<String> payload,
@@ -1627,6 +1820,11 @@ class $$OutboxEntriesTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1680,6 +1878,11 @@ class $$OutboxEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get entity => $composableBuilder(
     column: $table.entity,
     builder: (column) => ColumnOrderings(column),
@@ -1727,6 +1930,9 @@ class $$OutboxEntriesTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
 
   GeneratedColumn<String> get entity =>
       $composableBuilder(column: $table.entity, builder: (column) => column);
@@ -1788,6 +1994,7 @@ class $$OutboxEntriesTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
                 Value<String> entity = const Value.absent(),
                 Value<String> action = const Value.absent(),
                 Value<String> payload = const Value.absent(),
@@ -1798,6 +2005,7 @@ class $$OutboxEntriesTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => OutboxEntriesCompanion(
                 id: id,
+                userId: userId,
                 entity: entity,
                 action: action,
                 payload: payload,
@@ -1810,6 +2018,7 @@ class $$OutboxEntriesTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                Value<String> userId = const Value.absent(),
                 required String entity,
                 required String action,
                 required String payload,
@@ -1820,6 +2029,7 @@ class $$OutboxEntriesTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => OutboxEntriesCompanion.insert(
                 id: id,
+                userId: userId,
                 entity: entity,
                 action: action,
                 payload: payload,
@@ -1857,6 +2067,7 @@ typedef $$OutboxEntriesTableProcessedTableManager =
 typedef $$CachedProductsTableCreateCompanionBuilder =
     CachedProductsCompanion Function({
       required String id,
+      Value<String> userId,
       required String storeId,
       required String data,
       Value<DateTime> updatedAt,
@@ -1866,6 +2077,7 @@ typedef $$CachedProductsTableCreateCompanionBuilder =
 typedef $$CachedProductsTableUpdateCompanionBuilder =
     CachedProductsCompanion Function({
       Value<String> id,
+      Value<String> userId,
       Value<String> storeId,
       Value<String> data,
       Value<DateTime> updatedAt,
@@ -1884,6 +2096,11 @@ class $$CachedProductsTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1922,6 +2139,11 @@ class $$CachedProductsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get storeId => $composableBuilder(
     column: $table.storeId,
     builder: (column) => ColumnOrderings(column),
@@ -1954,6 +2176,9 @@ class $$CachedProductsTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
 
   GeneratedColumn<String> get storeId =>
       $composableBuilder(column: $table.storeId, builder: (column) => column);
@@ -2006,6 +2231,7 @@ class $$CachedProductsTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
                 Value<String> storeId = const Value.absent(),
                 Value<String> data = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -2013,6 +2239,7 @@ class $$CachedProductsTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => CachedProductsCompanion(
                 id: id,
+                userId: userId,
                 storeId: storeId,
                 data: data,
                 updatedAt: updatedAt,
@@ -2022,6 +2249,7 @@ class $$CachedProductsTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                Value<String> userId = const Value.absent(),
                 required String storeId,
                 required String data,
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -2029,6 +2257,7 @@ class $$CachedProductsTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => CachedProductsCompanion.insert(
                 id: id,
+                userId: userId,
                 storeId: storeId,
                 data: data,
                 updatedAt: updatedAt,
@@ -2063,6 +2292,7 @@ typedef $$CachedProductsTableProcessedTableManager =
 typedef $$CachedSalesTableCreateCompanionBuilder =
     CachedSalesCompanion Function({
       required String id,
+      Value<String> userId,
       required String storeId,
       required String data,
       Value<DateTime> updatedAt,
@@ -2072,6 +2302,7 @@ typedef $$CachedSalesTableCreateCompanionBuilder =
 typedef $$CachedSalesTableUpdateCompanionBuilder =
     CachedSalesCompanion Function({
       Value<String> id,
+      Value<String> userId,
       Value<String> storeId,
       Value<String> data,
       Value<DateTime> updatedAt,
@@ -2090,6 +2321,11 @@ class $$CachedSalesTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2128,6 +2364,11 @@ class $$CachedSalesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get storeId => $composableBuilder(
     column: $table.storeId,
     builder: (column) => ColumnOrderings(column),
@@ -2160,6 +2401,9 @@ class $$CachedSalesTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
 
   GeneratedColumn<String> get storeId =>
       $composableBuilder(column: $table.storeId, builder: (column) => column);
@@ -2206,6 +2450,7 @@ class $$CachedSalesTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
                 Value<String> storeId = const Value.absent(),
                 Value<String> data = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -2213,6 +2458,7 @@ class $$CachedSalesTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => CachedSalesCompanion(
                 id: id,
+                userId: userId,
                 storeId: storeId,
                 data: data,
                 updatedAt: updatedAt,
@@ -2222,6 +2468,7 @@ class $$CachedSalesTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                Value<String> userId = const Value.absent(),
                 required String storeId,
                 required String data,
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -2229,6 +2476,7 @@ class $$CachedSalesTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => CachedSalesCompanion.insert(
                 id: id,
+                userId: userId,
                 storeId: storeId,
                 data: data,
                 updatedAt: updatedAt,
@@ -2263,6 +2511,7 @@ typedef $$CachedSalesTableProcessedTableManager =
 typedef $$CachedFiadosTableCreateCompanionBuilder =
     CachedFiadosCompanion Function({
       required String id,
+      Value<String> userId,
       required String storeId,
       required String data,
       Value<DateTime> updatedAt,
@@ -2272,6 +2521,7 @@ typedef $$CachedFiadosTableCreateCompanionBuilder =
 typedef $$CachedFiadosTableUpdateCompanionBuilder =
     CachedFiadosCompanion Function({
       Value<String> id,
+      Value<String> userId,
       Value<String> storeId,
       Value<String> data,
       Value<DateTime> updatedAt,
@@ -2290,6 +2540,11 @@ class $$CachedFiadosTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2328,6 +2583,11 @@ class $$CachedFiadosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get storeId => $composableBuilder(
     column: $table.storeId,
     builder: (column) => ColumnOrderings(column),
@@ -2360,6 +2620,9 @@ class $$CachedFiadosTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
 
   GeneratedColumn<String> get storeId =>
       $composableBuilder(column: $table.storeId, builder: (column) => column);
@@ -2408,6 +2671,7 @@ class $$CachedFiadosTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
                 Value<String> storeId = const Value.absent(),
                 Value<String> data = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -2415,6 +2679,7 @@ class $$CachedFiadosTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => CachedFiadosCompanion(
                 id: id,
+                userId: userId,
                 storeId: storeId,
                 data: data,
                 updatedAt: updatedAt,
@@ -2424,6 +2689,7 @@ class $$CachedFiadosTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                Value<String> userId = const Value.absent(),
                 required String storeId,
                 required String data,
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -2431,6 +2697,7 @@ class $$CachedFiadosTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => CachedFiadosCompanion.insert(
                 id: id,
+                userId: userId,
                 storeId: storeId,
                 data: data,
                 updatedAt: updatedAt,

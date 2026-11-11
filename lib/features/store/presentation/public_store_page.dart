@@ -210,7 +210,7 @@ class _Storefront extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 16),
-                    if (store.whatsapp != null)
+                    if (store.whatsapp != null && store.whatsapp!.trim().isNotEmpty)
                       SizedBox(
                         width: isMobile ? double.infinity : 260,
                         child: FilledButton.icon(
@@ -287,7 +287,7 @@ class _Storefront extends StatelessWidget {
   }
 }
 
-class _PublicProductCard extends StatelessWidget {
+class _PublicProductCard extends StatefulWidget {
   const _PublicProductCard({required this.product, required this.store, required this.accent});
 
   final Product product;
@@ -295,7 +295,23 @@ class _PublicProductCard extends StatelessWidget {
   final Color accent;
 
   @override
+  State<_PublicProductCard> createState() => _PublicProductCardState();
+}
+
+class _PublicProductCardState extends State<_PublicProductCard> {
+  int _selectedImage = 0;
+
+  @override
   Widget build(BuildContext context) {
+    final product = widget.product;
+    final store = widget.store;
+    final accent = widget.accent;
+    final images = <String>{
+      ...product.imageUrls.where((url) => url.trim().isNotEmpty),
+      if (product.imageUrl != null && product.imageUrl!.trim().isNotEmpty) product.imageUrl!,
+    }.toList();
+    final selectedImage = images.isEmpty ? null : images[_selectedImage.clamp(0, images.length - 1)];
+
     return AppCard(
       padding: EdgeInsets.zero,
       child: Column(
@@ -305,13 +321,13 @@ class _PublicProductCard extends StatelessWidget {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(AppTokens.radiusMd)),
             child: AspectRatio(
               aspectRatio: 1.5,
-              child: product.imageUrl == null
+              child: selectedImage == null
                   ? Container(
                       color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       child: const Icon(LucideIcons.smartphone, size: 40),
                     )
                   : Image.network(
-                      product.imageUrl!,
+                      selectedImage,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
                         color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -320,6 +336,42 @@ class _PublicProductCard extends StatelessWidget {
                     ),
             ),
           ),
+          if (images.length > 1)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+              child: SizedBox(
+                height: 52,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: images.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    final selected = index == _selectedImage;
+                    return GestureDetector(
+                      onTap: () => setState(() => _selectedImage = index),
+                      child: Container(
+                        width: 52,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: selected ? accent : Theme.of(context).colorScheme.outlineVariant,
+                            width: selected ? 2 : 1,
+                          ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: Image.network(
+                            images[index],
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const Icon(LucideIcons.imageOff, size: 18),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -351,7 +403,7 @@ class _PublicProductCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
-                if (store.whatsapp != null)
+                if (store.whatsapp != null && store.whatsapp!.trim().isNotEmpty)
                   SizedBox(
                     width: double.infinity,
                     height: 38,

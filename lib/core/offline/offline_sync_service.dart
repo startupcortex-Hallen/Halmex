@@ -15,12 +15,13 @@ class OfflineSyncService {
   final OfflineDatabase _db;
   static const _uuid = Uuid();
 
-  Future<void> cacheProducts(List<Product> products) async {
+  Future<void> cacheProducts(String userId, List<Product> products) async {
     await _db.cacheProducts(
       products
           .map(
             (product) => CachedProductsCompanion.insert(
               id: product.id,
+              userId: Value(userId),
               storeId: product.storeId,
               data: jsonEncode(product.toMap()),
               dirty: const Value(false),
@@ -30,17 +31,18 @@ class OfflineSyncService {
     );
   }
 
-  Future<List<Product>> cachedProducts() async {
-    final rows = await _db.allProducts();
+  Future<List<Product>> cachedProducts(String userId) async {
+    final rows = await _db.allProducts(userId);
     return rows.map((row) => Product.fromMap(jsonDecode(row.data) as Map<String, dynamic>)).toList();
   }
 
-  Future<void> cacheSales(List<Sale> sales) async {
+  Future<void> cacheSales(String userId, List<Sale> sales) async {
     await _db.cacheSales(
       sales
           .map(
             (sale) => CachedSalesCompanion.insert(
               id: sale.id,
+              userId: Value(userId),
               storeId: sale.storeId,
               data: jsonEncode({
                 ...sale.toMap(),
@@ -53,23 +55,29 @@ class OfflineSyncService {
     );
   }
 
-  Future<List<Sale>> cachedSales() async {
-    final rows = await _db.allSales();
-    return rows.map((row) {
+  Future<List<Sale>> cachedSales(String userId, {DateTime? from, DateTime? to}) async {
+    final rows = await _db.allSales(userId);
+    final sales = rows.map((row) {
       final map = jsonDecode(row.data) as Map<String, dynamic>;
       final items = (map['items'] as List<dynamic>? ?? [])
           .map((item) => SaleItem.fromMap(Map<String, dynamic>.from(item as Map)))
           .toList();
       return Sale.fromMap(map, items: items);
+    });
+    return sales.where((sale) {
+      if (from != null && sale.soldAt.isBefore(from)) return false;
+      if (to != null && sale.soldAt.isAfter(to)) return false;
+      return true;
     }).toList();
   }
 
-  Future<void> cacheFiados(List<Fiado> fiados) async {
+  Future<void> cacheFiados(String userId, List<Fiado> fiados) async {
     await _db.cacheFiados(
       fiados
           .map(
             (fiado) => CachedFiadosCompanion.insert(
               id: fiado.id,
+              userId: Value(userId),
               storeId: fiado.storeId,
               data: jsonEncode({
                 ...fiado.toMap(),
@@ -82,43 +90,54 @@ class OfflineSyncService {
     );
   }
 
-  Future<List<Fiado>> cachedFiados() async {
-    final rows = await _db.allFiados();
-    return rows.map((row) {
+  Future<List<Fiado>> cachedFiados(String userId, {DateTime? from, DateTime? to}) async {
+    final rows = await _db.allFiados(userId);
+    final fiados = rows.map((row) {
       final map = jsonDecode(row.data) as Map<String, dynamic>;
       final installments = (map['installments'] as List<dynamic>? ?? [])
           .map((item) => FiadoInstallment.fromMap(Map<String, dynamic>.from(item as Map)))
           .toList();
       return Fiado.fromMap(map, installments: installments);
+    });
+    return fiados.where((fiado) {
+      if (from != null && fiado.createdAt.isBefore(from)) return false;
+      if (to != null && fiado.createdAt.isAfter(to)) return false;
+      return true;
     }).toList();
   }
 
-  Future<void> enqueueProductSave(Product product) =>
-      _enqueue('product', 'save', product.toMap());
+  Future<void> enqueueProductSave(String userId, Product product) =>
+      _enqueue(userId, 'product', 'save', product.toMap());
 
-  Future<void> enqueueProductDelete(String id) =>
-      _enqueue('product', 'delete', {'id': id});
+  Future<void> enqueueProductDelete(String userId, String id) =>
+      _enqueue(userId, 'product', 'delete', {'id': id});
 
-  Future<void> enqueueSale(Sale sale) => _enqueue('sale', 'save', {
+  Future<void> enqueueSale(String userId, Sale sale) => _enqueue(userId, 'sale', 'save', {
         ...sale.toMap(),
         'items': sale.items.map((item) => item.toMap()).toList(),
       });
 
-  Future<void> enqueueFiado(Fiado fiado) => _enqueue('fiado', 'save', {
+  Future<void> enqueueFiado(String userId, Fiado fiado) => _enqueue(userId, 'fiado', 'save', {
         ...fiado.toMap(),
         'installments': fiado.installments.map((item) => item.toMap()).toList(),
       });
 
-  Future<void> enqueueFiadoPayment(String fiadoId, int amountCents) =>
-      _enqueue('fiado', 'payment', {
+  Future<void> enqueueFiadoPayment(String userId, String fiadoId, int amountCents) =>
+      _enqueue(userId, 'fiado', 'payment', {
         'fiado_id': fiadoId,
         'amount_cents': amountCents,
       });
 
-  Future<void> _enqueue(String entity, String action, Map<String, dynamic> payload) async {
+  Future<void> _enqueue(
+    String userId,
+    String entity,
+    String action,
+    Map<String, dynamic> payload,
+  ) async {
     final id = _uuid.v4();
     await _db.enqueue(
       id: id,
+      userId: userId,
       entity: entity,
       action: action,
       payload: jsonEncode(payload),
@@ -126,10 +145,12 @@ class OfflineSyncService {
     );
   }
 
-  Future<int> pendingCount() => _db.pendingCount();
+  Future<int> pendingCount(String userId) => _db.pendingCount(userId);
 
-  Future<int> sync(AppRepository remote) async {
-    final entries = await _db.pendingOutbox();
+  Future<void> clearUser(String userId) => _db.clearUser(userId);
+
+  Future<int> sync(AppRepository remote, String userId) async {
+    final entries = await _db.pendingOutbox(userId);
     var synced = 0;
     for (final entry in entries) {
       try {

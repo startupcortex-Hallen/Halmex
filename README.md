@@ -81,6 +81,12 @@ O `scripts/prepare_dart_defines.ps1` gera `.dart_tool/dart_defines.json` com ape
   - `briquepro://reset-password`
 - O app já registra o scheme `briquepro` no Android e no iOS e abre a tela de nova senha após o link.
 
+### Cadastro e confirmação de e-mail
+
+- Por padrão o Supabase exige confirmação de e-mail (`mailer_autoconfirm = false`) e o SMTP integrado envia pouquíssimos e-mails por hora; ao exceder, o cadastro retorna `429 over_email_send_rate_limit`.
+- Para testar rápido: **Authentication > Providers > Email**, desative **Confirm email** e salve. O cadastro passa a entrar direto, sem enviar e-mail.
+- Para produção: configure um SMTP próprio (Resend, Brevo, SendGrid ou Gmail) em **Authentication > SMTP Settings** e ajuste os limites em **Authentication > Rate Limits**.
+
 ### Telegram
 
 - Cadastre `TELEGRAM_BOT_TOKEN` e `TELEGRAM_INTERNAL_SECRET` nos secrets das Functions.

@@ -23,6 +23,14 @@ String friendlyError(Object error) {
   if (text.contains('Password should be at least')) {
     return 'A senha precisa ter pelo menos 6 caracteres.';
   }
+  if (text.contains('over_email_send_rate_limit') ||
+      text.contains('email rate limit exceeded') ||
+      text.contains('Email rate limit exceeded')) {
+    return 'Limite de envio de e-mails atingido. Aguarde cerca de 1 hora e tente novamente.';
+  }
+  if (text.contains('429') || text.contains('rate limit')) {
+    return 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.';
+  }
   if (text.contains('JWT expired')) {
     return 'Sua sessão expirou. Entre novamente.';
   }

@@ -6,6 +6,7 @@ import '../../../core/models/academy.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/image_url.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/status_badge.dart';
 
@@ -38,7 +39,7 @@ class AcademyCover extends StatelessWidget {
           children: [
             if (url != null && url!.trim().isNotEmpty)
               CachedNetworkImage(
-                imageUrl: url!,
+                imageUrl: resolveImageUrl(url),
                 fit: BoxFit.cover,
                 placeholder: (context, _) => _fallback(context),
                 errorWidget: (context, _, __) => _fallback(context),

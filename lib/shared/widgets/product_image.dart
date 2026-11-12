@@ -6,6 +6,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../core/utils/image_url.dart';
 
 class ProductImage extends StatelessWidget {
   const ProductImage({
@@ -21,25 +22,23 @@ class ProductImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final value = url?.trim() ?? '';
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: Container(
         width: size,
         height: size,
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        child: url == null || url!.isEmpty
+        child: value.isEmpty
             ? Icon(
                 LucideIcons.smartphone,
                 size: size * 0.4,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               )
-            : url!.startsWith('data:image/')
-                ? Image.memory(
-                    base64Decode(url!.split(',').last),
-                    fit: BoxFit.cover,
-                  )
-                : CachedNetworkImage(
-                imageUrl: url!,
+            : value.startsWith('data:image/')
+            ? _memoryImage(value, size)
+            : CachedNetworkImage(
+                imageUrl: resolveImageUrl(value),
                 fit: BoxFit.cover,
                 placeholder: (_, __) => Center(
                   child: SizedBox(
@@ -56,5 +55,18 @@ class ProductImage extends StatelessWidget {
               ),
       ),
     );
+  }
+}
+
+Widget _memoryImage(String value, double size) {
+  try {
+    return Image.memory(
+      base64Decode(value.split(',').last),
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) =>
+          Icon(LucideIcons.imageOff, size: size * 0.4),
+    );
+  } on FormatException {
+    return Icon(LucideIcons.imageOff, size: size * 0.4);
   }
 }

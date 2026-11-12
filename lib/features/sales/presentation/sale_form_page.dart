@@ -30,7 +30,10 @@ class SaleFormPage extends ConsumerStatefulWidget {
 }
 
 class _SaleFormPageState extends ConsumerState<SaleFormPage> {
+  static const _addProductValue = '__add_product__';
+
   final _formKey = GlobalKey<FormState>();
+  final _productFieldKey = GlobalKey<FormFieldState<String>>();
   final _quantityController = TextEditingController(text: '1');
   final _priceController = TextEditingController();
   final _customerController = TextEditingController();
@@ -70,10 +73,40 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
     });
   }
 
+  Future<void> _addProduct() async {
+    final product = await showDialog<Product>(
+      context: context,
+      builder: (context) => _QuickProductDialog(
+        onSave: (draft) {
+          return ref
+              .read(repositoryProvider)
+              .saveProduct(
+                Product(
+                  id: const Uuid().v4(),
+                  storeId: '',
+                  name: draft.name,
+                  priceCents: draft.priceCents,
+                  costCents: draft.costCents,
+                  stockQuantity: draft.stockQuantity,
+                ),
+              );
+        },
+      ),
+    );
+    if (product == null || !mounted) return;
+    ref.invalidate(productsProvider);
+    _selectProduct(product);
+    AppSnackbar.success(context, 'Produto cadastrado.');
+  }
+
   int get _quantity => int.tryParse(_quantityController.text.trim()) ?? 1;
   int get _unitPrice => Formatters.parseCurrencyToCents(_priceController.text);
-  int get _tradeValue => Formatters.parseCurrencyToCents(_tradeValueController.text);
-  int get _total => (_unitPrice * _quantity - (_paymentType == SalePaymentType.cashAndTrade ? _tradeValue : 0)).clamp(0, 1 << 31);
+  int get _tradeValue =>
+      Formatters.parseCurrencyToCents(_tradeValueController.text);
+  int get _total =>
+      (_unitPrice * _quantity -
+              (_paymentType == SalePaymentType.cashAndTrade ? _tradeValue : 0))
+          .clamp(0, 1 << 31);
   int get _cost => (_product?.totalCostCents ?? 0) * _quantity;
 
   Future<void> _save() async {
@@ -82,7 +115,8 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
       AppSnackbar.error(context, 'Selecione um produto.');
       return;
     }
-    if (_paymentType == SalePaymentType.fiado && _customerController.text.trim().isEmpty) {
+    if (_paymentType == SalePaymentType.fiado &&
+        _customerController.text.trim().isEmpty) {
       AppSnackbar.error(context, 'Informe o nome do cliente para o fiado.');
       return;
     }
@@ -102,7 +136,8 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
         imageUrl: _product!.imageUrl,
       );
       final notes = [
-        if (_notesController.text.trim().isNotEmpty) _notesController.text.trim(),
+        if (_notesController.text.trim().isNotEmpty)
+          _notesController.text.trim(),
         if (_paymentType == SalePaymentType.cashAndTrade)
           'Troca: ${_tradeDescriptionController.text.trim()} (${Formatters.currency(_tradeValue)})',
       ].join('\n');
@@ -111,10 +146,14 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
         storeId: '',
         customerId: '',
         customerName: customerName,
-        customerPhone: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+        customerPhone: _phoneController.text.trim().isEmpty
+            ? null
+            : _phoneController.text.trim(),
         items: [item],
         paymentType: _paymentType,
-        status: _paymentType == SalePaymentType.fiado ? SaleStatus.pending : SaleStatus.completed,
+        status: _paymentType == SalePaymentType.fiado
+            ? SaleStatus.pending
+            : SaleStatus.completed,
         totalCents: _total,
         costCents: _cost,
         soldAt: _soldAt,
@@ -136,7 +175,8 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
       AppSnackbar.success(context, 'Venda registrada com sucesso.');
       context.go('/vendas');
     } catch (error) {
-      if (mounted) AppSnackbar.error(context, 'Erro ao registrar venda: $error');
+      if (mounted)
+        AppSnackbar.error(context, 'Erro ao registrar venda: $error');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -144,7 +184,8 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    final products = ref.watch(productsProvider).valueOrNull ?? [];
+    final productsAsync = ref.watch(productsProvider);
+    final products = productsAsync.valueOrNull ?? [];
     if (!_loadedProduct && widget.productId != null) {
       final match = products.where((e) => e.id == widget.productId).firstOrNull;
       if (match != null) {
@@ -177,43 +218,82 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
               ],
             ),
             const SizedBox(height: AppTokens.space5),
-            SectionLabel(label: 'Produto', icon: LucideIcons.package),
+            SectionLabel(
+              label: 'Produto',
+              icon: LucideIcons.package,
+              trailing: TextButton.icon(
+                onPressed: _addProduct,
+                icon: const Icon(LucideIcons.plus, size: 16),
+                label: const Text('Adicionar produto'),
+              ),
+            ),
             const SizedBox(height: AppTokens.space2),
             AppCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   DropdownButtonFormField<String>(
+                    key: _productFieldKey,
                     initialValue: _product?.id,
                     decoration: const InputDecoration(
                       labelText: 'Selecione o produto *',
                       hintText: 'Produto',
                     ),
-                    items: products
-                        .map(
-                          (product) => DropdownMenuItem(
-                            value: product.id,
-                            child: Text(
-                              '${product.name} · ${Formatters.currency(product.priceCents)}',
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                    items: [
+                      ...products.map(
+                        (product) => DropdownMenuItem(
+                          value: product.id,
+                          child: Text(
+                            '${product.name} · ${Formatters.currency(product.priceCents)}',
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        )
-                        .toList(),
+                        ),
+                      ),
+                      const DropdownMenuItem(
+                        value: _addProductValue,
+                        child: Row(
+                          children: [
+                            Icon(LucideIcons.plus, size: 18),
+                            SizedBox(width: 8),
+                            Text('Adicionar produto'),
+                          ],
+                        ),
+                      ),
+                    ],
                     onChanged: (id) {
-                      final product = products.where((e) => e.id == id).firstOrNull;
+                      if (id == _addProductValue) {
+                        _productFieldKey.currentState?.didChange(_product?.id);
+                        _addProduct();
+                        return;
+                      }
+                      final product = products
+                          .where((e) => e.id == id)
+                          .firstOrNull;
                       if (product != null) _selectProduct(product);
                     },
-                    validator: (value) => value == null ? 'Selecione um produto.' : null,
+                    validator: (value) =>
+                        value == null ? 'Selecione um produto.' : null,
                   ),
+                  if (productsAsync.hasValue && products.isEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Nenhum produto cadastrado. Selecione "Adicionar produto" para cadastrar o primeiro.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
                   if (_product != null) ...[
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest
+                            .withValues(alpha: 0.35),
                         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -223,7 +303,10 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(_product!.name, style: Theme.of(context).textTheme.titleSmall),
+                                Text(
+                                  _product!.name,
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
                                 Text(
                                   'Estoque: ${_product!.stockQuantity} · Custo: ${Formatters.currency(_product!.totalCostCents)}',
                                   style: Theme.of(context).textTheme.bodySmall,
@@ -232,8 +315,12 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                             ),
                           ),
                           StatusBadge(
-                            label: _product!.isOutOfStock ? 'Esgotado' : 'Disponível',
-                            tone: _product!.isOutOfStock ? BadgeTone.danger : BadgeTone.success,
+                            label: _product!.isOutOfStock
+                                ? 'Esgotado'
+                                : 'Disponível',
+                            tone: _product!.isOutOfStock
+                                ? BadgeTone.danger
+                                : BadgeTone.success,
                             compact: true,
                           ),
                         ],
@@ -249,23 +336,29 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                           controller: _quantityController,
                           keyboardType: TextInputType.number,
                           onChanged: (_) => setState(() {}),
-                          decoration: const InputDecoration(labelText: 'Quantidade *'),
+                          decoration: const InputDecoration(
+                            labelText: 'Quantidade *',
+                          ),
                           validator: (value) {
                             final parsed = int.tryParse(value?.trim() ?? '');
-                            if (parsed == null || parsed < 1) return 'Quantidade inválida.';
+                            if (parsed == null || parsed < 1)
+                              return 'Quantidade inválida.';
                             return null;
                           },
                         ),
                         TextFormField(
                           controller: _priceController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                           onChanged: (_) => setState(() {}),
                           decoration: const InputDecoration(
                             labelText: 'Valor unitário (R\$) *',
                             prefixText: 'R\$ ',
                           ),
                           validator: (value) {
-                            if (Formatters.parseCurrencyToCents(value ?? '') <= 0) {
+                            if (Formatters.parseCurrencyToCents(value ?? '') <=
+                                0) {
                               return 'Informe o valor.';
                             }
                             return null;
@@ -332,7 +425,10 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
               ],
             ),
             const SizedBox(height: AppTokens.space5),
-            SectionLabel(label: 'Forma de pagamento', icon: LucideIcons.creditCard),
+            SectionLabel(
+              label: 'Forma de pagamento',
+              icon: LucideIcons.creditCard,
+            ),
             const SizedBox(height: AppTokens.space2),
             Column(
               children: SalePaymentType.values.map((type) {
@@ -347,8 +443,10 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                     title: type.label,
                     subtitle: switch (type) {
                       SalePaymentType.cash => 'Pagamento integral no ato',
-                      SalePaymentType.fiado => 'Registra uma conta a receber com parcelas',
-                      SalePaymentType.cashAndTrade => 'Recebe dinheiro e um item como parte do pagamento',
+                      SalePaymentType.fiado =>
+                        'Registra uma conta a receber com parcelas',
+                      SalePaymentType.cashAndTrade =>
+                        'Recebe dinheiro e um item como parte do pagamento',
                     },
                     selected: _paymentType == type,
                     onTap: () => setState(() => _paymentType = type),
@@ -393,11 +491,15 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                           TextFormField(
                             controller: _installmentsController,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(labelText: 'Número de parcelas *'),
+                            decoration: const InputDecoration(
+                              labelText: 'Número de parcelas *',
+                            ),
                             validator: (value) {
-                              if (_paymentType != SalePaymentType.fiado) return null;
+                              if (_paymentType != SalePaymentType.fiado)
+                                return null;
                               final parsed = int.tryParse(value?.trim() ?? '');
-                              if (parsed == null || parsed < 1) return 'Informe as parcelas.';
+                              if (parsed == null || parsed < 1)
+                                return 'Informe as parcelas.';
                               return null;
                             },
                           ),
@@ -406,7 +508,10 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                             child: InputDecorator(
                               decoration: const InputDecoration(
                                 labelText: 'Primeiro vencimento',
-                                suffixIcon: Icon(LucideIcons.calendar, size: 16),
+                                suffixIcon: Icon(
+                                  LucideIcons.calendar,
+                                  size: 16,
+                                ),
                               ),
                               child: Text(Formatters.date(_dueDate)),
                             ),
@@ -448,7 +553,9 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _tradeValueController,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
                       onChanged: (_) => setState(() {}),
                       decoration: const InputDecoration(
                         labelText: 'Valor do item na troca (R\$)',
@@ -460,7 +567,10 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
               ),
             ],
             const SizedBox(height: AppTokens.space5),
-            SectionLabel(label: 'Garantia (opcional)', icon: LucideIcons.shield),
+            SectionLabel(
+              label: 'Garantia (opcional)',
+              icon: LucideIcons.shield,
+            ),
             const SizedBox(height: AppTokens.space2),
             Wrap(
               spacing: 8,
@@ -526,13 +636,15 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('TOTAL DA VENDA', style: Theme.of(context).textTheme.labelSmall),
+                        Text(
+                          'TOTAL DA VENDA',
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           Formatters.currency(_total),
-                          style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                                color: context.palette.primary,
-                              ),
+                          style: Theme.of(context).textTheme.displaySmall
+                              ?.copyWith(color: context.palette.primary),
                         ),
                         Text(
                           'Lucro estimado: ${Formatters.currency(_total - _cost)}',
@@ -599,9 +711,13 @@ class _Breadcrumb extends StatelessWidget {
               color: context.palette.primarySoft,
               borderRadius: BorderRadius.circular(999),
             ),
-                child: Row(
-                  children: [
-                    Icon(LucideIcons.shoppingCart, size: 10, color: context.palette.primary),
+            child: Row(
+              children: [
+                Icon(
+                  LucideIcons.shoppingCart,
+                  size: 10,
+                  color: context.palette.primary,
+                ),
                 SizedBox(width: 4),
                 Text(
                   'VENDAS',
@@ -617,7 +733,12 @@ class _Breadcrumb extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text('/', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          Text(
+            '/',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(width: 8),
           TextButton(
             onPressed: onParent,
@@ -626,7 +747,10 @@ class _Breadcrumb extends StatelessWidget {
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            child: Text('Nova venda', style: Theme.of(context).textTheme.bodySmall),
+            child: Text(
+              'Nova venda',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
         ],
       ),
@@ -650,7 +774,9 @@ class _ChoiceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? context.palette.primarySoft : Theme.of(context).colorScheme.surface,
+      color: selected
+          ? context.palette.primarySoft
+          : Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       child: InkWell(
         onTap: onTap,
@@ -671,7 +797,9 @@ class _ChoiceTile extends StatelessWidget {
               Icon(
                 icon,
                 size: 18,
-                color: selected ? context.palette.primary : Theme.of(context).colorScheme.onSurfaceVariant,
+                color: selected
+                    ? context.palette.primary
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -681,7 +809,9 @@ class _ChoiceTile extends StatelessWidget {
                     fontFamily: 'Sora',
                     fontSize: 12,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                    color: selected ? context.palette.primary : Theme.of(context).colorScheme.onSurface,
+                    color: selected
+                        ? context.palette.primary
+                        : Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -711,7 +841,9 @@ class _PaymentTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? context.palette.primarySoft : Theme.of(context).colorScheme.surface,
+      color: selected
+          ? context.palette.primarySoft
+          : Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       child: InkWell(
         onTap: onTap,
@@ -731,7 +863,9 @@ class _PaymentTile extends StatelessWidget {
               Icon(
                 icon,
                 size: 19,
-                color: selected ? context.palette.primary : Theme.of(context).colorScheme.onSurfaceVariant,
+                color: selected
+                    ? context.palette.primary
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -744,15 +878,24 @@ class _PaymentTile extends StatelessWidget {
                         fontFamily: 'Sora',
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: selected ? context.palette.primary : Theme.of(context).colorScheme.onSurface,
+                        color: selected
+                            ? context.palette.primary
+                            : Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
-                    Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ],
                 ),
               ),
               if (selected)
-                Icon(LucideIcons.checkCircle2, size: 18, color: context.palette.primary),
+                Icon(
+                  LucideIcons.checkCircle2,
+                  size: 18,
+                  color: context.palette.primary,
+                ),
             ],
           ),
         ),
@@ -782,3 +925,168 @@ class _WarrantyChip extends StatelessWidget {
   }
 }
 
+class _QuickProductDraft {
+  const _QuickProductDraft({
+    required this.name,
+    required this.priceCents,
+    required this.costCents,
+    required this.stockQuantity,
+  });
+
+  final String name;
+  final int priceCents;
+  final int costCents;
+  final int stockQuantity;
+}
+
+class _QuickProductDialog extends StatefulWidget {
+  const _QuickProductDialog({required this.onSave});
+
+  final Future<Product> Function(_QuickProductDraft draft) onSave;
+
+  @override
+  State<_QuickProductDialog> createState() => _QuickProductDialogState();
+}
+
+class _QuickProductDialogState extends State<_QuickProductDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _priceController = TextEditingController();
+  final _costController = TextEditingController();
+  final _stockController = TextEditingController(text: '1');
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _priceController.dispose();
+    _costController.dispose();
+    _stockController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final product = await widget.onSave(
+        _QuickProductDraft(
+          name: _nameController.text.trim(),
+          priceCents: Formatters.parseCurrencyToCents(_priceController.text),
+          costCents: Formatters.parseCurrencyToCents(_costController.text),
+          stockQuantity: int.tryParse(_stockController.text.trim()) ?? 1,
+        ),
+      );
+      if (mounted) Navigator.of(context).pop(product);
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = 'Erro ao cadastrar produto: $error';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Adicionar produto'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _nameController,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Nome do produto *',
+                  hintText: 'Ex: iPhone 11 64Gb',
+                ),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Informe o nome.'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _priceController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Preço de venda (R\$) *',
+                  prefixText: 'R\$ ',
+                ),
+                validator: (value) =>
+                    Formatters.parseCurrencyToCents(value ?? '') <= 0
+                    ? 'Informe o preço.'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _costController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Custo (R\$)',
+                        prefixText: 'R\$ ',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _stockController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'Estoque'),
+                      validator: (value) {
+                        final parsed = int.tryParse(value?.trim() ?? '');
+                        if (parsed == null || parsed < 0) return 'Inválido.';
+                        return null;
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : _submit,
+          child: _saving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Adicionar'),
+        ),
+      ],
+    );
+  }
+}

@@ -44,73 +44,6 @@ class AppSidebar extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
               children: [
-                _Section(title: 'Ferramentas'),
-                _NavAction(
-                  icon: LucideIcons.qrCode,
-                  label: 'Gerar QR Code PIX',
-                  onTap: () {
-                    onNavigate?.call();
-                    showPixDialog(context, ref);
-                  },
-                ),
-                _NavItem(
-                  icon: LucideIcons.smartphone,
-                  label: 'Validador de IMEI',
-                  path: '/ferramentas/validador-imei',
-                  active: _active(location, '/ferramentas/validador-imei'),
-                  onNavigate: onNavigate,
-                ),
-                _NavItem(
-                  icon: LucideIcons.store,
-                  label: 'Minha loja',
-                  path: '/minha-loja',
-                  active: _active(location, '/minha-loja'),
-                  onNavigate: onNavigate,
-                ),
-                _NavItem(
-                  icon: LucideIcons.calculator,
-                  label: 'Calculadora',
-                  path: '/calculadora',
-                  active: _active(location, '/calculadora'),
-                  onNavigate: onNavigate,
-                ),
-                _NavItem(
-                  icon: LucideIcons.wand2,
-                  label: 'Otimizador de anúncios',
-                  path: '/anuncios/otimizar',
-                  active: _active(location, '/anuncios/otimizar'),
-                  onNavigate: onNavigate,
-                ),
-                const _Section(title: 'Cursos'),
-                _NavItem(
-                  icon: LucideIcons.graduationCap,
-                  label: 'Academy',
-                  path: '/cursos',
-                  active: location == '/cursos',
-                  badge: 'NOVO',
-                  onNavigate: onNavigate,
-                ),
-                _NavItem(
-                  icon: LucideIcons.bookOpen,
-                  label: 'Catálogo',
-                  path: '/cursos/catalogo',
-                  active: _active(location, '/cursos/catalogo'),
-                  onNavigate: onNavigate,
-                ),
-                _NavItem(
-                  icon: LucideIcons.playCircle,
-                  label: 'Meus cursos',
-                  path: '/cursos/meus',
-                  active: _active(location, '/cursos/meus'),
-                  onNavigate: onNavigate,
-                ),
-                _NavItem(
-                  icon: LucideIcons.award,
-                  label: 'Certificados',
-                  path: '/cursos/certificados',
-                  active: _active(location, '/cursos/certificados'),
-                  onNavigate: onNavigate,
-                ),
                 const _Section(title: 'Meu negócio'),
                 _NavItem(
                   icon: LucideIcons.layoutDashboard,
@@ -169,6 +102,73 @@ class AppSidebar extends ConsumerWidget {
                   label: 'Relatório',
                   path: '/relatorio',
                   active: _active(location, '/relatorio'),
+                  onNavigate: onNavigate,
+                ),
+                const _Section(title: 'Cursos'),
+                _NavItem(
+                  icon: LucideIcons.graduationCap,
+                  label: 'Academy',
+                  path: '/cursos',
+                  active: location == '/cursos',
+                  badge: 'NOVO',
+                  onNavigate: onNavigate,
+                ),
+                _NavItem(
+                  icon: LucideIcons.bookOpen,
+                  label: 'Catálogo',
+                  path: '/cursos/catalogo',
+                  active: _active(location, '/cursos/catalogo'),
+                  onNavigate: onNavigate,
+                ),
+                _NavItem(
+                  icon: LucideIcons.playCircle,
+                  label: 'Meus cursos',
+                  path: '/cursos/meus',
+                  active: _active(location, '/cursos/meus'),
+                  onNavigate: onNavigate,
+                ),
+                _NavItem(
+                  icon: LucideIcons.award,
+                  label: 'Certificados',
+                  path: '/cursos/certificados',
+                  active: _active(location, '/cursos/certificados'),
+                  onNavigate: onNavigate,
+                ),
+                const _Section(title: 'Ferramentas'),
+                _NavAction(
+                  icon: LucideIcons.qrCode,
+                  label: 'Gerar QR Code PIX',
+                  onTap: () {
+                    onNavigate?.call();
+                    showPixDialog(context, ref);
+                  },
+                ),
+                _NavItem(
+                  icon: LucideIcons.smartphone,
+                  label: 'Validador de IMEI',
+                  path: '/ferramentas/validador-imei',
+                  active: _active(location, '/ferramentas/validador-imei'),
+                  onNavigate: onNavigate,
+                ),
+                _NavItem(
+                  icon: LucideIcons.store,
+                  label: 'Minha loja',
+                  path: '/minha-loja',
+                  active: _active(location, '/minha-loja'),
+                  onNavigate: onNavigate,
+                ),
+                _NavItem(
+                  icon: LucideIcons.calculator,
+                  label: 'Calculadora',
+                  path: '/calculadora',
+                  active: _active(location, '/calculadora'),
+                  onNavigate: onNavigate,
+                ),
+                _NavItem(
+                  icon: LucideIcons.wand2,
+                  label: 'Otimizador de anúncios',
+                  path: '/anuncios/otimizar',
+                  active: _active(location, '/anuncios/otimizar'),
                   onNavigate: onNavigate,
                 ),
                 const _Section(title: 'Oportunidades'),

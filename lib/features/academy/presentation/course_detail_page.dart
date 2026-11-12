@@ -10,6 +10,7 @@ import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/image_url.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/gradient_button.dart';
@@ -127,6 +128,7 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final course = detail.course;
+    final hasAvatar = course.instructorAvatarUrl?.trim().isNotEmpty ?? false;
     return AppCard(
       padding: EdgeInsets.zero,
       child: LayoutBuilder(
@@ -239,10 +241,12 @@ class _Hero extends StatelessWidget {
                     CircleAvatar(
                       radius: 22,
                       backgroundColor: context.palette.primarySoft,
-                      backgroundImage: course.instructorAvatarUrl == null
+                      backgroundImage: !hasAvatar
                           ? null
-                          : NetworkImage(course.instructorAvatarUrl!),
-                      child: course.instructorAvatarUrl == null
+                          : NetworkImage(
+                              resolveImageUrl(course.instructorAvatarUrl),
+                            ),
+                      child: !hasAvatar
                           ? Text(
                               Formatters.initials(course.instructorName),
                               style: TextStyle(

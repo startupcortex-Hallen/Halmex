@@ -10,6 +10,7 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/image_url.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -33,18 +34,23 @@ class PublicStorePage extends ConsumerWidget {
             child: EmptyState(
               icon: LucideIcons.store,
               title: 'Loja não encontrada',
-              message: 'O link pode ter expirado ou a loja ainda não está pública.',
+              message:
+                  'O link pode ter expirado ou a loja ainda não está pública.',
               actionLabel: 'Voltar',
               onAction: () => Navigator.of(context).maybePop(),
             ),
           ),
         ),
         data: (store) {
-          final photos = ref.watch(storePhotosProvider(store.id)).valueOrNull ?? const <StorePhoto>[];
+          final photos =
+              ref.watch(storePhotosProvider(store.id)).valueOrNull ??
+              const <StorePhoto>[];
           return productsAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) => Center(child: Text('Erro ao carregar produtos: $error')),
-            data: (products) => _Storefront(store: store, products: products, photos: photos),
+            error: (error, _) =>
+                Center(child: Text('Erro ao carregar produtos: $error')),
+            data: (products) =>
+                _Storefront(store: store, products: products, photos: photos),
           );
         },
       ),
@@ -53,7 +59,11 @@ class PublicStorePage extends ConsumerWidget {
 }
 
 class _Storefront extends StatelessWidget {
-  const _Storefront({required this.store, required this.products, required this.photos});
+  const _Storefront({
+    required this.store,
+    required this.products,
+    required this.photos,
+  });
 
   final Store store;
   final List<Product> products;
@@ -61,7 +71,8 @@ class _Storefront extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isMobile = MediaQuery.sizeOf(context).width < AppTokens.mobileBreakpoint;
+    final isMobile =
+        MediaQuery.sizeOf(context).width < AppTokens.mobileBreakpoint;
     final palette = context.palette;
     final visibleProducts = store.syncProducts
         ? products.where((product) => product.stockQuantity > 0).toList()
@@ -69,8 +80,8 @@ class _Storefront extends StatelessWidget {
     final accent = _hexColor(store.primaryColor, palette.primary);
     final accentForeground =
         ThemeData.estimateBrightnessForColor(accent) == Brightness.light
-            ? Colors.black
-            : Colors.white;
+        ? Colors.black
+        : Colors.white;
     final address = [
       store.street,
       store.addressNumber,
@@ -89,7 +100,7 @@ class _Storefront extends StatelessWidget {
             background: Stack(
               fit: StackFit.expand,
               children: [
-                store.coverUrl == null
+                (store.coverUrl?.trim().isEmpty ?? true)
                     ? DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -103,9 +114,10 @@ class _Storefront extends StatelessWidget {
                         ),
                       )
                     : Image.network(
-                        store.coverUrl!,
+                        resolveImageUrl(store.coverUrl),
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => ColoredBox(color: palette.surfaceSubtle),
+                        errorBuilder: (_, __, ___) =>
+                            ColoredBox(color: palette.surfaceSubtle),
                       ),
                 const DecoratedBox(
                   decoration: BoxDecoration(
@@ -131,7 +143,9 @@ class _Storefront extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 1100),
               child: Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: isMobile ? AppTokens.pagePaddingMobile : AppTokens.pagePaddingDesktop,
+                  horizontal: isMobile
+                      ? AppTokens.pagePaddingMobile
+                      : AppTokens.pagePaddingDesktop,
                   vertical: AppTokens.space5,
                 ),
                 child: Column(
@@ -143,14 +157,18 @@ class _Storefront extends StatelessWidget {
                         CircleAvatar(
                           radius: isMobile ? 32 : 42,
                           backgroundColor: palette.surface,
-                          child: store.logoUrl == null
+                          child: (store.logoUrl?.trim().isEmpty ?? true)
                               ? const AppLogo(compact: true, height: 40)
                               : ClipOval(
                                   child: Image.network(
-                                    store.logoUrl!,
+                                    resolveImageUrl(store.logoUrl),
                                     width: isMobile ? 64 : 84,
                                     height: isMobile ? 64 : 84,
                                     fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => const AppLogo(
+                                      compact: true,
+                                      height: 40,
+                                    ),
                                   ),
                                 ),
                         ),
@@ -160,18 +178,23 @@ class _Storefront extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                store.storeTitle.isEmpty ? store.name : store.storeTitle,
+                                store.storeTitle.isEmpty
+                                    ? store.name
+                                    : store.storeTitle,
                                 style: Theme.of(context).textTheme.displaySmall,
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 store.bio.isEmpty
                                     ? (store.description.isEmpty
-                                        ? 'Produtos com procedência e atendimento direto.'
-                                        : store.description)
+                                          ? 'Produtos com procedência e atendimento direto.'
+                                          : store.description)
                                     : store.bio,
-                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
                                     ),
                               ),
                             ],
@@ -206,11 +229,13 @@ class _Storefront extends StatelessWidget {
                           itemCount: photos.length,
                           separatorBuilder: (_, __) => const SizedBox(width: 8),
                           itemBuilder: (context, index) => ClipRRect(
-                            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusSm,
+                            ),
                             child: AspectRatio(
                               aspectRatio: 1,
                               child: Image.network(
-                                photos[index].url,
+                                resolveImageUrl(photos[index].url),
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) => ColoredBox(
                                   color: context.palette.surface,
@@ -226,7 +251,8 @@ class _Storefront extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 16),
-                    if (store.whatsapp != null && store.whatsapp!.trim().isNotEmpty)
+                    if (store.whatsapp != null &&
+                        store.whatsapp!.trim().isNotEmpty)
                       SizedBox(
                         width: isMobile ? double.infinity : 260,
                         child: FilledButton.icon(
@@ -239,7 +265,10 @@ class _Storefront extends StatelessWidget {
                             final uri = Uri.parse(
                               'https://wa.me/${store.whatsapp}?text=Olá! Vi sua loja no HALMEX.',
                             );
-                            await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            await launchUrl(
+                              uri,
+                              mode: LaunchMode.externalApplication,
+                            );
                           },
                           icon: const Icon(LucideIcons.messageCircle, size: 18),
                           label: const Text('Falar no WhatsApp'),
@@ -266,11 +295,13 @@ class _Storefront extends StatelessWidget {
                           final columns = constraints.maxWidth >= 1000
                               ? 4
                               : constraints.maxWidth >= 720
-                                  ? 3
-                                  : constraints.maxWidth >= 480
-                                      ? 2
-                                      : 1;
-                          final width = (constraints.maxWidth - (columns - 1) * 12) / columns;
+                              ? 3
+                              : constraints.maxWidth >= 480
+                              ? 2
+                              : 1;
+                          final width =
+                              (constraints.maxWidth - (columns - 1) * 12) /
+                              columns;
                           return Wrap(
                             spacing: 12,
                             runSpacing: 12,
@@ -278,7 +309,11 @@ class _Storefront extends StatelessWidget {
                                 .map(
                                   (product) => SizedBox(
                                     width: width,
-                                    child: _PublicProductCard(product: product, store: store, accent: accent),
+                                    child: _PublicProductCard(
+                                      product: product,
+                                      store: store,
+                                      accent: accent,
+                                    ),
                                   ),
                                 )
                                 .toList(),
@@ -304,7 +339,11 @@ class _Storefront extends StatelessWidget {
 }
 
 class _PublicProductCard extends StatefulWidget {
-  const _PublicProductCard({required this.product, required this.store, required this.accent});
+  const _PublicProductCard({
+    required this.product,
+    required this.store,
+    required this.accent,
+  });
 
   final Product product;
   final Store store;
@@ -324,9 +363,12 @@ class _PublicProductCardState extends State<_PublicProductCard> {
     final accent = widget.accent;
     final images = <String>{
       ...product.imageUrls.where((url) => url.trim().isNotEmpty),
-      if (product.imageUrl != null && product.imageUrl!.trim().isNotEmpty) product.imageUrl!,
+      if (product.imageUrl != null && product.imageUrl!.trim().isNotEmpty)
+        product.imageUrl!,
     }.toList();
-    final selectedImage = images.isEmpty ? null : images[_selectedImage.clamp(0, images.length - 1)];
+    final selectedImage = images.isEmpty
+        ? null
+        : images[_selectedImage.clamp(0, images.length - 1)];
 
     return AppCard(
       padding: EdgeInsets.zero,
@@ -334,19 +376,25 @@ class _PublicProductCardState extends State<_PublicProductCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(AppTokens.radiusMd)),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppTokens.radiusMd),
+            ),
             child: AspectRatio(
               aspectRatio: 1.5,
               child: selectedImage == null
                   ? Container(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
                       child: const Icon(LucideIcons.smartphone, size: 40),
                     )
                   : Image.network(
-                      selectedImage,
+                      resolveImageUrl(selectedImage),
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainerHighest,
                         child: const Icon(LucideIcons.imageOff),
                       ),
                     ),
@@ -370,16 +418,19 @@ class _PublicProductCardState extends State<_PublicProductCard> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: selected ? accent : Theme.of(context).colorScheme.outlineVariant,
+                            color: selected
+                                ? accent
+                                : Theme.of(context).colorScheme.outlineVariant,
                             width: selected ? 2 : 1,
                           ),
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(6),
                           child: Image.network(
-                            images[index],
+                            resolveImageUrl(images[index]),
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Icon(LucideIcons.imageOff, size: 18),
+                            errorBuilder: (_, __, ___) =>
+                                const Icon(LucideIcons.imageOff, size: 18),
                           ),
                         ),
                       ),
@@ -403,14 +454,18 @@ class _PublicProductCardState extends State<_PublicProductCard> {
                 Text(
                   Formatters.currency(product.priceCents),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontFamily: 'Outfit',
-                        color: accent,
-                      ),
+                    fontFamily: 'Outfit',
+                    color: accent,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    StatusBadge(label: product.condition, tone: BadgeTone.neutral, compact: true),
+                    StatusBadge(
+                      label: product.condition,
+                      tone: BadgeTone.neutral,
+                      compact: true,
+                    ),
                     const Spacer(),
                     Text(
                       product.stockQuantity > 0 ? 'Disponível' : 'Esgotado',
@@ -428,7 +483,10 @@ class _PublicProductCardState extends State<_PublicProductCard> {
                         final uri = Uri.parse(
                           'https://wa.me/${store.whatsapp}?text=Tenho interesse no ${product.name}',
                         );
-                        await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        await launchUrl(
+                          uri,
+                          mode: LaunchMode.externalApplication,
+                        );
                       },
                       icon: const Icon(LucideIcons.messageCircle, size: 14),
                       label: const Text('Tenho interesse'),

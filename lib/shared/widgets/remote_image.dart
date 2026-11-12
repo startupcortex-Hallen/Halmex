@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
+import '../../core/utils/image_url.dart';
+
 class RemoteImage extends StatelessWidget {
   const RemoteImage({
     super.key,
@@ -26,36 +28,38 @@ class RemoteImage extends StatelessWidget {
       return SizedBox(
         width: width,
         height: height,
-        child: placeholder ??
+        child:
+            placeholder ??
             Icon(
               LucideIcons.image,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
       );
     }
+    final fallback = SizedBox(
+      width: width,
+      height: height,
+      child: placeholder ?? const Icon(LucideIcons.imageOff),
+    );
     if (value.startsWith('data:image/')) {
-      return Image.memory(
-        base64Decode(value.split(',').last),
-        fit: fit,
-        width: width,
-        height: height,
-        errorBuilder: (_, __, ___) => SizedBox(
+      try {
+        return Image.memory(
+          base64Decode(value.split(',').last),
+          fit: fit,
           width: width,
           height: height,
-          child: placeholder ?? const Icon(LucideIcons.imageOff),
-        ),
-      );
+          errorBuilder: (_, __, ___) => fallback,
+        );
+      } on FormatException {
+        return fallback;
+      }
     }
     return Image.network(
-      value,
+      resolveImageUrl(value),
       fit: fit,
       width: width,
       height: height,
-      errorBuilder: (_, __, ___) => SizedBox(
-        width: width,
-        height: height,
-        child: placeholder ?? const Icon(LucideIcons.imageOff),
-      ),
+      errorBuilder: (_, __, ___) => fallback,
     );
   }
 }

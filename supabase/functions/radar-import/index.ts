@@ -66,7 +66,7 @@ serve(async (req) => {
 
     const { error } = await service
       .from('opportunities')
-      .upsert(rows, { onConflict: 'store_id,source,external_id' });
+      .upsert(rows, { onConflict: 'search_id,store_id,source,external_id' });
     if (error) throw error;
 
     if (searchId) {

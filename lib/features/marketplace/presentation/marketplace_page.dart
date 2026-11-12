@@ -10,6 +10,7 @@ import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/image_url.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/gradient_button.dart';
@@ -32,8 +33,10 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
     final terms = ref.watch(marketplaceTermsProvider);
     return terms.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => Center(child: Text('Erro ao carregar marketplace: $error')),
-      data: (accepted) => accepted ? _buildMarketplace(context) : _buildTerms(context),
+      error: (error, _) =>
+          Center(child: Text('Erro ao carregar marketplace: $error')),
+      data: (accepted) =>
+          accepted ? _buildMarketplace(context) : _buildTerms(context),
     );
   }
 
@@ -42,7 +45,10 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const PageHeader(title: 'Marketplace de revendedores', subtitle: 'Oportunidades'),
+          const PageHeader(
+            title: 'Marketplace de revendedores',
+            subtitle: 'Oportunidades',
+          ),
           const SizedBox(height: AppTokens.space4),
           Center(
             child: ConstrainedBox(
@@ -58,9 +64,14 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                           height: 42,
                           decoration: BoxDecoration(
                             color: context.palette.primarySoft,
-                            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusSm,
+                            ),
                           ),
-                          child: Icon(LucideIcons.shieldCheck, color: context.palette.primary),
+                          child: Icon(
+                            LucideIcons.shieldCheck,
+                            color: context.palette.primary,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -82,16 +93,20 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                     ),
                     const SizedBox(height: 18),
                     const _TermItem(
-                      text: 'O HALMEX só exibe os anúncios: não participa da negociação, não garante item, pagamento nem entrega.',
+                      text:
+                          'O HALMEX só exibe os anúncios: não participa da negociação, não garante item, pagamento nem entrega.',
                     ),
                     const _TermItem(
-                      text: 'O negócio é fechado direto entre você e outro revendedor, fora do app (WhatsApp).',
+                      text:
+                          'O negócio é fechado direto entre você e outro revendedor, fora do app (WhatsApp).',
                     ),
                     const _TermItem(
-                      text: 'Ao publicar, o WhatsApp informado fica visível para assinantes que revelarem o contato.',
+                      text:
+                          'Ao publicar, o WhatsApp informado fica visível para assinantes que revelarem o contato.',
                     ),
                     const _TermItem(
-                      text: 'Anúncio de item de procedência duvidosa, falsificado ou enganoso é proibido e leva à suspensão.',
+                      text:
+                          'Anúncio de item de procedência duvidosa, falsificado ou enganoso é proibido e leva à suspensão.',
                     ),
                     const SizedBox(height: 14),
                     Container(
@@ -99,11 +114,17 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                       decoration: BoxDecoration(
                         color: context.palette.warningSoft,
                         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                        border: Border.all(color: context.palette.warning.withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: context.palette.warning.withValues(alpha: 0.3),
+                        ),
                       ),
-                child: Row(
-                  children: [
-                    Icon(LucideIcons.alertTriangle, size: 18, color: context.palette.warning),
+                      child: Row(
+                        children: [
+                          Icon(
+                            LucideIcons.alertTriangle,
+                            size: 18,
+                            color: context.palette.warning,
+                          ),
                           SizedBox(width: 10),
                           Expanded(
                             child: Text(
@@ -123,12 +144,15 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                     TextButton.icon(
                       onPressed: () => _showTermsDialog(context),
                       icon: const Icon(LucideIcons.externalLink, size: 15),
-                      label: const Text('Ler os termos completos do marketplace'),
+                      label: const Text(
+                        'Ler os termos completos do marketplace',
+                      ),
                     ),
                     CheckboxListTile(
                       contentPadding: EdgeInsets.zero,
                       value: _termsChecked,
-                      onChanged: (value) => setState(() => _termsChecked = value ?? false),
+                      onChanged: (value) =>
+                          setState(() => _termsChecked = value ?? false),
                       title: const Text(
                         'Li e concordo com os Termos do Marketplace. Entendo que o HALMEX não participa nem se responsabiliza pelas negociações.',
                       ),
@@ -158,7 +182,8 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
       ref.invalidate(marketplaceTermsProvider);
       ref.invalidate(marketplaceFeedProvider);
     } catch (error) {
-      if (mounted) AppSnackbar.error(context, 'Erro ao aceitar os termos: $error');
+      if (mounted)
+        AppSnackbar.error(context, 'Erro ao aceitar os termos: $error');
     }
   }
 
@@ -201,7 +226,8 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
               padding: EdgeInsets.all(AppTokens.space10),
               child: Center(child: CircularProgressIndicator()),
             ),
-            error: (error, _) => AppCard(child: Text('Erro ao carregar anúncios: $error')),
+            error: (error, _) =>
+                AppCard(child: Text('Erro ao carregar anúncios: $error')),
             data: (listings) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -215,7 +241,8 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                     child: EmptyState(
                       icon: LucideIcons.store,
                       title: 'Nenhum anúncio disponível',
-                      message: 'Publique um produto do seu estoque para aparecer no marketplace.',
+                      message:
+                          'Publique um produto do seu estoque para aparecer no marketplace.',
                       actionLabel: 'Publicar anúncio',
                       onAction: () => _showPublishDialog(context, products),
                     ),
@@ -226,11 +253,12 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                       final columns = constraints.maxWidth >= 1100
                           ? 4
                           : constraints.maxWidth >= 800
-                              ? 3
-                              : constraints.maxWidth >= 560
-                                  ? 2
-                                  : 1;
-                      final width = (constraints.maxWidth - (columns - 1) * 12) / columns;
+                          ? 3
+                          : constraints.maxWidth >= 560
+                          ? 2
+                          : 1;
+                      final width =
+                          (constraints.maxWidth - (columns - 1) * 12) / columns;
                       return Wrap(
                         spacing: 12,
                         runSpacing: 12,
@@ -240,7 +268,9 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                                 width: width,
                                 child: _MarketplaceCard(
                                   listing: listing,
-                                  onUnpublish: listing.isMine ? () => _unpublish(listing) : null,
+                                  onUnpublish: listing.isMine
+                                      ? () => _unpublish(listing)
+                                      : null,
                                 ),
                               ),
                             )
@@ -259,7 +289,9 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
 
   Future<void> _unpublish(MarketplaceListing listing) async {
     try {
-      await ref.read(repositoryProvider).unpublishMarketplaceListing(listing.id);
+      await ref
+          .read(repositoryProvider)
+          .unpublishMarketplaceListing(listing.id);
       ref.invalidate(marketplaceFeedProvider);
       if (mounted) AppSnackbar.success(context, 'Anúncio pausado.');
     } catch (error) {
@@ -267,7 +299,10 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
     }
   }
 
-  Future<void> _showPublishDialog(BuildContext context, List<Product> products) async {
+  Future<void> _showPublishDialog(
+    BuildContext context,
+    List<Product> products,
+  ) async {
     if (products.isEmpty) {
       AppSnackbar.error(context, 'Cadastre um produto antes de publicar.');
       return;
@@ -282,7 +317,10 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Publicar anúncio', style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                'Publicar anúncio',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 4),
               Text(
                 'Escolha um produto do estoque. O anúncio será exibido com o preço informado.',
@@ -292,7 +330,10 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
               ...products.map(
                 (product) => ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(LucideIcons.package, color: context.palette.primary),
+                  leading: Icon(
+                    LucideIcons.package,
+                    color: context.palette.primary,
+                  ),
                   title: Text(product.name),
                   subtitle: Text(Formatters.currency(product.priceCents)),
                   trailing: const Icon(LucideIcons.chevronRight, size: 16),
@@ -306,8 +347,12 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
     );
     if (selected == null || !context.mounted) return;
 
-    final priceController = TextEditingController(text: Formatters.centsToInput(selected.priceCents));
-    final descriptionController = TextEditingController(text: selected.description);
+    final priceController = TextEditingController(
+      text: Formatters.centsToInput(selected.priceCents),
+    );
+    final descriptionController = TextEditingController(
+      text: selected.description,
+    );
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -317,21 +362,34 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
           children: [
             TextField(
               controller: priceController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Preço no anúncio (R\$)', prefixText: 'R\$ '),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Preço no anúncio (R\$)',
+                prefixText: 'R\$ ',
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: descriptionController,
               minLines: 2,
               maxLines: 4,
-              decoration: const InputDecoration(labelText: 'Descrição do anúncio'),
+              decoration: const InputDecoration(
+                labelText: 'Descrição do anúncio',
+              ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Publicar')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Publicar'),
+          ),
         ],
       ),
     );
@@ -342,15 +400,19 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
     if (confirmed != true || priceCents <= 0 || !context.mounted) return;
 
     try {
-      await ref.read(repositoryProvider).publishMarketplaceListing(
+      await ref
+          .read(repositoryProvider)
+          .publishMarketplaceListing(
             productId: selected.id,
             priceCents: priceCents,
             description: description,
           );
       ref.invalidate(marketplaceFeedProvider);
-      if (context.mounted) AppSnackbar.success(context, 'Anúncio publicado no marketplace.');
+      if (context.mounted)
+        AppSnackbar.success(context, 'Anúncio publicado no marketplace.');
     } catch (error) {
-      if (context.mounted) AppSnackbar.error(context, 'Não foi possível publicar: $error');
+      if (context.mounted)
+        AppSnackbar.error(context, 'Não foi possível publicar: $error');
     }
   }
 
@@ -368,7 +430,10 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fechar')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Fechar'),
+          ),
         ],
       ),
     );
@@ -391,10 +456,15 @@ class _TermItem extends StatelessWidget {
             margin: const EdgeInsets.only(top: 6),
             width: 5,
             height: 5,
-            decoration: BoxDecoration(color: context.palette.primary, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: context.palette.primary,
+              shape: BoxShape.circle,
+            ),
           ),
           const SizedBox(width: 8),
-          Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
+          Expanded(
+            child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+          ),
         ],
       ),
     );
@@ -409,25 +479,32 @@ class _MarketplaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasImage = listing.imageUrl?.trim().isNotEmpty ?? false;
     return AppCard(
       padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(AppTokens.radiusMd)),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppTokens.radiusMd),
+            ),
             child: AspectRatio(
               aspectRatio: 1.55,
-              child: listing.imageUrl == null
+              child: !hasImage
                   ? Container(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
                       child: const Icon(LucideIcons.smartphone, size: 38),
                     )
                   : Image.network(
-                      listing.imageUrl!,
+                      resolveImageUrl(listing.imageUrl),
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainerHighest,
                         child: const Icon(LucideIcons.imageOff),
                       ),
                     ),
@@ -449,16 +526,20 @@ class _MarketplaceCard extends StatelessWidget {
                       ),
                     ),
                     if (listing.isMine)
-                      const StatusBadge(label: 'Seu anúncio', tone: BadgeTone.info, compact: true),
+                      const StatusBadge(
+                        label: 'Seu anúncio',
+                        tone: BadgeTone.info,
+                        compact: true,
+                      ),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
                   Formatters.currency(listing.priceCents),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontFamily: 'Outfit',
-                        color: context.palette.primary,
-                      ),
+                    fontFamily: 'Outfit',
+                    color: context.palette.primary,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -467,7 +548,10 @@ class _MarketplaceCard extends StatelessWidget {
                 ),
                 if (listing.city != null || listing.state != null)
                   Text(
-                    [listing.city, listing.state].whereType<String>().where((e) => e.isNotEmpty).join(' · '),
+                    [listing.city, listing.state]
+                        .whereType<String>()
+                        .where((e) => e.isNotEmpty)
+                        .join(' · '),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 if ((listing.description).trim().isNotEmpty) ...[
@@ -482,7 +566,11 @@ class _MarketplaceCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    StatusBadge(label: listing.condition, tone: BadgeTone.neutral, compact: true),
+                    StatusBadge(
+                      label: listing.condition,
+                      tone: BadgeTone.neutral,
+                      compact: true,
+                    ),
                     const Spacer(),
                     if (onUnpublish != null)
                       IconButton(
@@ -501,15 +589,22 @@ class _MarketplaceCard extends StatelessWidget {
                       backgroundColor: context.palette.primarySoft,
                       foregroundColor: context.palette.primary,
                     ),
-                    onPressed: listing.whatsapp == null || listing.whatsapp!.isEmpty
+                    onPressed:
+                        listing.whatsapp == null || listing.whatsapp!.isEmpty
                         ? null
                         : () async {
                             final uri = Uri.parse(
                               'https://wa.me/${listing.whatsapp}?text=Tenho interesse no ${listing.title}',
                             );
-                            if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+                            if (!await launchUrl(
+                              uri,
+                              mode: LaunchMode.externalApplication,
+                            )) {
                               if (context.mounted) {
-                                AppSnackbar.error(context, 'Não foi possível abrir o WhatsApp.');
+                                AppSnackbar.error(
+                                  context,
+                                  'Não foi possível abrir o WhatsApp.',
+                                );
                               }
                             }
                           },

@@ -16,6 +16,7 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../core/utils/image_url.dart';
 import '../../../core/utils/public_links.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_logo.dart';
@@ -67,7 +68,10 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
   Uint8List? _coverBytes;
 
   Future<void> _pickAsset({required bool cover}) async {
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82);
+    final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 82,
+    );
     if (file == null) return;
     final bytes = await file.readAsBytes();
     if (!mounted) return;
@@ -96,21 +100,25 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
         if (added >= remaining) break;
         final bytes = await file.readAsBytes();
         if (bytes.length > 5 * 1024 * 1024) {
-          if (mounted) AppSnackbar.error(context, 'Cada foto deve ter no máximo 5 MB.');
+          if (mounted)
+            AppSnackbar.error(context, 'Cada foto deve ter no máximo 5 MB.');
           continue;
         }
         final url = await repo.uploadStoreAsset(
           storeId: storeId,
           bytes: bytes,
-          filename: 'gallery-${DateTime.now().millisecondsSinceEpoch}-$added.jpg',
+          filename:
+              'gallery-${DateTime.now().millisecondsSinceEpoch}-$added.jpg',
         );
         await repo.addStorePhoto(storeId, url: url);
         added++;
       }
       ref.invalidate(storePhotosProvider(storeId));
-      if (mounted && added > 0) AppSnackbar.success(context, '$added foto(s) adicionada(s).');
+      if (mounted && added > 0)
+        AppSnackbar.success(context, '$added foto(s) adicionada(s).');
     } catch (error) {
-      if (mounted) AppSnackbar.error(context, 'Erro ao adicionar fotos: $error');
+      if (mounted)
+        AppSnackbar.error(context, 'Erro ao adicionar fotos: $error');
     } finally {
       if (mounted) setState(() => _galleryLoading = false);
     }
@@ -126,7 +134,9 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
   }
 
   String? _publicLink(Store store) {
-    final slug = _slugController.text.trim().isEmpty ? store.slug.trim() : _slugController.text.trim();
+    final slug = _slugController.text.trim().isEmpty
+        ? store.slug.trim()
+        : _slugController.text.trim();
     if (slug.isEmpty) return null;
     return publicStoreUrl(slug);
   }
@@ -153,12 +163,11 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
       );
       return;
     }
-    final name = _storeTitleController.text.trim().isEmpty ? store.name : _storeTitleController.text.trim();
+    final name = _storeTitleController.text.trim().isEmpty
+        ? store.name
+        : _storeTitleController.text.trim();
     await SharePlus.instance.share(
-      ShareParams(
-        text: 'Confira $name: $link',
-        subject: 'Vitrine $name',
-      ),
+      ShareParams(text: 'Confira $name: $link', subject: 'Vitrine $name'),
     );
   }
 
@@ -171,7 +180,10 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
       );
       return;
     }
-    final opened = await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+    final opened = await launchUrl(
+      Uri.parse(link),
+      mode: LaunchMode.externalApplication,
+    );
     if (!opened && mounted) {
       AppSnackbar.error(context, 'Não foi possível abrir o link da vitrine.');
     }
@@ -318,7 +330,11 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
               AppCard(
                 child: Row(
                   children: [
-                    Icon(LucideIcons.store, size: 18, color: context.palette.primary),
+                    Icon(
+                      LucideIcons.store,
+                      size: 18,
+                      color: context.palette.primary,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -346,7 +362,11 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                         children: [
                           Row(
                             children: [
-                              Icon(LucideIcons.link, size: 18, color: context.palette.primary),
+                              Icon(
+                                LucideIcons.link,
+                                size: 18,
+                                color: context.palette.primary,
+                              ),
                               const SizedBox(width: 8),
                               Text(
                                 'Link público da vitrine',
@@ -356,8 +376,10 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                           ),
                           const SizedBox(height: 8),
                           SelectableText(
-                            link ?? 'Configure PUBLIC_APP_URL no build para gerar o link.',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            link ??
+                                'Configure PUBLIC_APP_URL no build para gerar o link.',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
                                   color: link == null
                                       ? context.palette.warning
                                       : Theme.of(context).colorScheme.onSurface,
@@ -376,12 +398,18 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                                 ),
                                 OutlinedButton.icon(
                                   onPressed: () => _sharePublicLink(store),
-                                  icon: const Icon(LucideIcons.share2, size: 16),
+                                  icon: const Icon(
+                                    LucideIcons.share2,
+                                    size: 16,
+                                  ),
                                   label: const Text('Compartilhar'),
                                 ),
                                 OutlinedButton.icon(
                                   onPressed: () => _openPublicLink(store),
-                                  icon: const Icon(LucideIcons.externalLink, size: 16),
+                                  icon: const Icon(
+                                    LucideIcons.externalLink,
+                                    size: 16,
+                                  ),
                                   label: const Text('Abrir vitrine'),
                                 ),
                               ],
@@ -414,7 +442,10 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Logo da loja', style: Theme.of(context).textTheme.titleSmall),
+                            Text(
+                              'Logo da loja',
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
                             const SizedBox(height: 4),
                             Text(
                               'Formato quadrado recomendado. JPG, PNG, WebP ou GIF — até 5 MB.',
@@ -429,11 +460,11 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                                   color: context.palette.primarySoft,
                                   child: RemoteImage(
                                     url: _logoController.text,
-                            placeholder: Icon(
-                              LucideIcons.store,
-                              size: 32,
-                              color: context.palette.primary,
-                            ),
+                                    placeholder: Icon(
+                                      LucideIcons.store,
+                                      size: 32,
+                                      color: context.palette.primary,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -454,7 +485,9 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                                 onPressed: () => _pickAsset(cover: false),
                                 icon: const Icon(LucideIcons.image, size: 16),
                                 label: Text(
-                                  _logoBytes == null ? 'Enviar logo' : 'Logo selecionado',
+                                  _logoBytes == null
+                                      ? 'Enviar logo'
+                                      : 'Logo selecionado',
                                 ),
                               ),
                             ),
@@ -466,7 +499,10 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Imagem de capa', style: Theme.of(context).textTheme.titleSmall),
+                            Text(
+                              'Imagem de capa',
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
                             const SizedBox(height: 4),
                             Text(
                               'Aparece no topo da vitrine como fundo, com overlay escuro para facilitar a leitura.',
@@ -474,14 +510,21 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                             ),
                             const SizedBox(height: 12),
                             ClipRRect(
-                              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusSm,
+                              ),
                               child: AspectRatio(
                                 aspectRatio: 2.2,
                                 child: Container(
-                                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.surfaceContainerHighest,
                                   child: RemoteImage(
                                     url: _coverController.text,
-                                    placeholder: const Icon(LucideIcons.image, size: 34),
+                                    placeholder: const Icon(
+                                      LucideIcons.image,
+                                      size: 34,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -502,7 +545,9 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                                 onPressed: () => _pickAsset(cover: true),
                                 icon: const Icon(LucideIcons.image, size: 16),
                                 label: Text(
-                                  _coverBytes == null ? 'Enviar capa' : 'Capa selecionada',
+                                  _coverBytes == null
+                                      ? 'Enviar capa'
+                                      : 'Capa selecionada',
                                 ),
                               ),
                             ),
@@ -511,7 +556,10 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                       ),
                     ],
                   );
-                  final preview = _StorePreview(store: store, products: products);
+                  final preview = _StorePreview(
+                    store: store,
+                    products: products,
+                  );
                   if (!wide) {
                     return Column(
                       children: [
@@ -543,7 +591,9 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                         final fields = [
                           TextFormField(
                             controller: _nameController,
-                            decoration: const InputDecoration(labelText: 'Nome da loja *'),
+                            decoration: const InputDecoration(
+                              labelText: 'Nome da loja *',
+                            ),
                           ),
                           TextFormField(
                             controller: _slugController,
@@ -577,7 +627,9 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                       controller: _descriptionController,
                       minLines: 2,
                       maxLines: 4,
-                      decoration: const InputDecoration(labelText: 'Descrição da loja'),
+                      decoration: const InputDecoration(
+                        labelText: 'Descrição da loja',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
@@ -593,7 +645,9 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                       minLines: 2,
                       maxLines: 4,
                       maxLength: 300,
-                      decoration: const InputDecoration(labelText: 'Bio da loja'),
+                      decoration: const InputDecoration(
+                        labelText: 'Bio da loja',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     LayoutBuilder(
@@ -610,15 +664,25 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                           ),
                           TextFormField(
                             controller: _cityController,
-                            decoration: const InputDecoration(labelText: 'Cidade'),
+                            decoration: const InputDecoration(
+                              labelText: 'Cidade',
+                            ),
                           ),
                           DropdownButtonFormField<String>(
                             initialValue: _state,
-                            decoration: const InputDecoration(labelText: 'Estado'),
+                            decoration: const InputDecoration(
+                              labelText: 'Estado',
+                            ),
                             items: BrazilianStates.all
-                                .map((state) => DropdownMenuItem(value: state, child: Text(state)))
+                                .map(
+                                  (state) => DropdownMenuItem(
+                                    value: state,
+                                    child: Text(state),
+                                  ),
+                                )
                                 .toList(),
-                            onChanged: (value) => setState(() => _state = value ?? _state),
+                            onChanged: (value) =>
+                                setState(() => _state = value ?? _state),
                           ),
                         ];
                         return wide
@@ -658,8 +722,10 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                     ),
                     const SizedBox(height: 12),
                     photosAsync.when(
-                      loading: () => const Center(child: CircularProgressIndicator()),
-                      error: (error, _) => Text('Erro ao carregar fotos: $error'),
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (error, _) =>
+                          Text('Erro ao carregar fotos: $error'),
                       data: (photos) => photos.isEmpty
                           ? Text(
                               'Nenhuma foto na galeria.',
@@ -676,7 +742,9 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                                       child: Stack(
                                         children: [
                                           ClipRRect(
-                                            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                                            borderRadius: BorderRadius.circular(
+                                              AppTokens.radiusSm,
+                                            ),
                                             child: RemoteImage(
                                               url: photo.url,
                                               width: 104,
@@ -687,14 +755,25 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                                             right: 2,
                                             top: 2,
                                             child: Material(
-                                              color: Colors.black.withValues(alpha: 0.65),
+                                              color: Colors.black.withValues(
+                                                alpha: 0.65,
+                                              ),
                                               shape: const CircleBorder(),
                                               child: InkWell(
-                                                customBorder: const CircleBorder(),
-                                                onTap: () => _removeGalleryPhoto(store.id, photo),
+                                                customBorder:
+                                                    const CircleBorder(),
+                                                onTap: () =>
+                                                    _removeGalleryPhoto(
+                                                      store.id,
+                                                      photo,
+                                                    ),
                                                 child: const Padding(
                                                   padding: EdgeInsets.all(4),
-                                                  child: Icon(LucideIcons.x, size: 14, color: Colors.white),
+                                                  child: Icon(
+                                                    LucideIcons.x,
+                                                    size: 14,
+                                                    color: Colors.white,
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -711,50 +790,82 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                       onPressed: _galleryLoading
                           ? null
                           : () => _addGalleryPhotos(
-                                store.id,
-                                ref.read(storePhotosProvider(store.id)).valueOrNull?.length ?? 0,
-                              ),
+                              store.id,
+                              ref
+                                      .read(storePhotosProvider(store.id))
+                                      .valueOrNull
+                                      ?.length ??
+                                  0,
+                            ),
                       icon: const Icon(LucideIcons.image, size: 16),
-                      label: Text(_galleryLoading ? 'Enviando fotos...' : 'Adicionar fotos'),
+                      label: Text(
+                        _galleryLoading
+                            ? 'Enviando fotos...'
+                            : 'Adicionar fotos',
+                      ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: AppTokens.space5),
-              SectionLabel(label: 'Aparência da vitrine', icon: LucideIcons.palette),
+              SectionLabel(
+                label: 'Aparência da vitrine',
+                icon: LucideIcons.palette,
+              ),
               const SizedBox(height: AppTokens.space2),
               AppCard(
                 child: Column(
                   children: [
                     DropdownButtonFormField<String>(
                       initialValue: _theme,
-                      decoration: const InputDecoration(labelText: 'Tema da vitrine'),
+                      decoration: const InputDecoration(
+                        labelText: 'Tema da vitrine',
+                      ),
                       items: const [
                         DropdownMenuItem(value: 'dark', child: Text('Escuro')),
                         DropdownMenuItem(value: 'light', child: Text('Claro')),
-                        DropdownMenuItem(value: 'system', child: Text('Seguir dispositivo')),
+                        DropdownMenuItem(
+                          value: 'system',
+                          child: Text('Seguir dispositivo'),
+                        ),
                       ],
-                      onChanged: (value) => setState(() => _theme = value ?? _theme),
+                      onChanged: (value) =>
+                          setState(() => _theme = value ?? _theme),
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: _ctaPreset,
-                      decoration: const InputDecoration(labelText: 'Cor de destaque'),
+                      decoration: const InputDecoration(
+                        labelText: 'Cor de destaque',
+                      ),
                       items: const [
-                        DropdownMenuItem(value: 'briquepro', child: Text('Verde HALMEX')),
+                        DropdownMenuItem(
+                          value: 'briquepro',
+                          child: Text('Verde HALMEX'),
+                        ),
                         DropdownMenuItem(value: 'azul', child: Text('Azul')),
                         DropdownMenuItem(value: 'roxo', child: Text('Roxo')),
-                        DropdownMenuItem(value: 'terracota', child: Text('Terracota')),
-                        DropdownMenuItem(value: 'neutro', child: Text('Neutro')),
+                        DropdownMenuItem(
+                          value: 'terracota',
+                          child: Text('Terracota'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'neutro',
+                          child: Text('Neutro'),
+                        ),
                       ],
-                      onChanged: (value) => setState(() => _ctaPreset = value ?? _ctaPreset),
+                      onChanged: (value) =>
+                          setState(() => _ctaPreset = value ?? _ctaPreset),
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Sincronizar com estoque'),
-                      subtitle: const Text('Produtos disponíveis com estoque aparecem na vitrine.'),
+                      subtitle: const Text(
+                        'Produtos disponíveis com estoque aparecem na vitrine.',
+                      ),
                       value: _syncProducts,
-                      onChanged: (value) => setState(() => _syncProducts = value),
+                      onChanged: (value) =>
+                          setState(() => _syncProducts = value),
                     ),
                   ],
                 ),
@@ -771,11 +882,17 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                         final fields = [
                           TextFormField(
                             controller: _zipController,
-                            decoration: const InputDecoration(labelText: 'CEP', hintText: '00000-000'),
+                            decoration: const InputDecoration(
+                              labelText: 'CEP',
+                              hintText: '00000-000',
+                            ),
                           ),
                           TextFormField(
                             controller: _streetController,
-                            decoration: const InputDecoration(labelText: 'Logradouro', hintText: 'Rua, avenida...'),
+                            decoration: const InputDecoration(
+                              labelText: 'Logradouro',
+                              hintText: 'Rua, avenida...',
+                            ),
                           ),
                         ];
                         return wide
@@ -802,15 +919,21 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                         final fields = [
                           TextFormField(
                             controller: _numberController,
-                            decoration: const InputDecoration(labelText: 'Número'),
+                            decoration: const InputDecoration(
+                              labelText: 'Número',
+                            ),
                           ),
                           TextFormField(
                             controller: _complementController,
-                            decoration: const InputDecoration(labelText: 'Complemento'),
+                            decoration: const InputDecoration(
+                              labelText: 'Complemento',
+                            ),
                           ),
                           TextFormField(
                             controller: _neighborhoodController,
-                            decoration: const InputDecoration(labelText: 'Bairro'),
+                            decoration: const InputDecoration(
+                              labelText: 'Bairro',
+                            ),
                           ),
                         ];
                         return wide
@@ -838,7 +961,10 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                 ),
               ),
               const SizedBox(height: AppTokens.space5),
-              SectionLabel(label: 'Cadastro bancário / Pix', icon: LucideIcons.creditCard),
+              SectionLabel(
+                label: 'Cadastro bancário / Pix',
+                icon: LucideIcons.creditCard,
+              ),
               const SizedBox(height: AppTokens.space2),
               AppCard(
                 child: Column(
@@ -863,7 +989,8 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                             controller: _pixKeyController,
                             decoration: const InputDecoration(
                               labelText: 'Chave Pix',
-                              hintText: 'CPF, e-mail, telefone ou chave aleatória',
+                              hintText:
+                                  'CPF, e-mail, telefone ou chave aleatória',
                             ),
                           ),
                         ];
@@ -891,11 +1018,15 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                         final fields = [
                           TextFormField(
                             controller: _pixNameController,
-                            decoration: const InputDecoration(labelText: 'Nome do recebedor'),
+                            decoration: const InputDecoration(
+                              labelText: 'Nome do recebedor',
+                            ),
                           ),
                           TextFormField(
                             controller: _pixCityController,
-                            decoration: const InputDecoration(labelText: 'Cidade do recebedor'),
+                            decoration: const InputDecoration(
+                              labelText: 'Cidade do recebedor',
+                            ),
                           ),
                         ];
                         return wide
@@ -919,7 +1050,10 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                 ),
               ),
               const SizedBox(height: AppTokens.space5),
-              SectionLabel(label: 'Dados do emissor (documentos)', icon: LucideIcons.fileText),
+              SectionLabel(
+                label: 'Dados do emissor (documentos)',
+                icon: LucideIcons.fileText,
+              ),
               const SizedBox(height: AppTokens.space2),
               AppCard(
                 child: Column(
@@ -935,11 +1069,15 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                         final fields = [
                           TextFormField(
                             controller: _emitterNameController,
-                            decoration: const InputDecoration(labelText: 'Nome / razão social'),
+                            decoration: const InputDecoration(
+                              labelText: 'Nome / razão social',
+                            ),
                           ),
                           TextFormField(
                             controller: _emitterDocumentController,
-                            decoration: const InputDecoration(labelText: 'CPF / CNPJ'),
+                            decoration: const InputDecoration(
+                              labelText: 'CPF / CNPJ',
+                            ),
                           ),
                         ];
                         return wide
@@ -988,6 +1126,7 @@ class _StorePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final cover = _imageProvider(store.coverUrl);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1010,7 +1149,9 @@ class _StorePreview extends StatelessWidget {
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(32),
-              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
               boxShadow: [
                 BoxShadow(
                   color: palette.shadow.withValues(alpha: 0.25),
@@ -1030,10 +1171,10 @@ class _StorePreview extends StatelessWidget {
                       height: 96,
                       decoration: BoxDecoration(
                         color: palette.surfaceElevated,
-                        image: store.coverUrl == null
+                        image: cover == null
                             ? null
                             : DecorationImage(
-                                image: _imageProvider(store.coverUrl)!, 
+                                image: cover,
                                 fit: BoxFit.cover,
                                 opacity: 0.5,
                               ),
@@ -1051,7 +1192,10 @@ class _StorePreview extends StatelessWidget {
                                   url: store.logoUrl,
                                   width: 40,
                                   height: 40,
-                                  placeholder: const AppLogo(compact: true, height: 24),
+                                  placeholder: const AppLogo(
+                                    compact: true,
+                                    height: 24,
+                                  ),
                                 ),
                               ),
                             ),
@@ -1077,7 +1221,9 @@ class _StorePreview extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            store.description.isEmpty ? 'Sua vitrine comercial' : store.description,
+                            store.description.isEmpty
+                                ? 'Sua vitrine comercial'
+                                : store.description,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -1087,7 +1233,9 @@ class _StorePreview extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          ...products.take(2).map(
+                          ...products
+                              .take(2)
+                              .map(
                                 (product) => Container(
                                   margin: const EdgeInsets.only(bottom: 8),
                                   padding: const EdgeInsets.all(8),
@@ -1098,7 +1246,10 @@ class _StorePreview extends StatelessWidget {
                                   ),
                                   child: Row(
                                     children: [
-                                      ProductImage(url: product.imageUrl, size: 34),
+                                      ProductImage(
+                                        url: product.imageUrl,
+                                        size: 34,
+                                      ),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
@@ -1134,7 +1285,11 @@ class _StorePreview extends StatelessWidget {
 ImageProvider? _imageProvider(String? url) {
   if (url == null || url.trim().isEmpty) return null;
   if (url.startsWith('data:image/')) {
-    return MemoryImage(base64Decode(url.split(',').last));
+    try {
+      return MemoryImage(base64Decode(url.split(',').last));
+    } on FormatException {
+      return null;
+    }
   }
-  return NetworkImage(url);
+  return NetworkImage(resolveImageUrl(url));
 }

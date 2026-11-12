@@ -14,6 +14,7 @@ import '../../../core/providers/academy_providers.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../core/utils/image_url.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/page_header.dart';
@@ -377,9 +378,9 @@ class _PlayerSurfaceState extends ConsumerState<_PlayerSurface> {
                 return Stack(
                   fit: StackFit.expand,
                   children: [
-                    if (data.thumbnailUrl != null)
+                    if (data.thumbnailUrl?.trim().isNotEmpty ?? false)
                       Image.network(
-                        data.thumbnailUrl!,
+                        resolveImageUrl(data.thumbnailUrl),
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                       ),

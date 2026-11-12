@@ -120,15 +120,50 @@ function explicitCents(value: unknown) {
   return Number.isFinite(parsed) ? Math.round(parsed) : 0;
 }
 
-function imageUrl(value: unknown) {
+function imageUrl(value: unknown): string | null {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+      try {
+        return imageUrl(JSON.parse(trimmed));
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+
   const raw = Array.isArray(value) ? value[0] : value;
+  if (raw == null) return null;
+  if (typeof raw === 'string') return imageUrl(raw);
+  if (typeof raw !== 'object') return null;
+
+  const record = raw as Record<string, unknown>;
   const candidate = text(
-    (raw as Record<string, unknown>)?.image_url ??
-      (raw as Record<string, unknown>)?.url ??
-      (raw as Record<string, unknown>)?.uri ??
-      raw,
+    record.image_url ??
+      record.url ??
+      record.uri ??
+      record.src ??
+      record.image ??
+      record.thumbnail ??
+      record.picture ??
+      record.photo,
   );
   return /^https?:\/\//i.test(candidate) ? candidate : null;
+}
+
+function enjoeiPhotoUrl(photo: any) {
+  const direct = imageUrl(photo);
+  if (direct) return direct;
+  const publicId = text(photo?.image_public_id);
+  if (!publicId) return null;
+  if (/^https?:\/\//i.test(publicId)) return publicId;
+  if (publicId.startsWith('s3://')) {
+    const path = publicId.replace(/^s3:\/\/[^/]+\//, '');
+    return `https://photos.enjoei.com.br/${path}`;
+  }
+  return `https://photos.enjoei.com.br/public/${ENJOEI_IMAGE_SIZE}/${encodeURIComponent(publicId)}`;
 }
 
 function titleMatchesTerm(title: string, term: string) {
@@ -296,9 +331,7 @@ async function fetchEnjoei(term: string, state: string, city: string): Promise<R
           price_cents: Math.round(Number(node.price.current) * 100),
           location: [city, state].filter(Boolean).join(', '),
           url: `https://www.enjoei.com.br/p/${node.path}`,
-          image_url: node.photo?.image_public_id
-            ? `https://photos.enjoei.com.br/public/${ENJOEI_IMAGE_SIZE}/${encodeURIComponent(node.photo.image_public_id)}`
-            : null,
+          image_url: enjoeiPhotoUrl(node.photo ?? node.photos?.[0]),
         }));
     } catch (error) {
       lastError = error;

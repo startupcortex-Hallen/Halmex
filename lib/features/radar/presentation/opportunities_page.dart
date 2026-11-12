@@ -12,6 +12,7 @@ import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/image_url.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/filter_pill.dart';
@@ -47,7 +48,8 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
   @override
   Widget build(BuildContext context) {
     final opportunitiesAsync = ref.watch(opportunitiesProvider);
-    final searches = ref.watch(searchesProvider).valueOrNull ?? const <RadarSearch>[];
+    final searches =
+        ref.watch(searchesProvider).valueOrNull ?? const <RadarSearch>[];
     final currentSearch = widget.searchId == null
         ? null
         : searches.where((search) => search.id == widget.searchId).firstOrNull;
@@ -59,8 +61,8 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
             title: widget.searchId != null
                 ? 'Oportunidades da busca'
                 : widget.best
-                    ? 'Melhores Oportunidades'
-                    : 'Últimas Oportunidades',
+                ? 'Melhores Oportunidades'
+                : 'Últimas Oportunidades',
             subtitle: currentSearch == null
                 ? 'Monitoramento'
                 : '${currentSearch.term} • ${currentSearch.city}/${currentSearch.state}',
@@ -78,9 +80,13 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
               padding: EdgeInsets.all(AppTokens.space10),
               child: Center(child: CircularProgressIndicator()),
             ),
-            error: (error, _) => AppCard(child: Text('Erro ao carregar oportunidades: $error')),
+            error: (error, _) =>
+                AppCard(child: Text('Erro ao carregar oportunidades: $error')),
             data: (opportunities) {
-              final filtered = _filter(opportunities, currentSearch?.term ?? '');
+              final filtered = _filter(
+                opportunities,
+                currentSearch?.term ?? '',
+              );
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -100,12 +106,14 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
                             const SizedBox(height: AppTokens.space3),
                             _SourceFilters(
                               selected: _source,
-                              onSelect: (value) => setState(() => _source = value),
+                              onSelect: (value) =>
+                                  setState(() => _source = value),
                             ),
                             const SizedBox(height: AppTokens.space3),
                             _SortFilters(
                               selected: _sort,
-                              onSelect: (value) => setState(() => _sort = value),
+                              onSelect: (value) =>
+                                  setState(() => _sort = value),
                             ),
                           ],
                         );
@@ -128,12 +136,14 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
                               Expanded(
                                 child: _SourceFilters(
                                   selected: _source,
-                                  onSelect: (value) => setState(() => _source = value),
+                                  onSelect: (value) =>
+                                      setState(() => _source = value),
                                 ),
                               ),
                               _SortFilters(
                                 selected: _sort,
-                                onSelect: (value) => setState(() => _sort = value),
+                                onSelect: (value) =>
+                                    setState(() => _sort = value),
                               ),
                             ],
                           ),
@@ -152,7 +162,8 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
                       child: EmptyState(
                         icon: LucideIcons.radar,
                         title: 'Nenhuma oportunidade encontrada',
-                        message: 'Ajuste os filtros ou crie uma nova busca programada.',
+                        message:
+                            'Ajuste os filtros ou crie uma nova busca programada.',
                         actionLabel: 'Nova busca',
                         onAction: () => context.go('/buscas-programadas/nova'),
                       ),
@@ -163,11 +174,13 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
                         final columns = constraints.maxWidth >= 1200
                             ? 4
                             : constraints.maxWidth >= 900
-                                ? 3
-                                : constraints.maxWidth >= 600
-                                    ? 2
-                                    : 1;
-                        final width = (constraints.maxWidth - (columns - 1) * 12) / columns;
+                            ? 3
+                            : constraints.maxWidth >= 600
+                            ? 2
+                            : 1;
+                        final width =
+                            (constraints.maxWidth - (columns - 1) * 12) /
+                            columns;
                         return Wrap(
                           spacing: 12,
                           runSpacing: 12,
@@ -175,7 +188,9 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
                               .map(
                                 (opportunity) => SizedBox(
                                   width: width,
-                                  child: _OpportunityCard(opportunity: opportunity),
+                                  child: _OpportunityCard(
+                                    opportunity: opportunity,
+                                  ),
                                 ),
                               )
                               .toList(),
@@ -195,10 +210,12 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
   List<Opportunity> _filter(List<Opportunity> opportunities, String term) {
     final normalized = _normalizeSearchText(_search);
     final filtered = opportunities.where((opportunity) {
-      if (widget.searchId != null && opportunity.searchId != widget.searchId) return false;
+      if (widget.searchId != null && opportunity.searchId != widget.searchId)
+        return false;
       final matchesSource = _source == null || opportunity.source == _source;
       final matchesStatus = _status == null || opportunity.status == _status;
-      final matchesSearch = normalized.isEmpty ||
+      final matchesSearch =
+          normalized.isEmpty ||
           _normalizeSearchText(opportunity.title).contains(normalized) ||
           _normalizeSearchText(opportunity.location).contains(normalized);
       return matchesSource && matchesStatus && matchesSearch;
@@ -210,7 +227,10 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
         filtered.sort((a, b) => a.priceCents.compareTo(b.priceCents));
       default:
         filtered.sort((a, b) {
-          final score = _relevanceScore(b, term).compareTo(_relevanceScore(a, term));
+          final score = _relevanceScore(
+            b,
+            term,
+          ).compareTo(_relevanceScore(a, term));
           if (score != 0) return score;
           return b.foundAt.compareTo(a.foundAt);
         });
@@ -295,7 +315,11 @@ class _SortFilters extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const options = [('relevant', 'Mais relevantes'), ('recent', 'Mais recentes'), ('price', 'Menor valor')];
+    const options = [
+      ('relevant', 'Mais relevantes'),
+      ('recent', 'Mais recentes'),
+      ('price', 'Menor valor'),
+    ];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -359,6 +383,7 @@ class _OpportunityCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final discount = opportunity.discountPercent;
     final positive = discount >= 0;
+    final hasImage = opportunity.imageUrl?.trim().isNotEmpty ?? false;
     return AppCard(
       padding: EdgeInsets.zero,
       child: Column(
@@ -367,29 +392,41 @@ class _OpportunityCard extends ConsumerWidget {
           Stack(
             children: [
               ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(AppTokens.radiusMd)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppTokens.radiusMd),
+                ),
                 child: AspectRatio(
                   aspectRatio: 1.65,
-                  child: opportunity.imageUrl == null
+                  child: !hasImage
                       ? Container(
-                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHighest,
                           child: Icon(
                             LucideIcons.smartphone,
                             size: 40,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         )
                       : CachedNetworkImage(
-                          imageUrl: opportunity.imageUrl!,
+                          imageUrl: resolveImageUrl(opportunity.imageUrl),
                           fit: BoxFit.cover,
                           placeholder: (_, __) => Container(
-                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerHighest,
                           ),
                           errorWidget: (_, __, ___) => Container(
-                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerHighest,
                             child: Icon(
                               LucideIcons.imageOff,
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ),
@@ -412,8 +449,8 @@ class _OpportunityCard extends ConsumerWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -422,13 +459,14 @@ class _OpportunityCard extends ConsumerWidget {
                       child: Text(
                         Formatters.currency(opportunity.priceCents),
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontFamily: 'Outfit',
-                              color: context.palette.primary,
-                            ),
+                          fontFamily: 'Outfit',
+                          color: context.palette.primary,
+                        ),
                       ),
                     ),
                     StatusBadge(
-                      label: '${positive ? '−' : '+'}${discount.abs().toStringAsFixed(0)}%',
+                      label:
+                          '${positive ? '−' : '+'}${discount.abs().toStringAsFixed(0)}%',
                       tone: positive ? BadgeTone.success : BadgeTone.warning,
                       compact: true,
                     ),
@@ -477,7 +515,9 @@ class _OpportunityCard extends ConsumerWidget {
                 Row(
                   children: [
                     IconButton(
-                      tooltip: opportunity.status == OpportunityStatus.saved ? 'Remover dos salvos' : 'Salvar',
+                      tooltip: opportunity.status == OpportunityStatus.saved
+                          ? 'Remover dos salvos'
+                          : 'Salvar',
                       onPressed: () => _setStatus(
                         context,
                         ref,
@@ -494,7 +534,9 @@ class _OpportunityCard extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
-                      tooltip: opportunity.status == OpportunityStatus.discarded ? 'Reabrir' : 'Descartar',
+                      tooltip: opportunity.status == OpportunityStatus.discarded
+                          ? 'Reabrir'
+                          : 'Descartar',
                       onPressed: () => _setStatus(
                         context,
                         ref,
@@ -526,9 +568,15 @@ class _OpportunityCard extends ConsumerWidget {
                         onPressed: () async {
                           final uri = Uri.tryParse(opportunity.url);
                           if (uri == null) return;
-                          if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+                          if (!await launchUrl(
+                            uri,
+                            mode: LaunchMode.externalApplication,
+                          )) {
                             if (context.mounted) {
-                              AppSnackbar.error(context, 'Não foi possível abrir o anúncio.');
+                              AppSnackbar.error(
+                                context,
+                                'Não foi possível abrir o anúncio.',
+                              );
                             }
                           }
                         },
@@ -548,7 +596,9 @@ class _OpportunityCard extends ConsumerWidget {
 
   Future<void> _importOpportunity(BuildContext context, WidgetRef ref) async {
     final costController = TextEditingController(text: '0,00');
-    final priceController = TextEditingController(text: Formatters.centsToInput(opportunity.priceCents));
+    final priceController = TextEditingController(
+      text: Formatters.centsToInput(opportunity.priceCents),
+    );
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -557,24 +607,43 @@ class _OpportunityCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(opportunity.title, style: Theme.of(context).textTheme.titleSmall),
+            Text(
+              opportunity.title,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: costController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Custo de compra (R\$)', prefixText: 'R\$ '),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Custo de compra (R\$)',
+                prefixText: 'R\$ ',
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: priceController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Preço de venda (R\$)', prefixText: 'R\$ '),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Preço de venda (R\$)',
+                prefixText: 'R\$ ',
+              ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Importar')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Importar'),
+          ),
         ],
       ),
     );
@@ -584,7 +653,9 @@ class _OpportunityCard extends ConsumerWidget {
     priceController.dispose();
     if (confirmed != true || !context.mounted) return;
     try {
-      await ref.read(repositoryProvider).importOpportunityAsProduct(
+      await ref
+          .read(repositoryProvider)
+          .importOpportunityAsProduct(
             opportunity.id,
             costCents: cost,
             priceCents: price,
@@ -592,9 +663,11 @@ class _OpportunityCard extends ConsumerWidget {
       ref.invalidate(productsProvider);
       ref.invalidate(opportunitiesProvider);
       ref.invalidate(dashboardProvider);
-      if (context.mounted) AppSnackbar.success(context, 'Oportunidade importada para o estoque.');
+      if (context.mounted)
+        AppSnackbar.success(context, 'Oportunidade importada para o estoque.');
     } catch (error) {
-      if (context.mounted) AppSnackbar.error(context, 'Erro ao importar: $error');
+      if (context.mounted)
+        AppSnackbar.error(context, 'Erro ao importar: $error');
     }
   }
 
@@ -603,7 +676,9 @@ class _OpportunityCard extends ConsumerWidget {
     WidgetRef ref,
     OpportunityStatus status,
   ) async {
-    await ref.read(repositoryProvider).updateOpportunityStatus(opportunity.id, status);
+    await ref
+        .read(repositoryProvider)
+        .updateOpportunityStatus(opportunity.id, status);
     ref.invalidate(opportunitiesProvider);
     if (context.mounted) {
       final message = switch (status) {

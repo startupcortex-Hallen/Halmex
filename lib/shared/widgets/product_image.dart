@@ -4,7 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_tokens.dart';
 
 class ProductImage extends StatelessWidget {
@@ -51,7 +51,7 @@ class ProductImage extends StatelessWidget {
                 errorWidget: (_, __, ___) => Icon(
                   LucideIcons.imageOff,
                   size: size * 0.4,
-                  color: AppColors.danger,
+                  color: context.palette.danger,
                 ),
               ),
       ),

@@ -1,11 +1,11 @@
-# DOCUMENTAÇÃO — BriquePRO White-Label
+# DOCUMENTAÇÃO — HALMEX White-Label
 
-**Projeto:** reconstrução funcional do BriquePRO em Flutter + Supabase  
+**Projeto:** reconstrução funcional do HALMEX em Flutter + Supabase  
 **Diretório:** `D:\aplicativos\brique`  
 **Data:** 05/11/2026  
 **Tipo:** white-label, com marca e ativos próprios, sem cópia de código-fonte proprietário.
 
-> **Estado em 05/11/2026:** o P0 foi executado no Supabase real: schema, buckets, planos, RLS, 6 Edge Functions, Auth, `.env` e builds Web/APK. O APK release autentica, persiste dados e foi validado no emulador Pixel_8. Consulte `AUDITORIA_BRIQUEPRO.md` e `PLANO_IMPLEMENTACAO_BRIQUEPRO.md` para o que ainda falta (Radar real, documentos automáticos, galerias, push/Telegram, Kiwify, offline e importação do catálogo original).
+> **Estado em 05/11/2026:** o P0 foi executado no Supabase real: schema, buckets, planos, RLS, 6 Edge Functions, Auth, `.env` e builds Web/APK. O APK release autentica, persiste dados e foi validado no emulador Pixel_8. Consulte `AUDITORIA_HALMEX.md` e `PLANO_IMPLEMENTACAO_HALMEX.md` para o que ainda falta (Radar real, documentos automáticos, galerias, push/Telegram, Kiwify, offline e importação do catálogo original).
 
 ---
 
@@ -83,7 +83,7 @@ O layout foi reconstruído com fidelidade ao observado no original: tema escuro,
 
 ### Pagamentos
 - Kiwify (checkout + webhook HMAC-SHA1).
-- Links de checkout do BriquePRO original **não** foram reutilizados.
+- Links de checkout do HALMEX original **não** foram reutilizados.
 
 ---
 
@@ -139,7 +139,7 @@ brique/
 │     ├─ telegram-notify/
 │     └─ radar-import/
 ├─ docs/
-│  ├─ AUDITORIA_BRIQUEPRO.md
+│  ├─ AUDITORIA_HALMEX.md
 │  ├─ INVENTARIO_TELAS.md
 │  ├─ INVENTARIO_FUNCIONALIDADES.md
 │  ├─ INVENTARIO_APIS.md
@@ -534,7 +534,7 @@ Requer macOS/CI. Estrutura presente em `ios/`.
 10. **Push notifications** mobile (FCM/APNs) não implementado.
 11. **iOS** não compilado nesta máquina.
 12. **Vitrine pública** em Flutter Web tem SEO limitado; avaliar SSR no futuro.
-13. **Links de checkout** do BriquePRO original não foram usados.
+13. **Links de checkout** do HALMEX original não foram usados.
 14. **Scraping** não foi implementado sem autorização.
 
 ---
@@ -556,7 +556,7 @@ Consulte `docs/ROADMAP.md`. Próximas fases recomendadas:
 
 ## 16. Documentos relacionados
 
-- `docs/AUDITORIA_BRIQUEPRO.md`
+- `docs/AUDITORIA_HALMEX.md`
 - `docs/INVENTARIO_TELAS.md`
 - `docs/INVENTARIO_FUNCIONALIDADES.md`
 - `docs/INVENTARIO_APIS.md`
@@ -572,8 +572,8 @@ Consulte `docs/ROADMAP.md`. Próximas fases recomendadas:
 
 ## 17. Avisos legais e de segurança
 
-- O projeto é **white-label**: não copie logo, marca ou ativos do BriquePRO sem autorização.
-- Não reutilize os links de checkout Kiwify do BriquePRO original; use a conta do proprietário.
+- O projeto é **white-label**: não copie logo, marca ou ativos do HALMEX sem autorização.
+- Não reutilize os links de checkout Kiwify do HALMEX original; use a conta do proprietário.
 - Não faça scraping de marketplaces sem autorização e análise de termos de uso.
 - Não exponha `service_role`, `GEMINI_API_KEY`, `KIWIFY_CLIENT_SECRET`, `INFOSIMPLES_TOKEN` ou `TELEGRAM_BOT_TOKEN` no Flutter ou no Git.
 - Troque a senha da conta de auditoria usada durante a engenharia reversa.
@@ -583,7 +583,7 @@ Consulte `docs/ROADMAP.md`. Próximas fases recomendadas:
 
 ## 18. Conclusão
 
-O P0 da reconstrução white-label do BriquePRO está concluído: banco, RLS, buckets, Edge Functions, Auth, builds Web/APK e testes reais. O APK release autentica e persiste dados. A paridade funcional ainda depende dos itens listados em `PLANO_IMPLEMENTACAO_BRIQUEPRO.md`, principalmente documentos automáticos, galerias da loja, Radar autorizado, push/Telegram, Kiwify, offline com conflitos e importação do catálogo original.
+O P0 da reconstrução white-label do HALMEX está concluído: banco, RLS, buckets, Edge Functions, Auth, builds Web/APK e testes reais. O APK release autentica e persiste dados. A paridade funcional ainda depende dos itens listados em `PLANO_IMPLEMENTACAO_HALMEX.md`, principalmente documentos automáticos, galerias da loja, Radar autorizado, push/Telegram, Kiwify, offline com conflitos e importação do catálogo original.
 
 ---
 

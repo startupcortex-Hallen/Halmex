@@ -24,7 +24,7 @@ Classificação: **Confirmado**, **Planejado**, **Não confirmado**.
 
 ## Observações críticas
 
-1. **Kiwify**: os links de checkout do BriquePRO original não foram reutilizados. Configure a conta Kiwify do proprietário e cadastre `kiwify_offer_id` em `plans`.
+1. **Kiwify**: os links de checkout do HALMEX original não foram reutilizados. Configure a conta Kiwify do proprietário e cadastre `kiwify_offer_id` em `plans`.
 2. **Marketplaces**: o Enjoei usa o endpoint GraphQL do site. OLX e Facebook usam os atores gratuitos da RapidAPI (`best-olx-brazil-scraper-free-1000-calls` e `best-facebook-scraper-free-200-calls`), com coleta server-side, filtro rígido de cidade e sem expor chaves no APK. Cadastre `RAPIDAPI_KEY` em Painel admin > Integrações e assine os dois planos free na RapidAPI. O Facebook resolve a cidade para um location ID e mantém cache (com fallback para slug); sem a chave, a fonte falha explicitamente. `APIFY_TOKEN`, `OLX_ACTOR_ID` e `FACEBOOK_ACTOR_ID` continuam suportados como fallback legado.
 3. **IMEI**: sem `INFOSIMPLES_TOKEN`, o app valida apenas o dígito verificador e informa que a consulta oficial não está configurada. Não há promessa de consulta oficial sem provedor.
 4. **IA**: Gemini é o provedor gratuito principal. Sem `GEMINI_API_KEY`, o backend usa templates locais. DeepSeek é opcional.

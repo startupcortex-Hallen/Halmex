@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:brique_pro/core/utils/formatters.dart';
-import 'package:brique_pro/core/utils/pix_payload.dart';
+import 'package:halmex/core/utils/formatters.dart';
+import 'package:halmex/core/utils/pix_payload.dart';
 
 void main() {
   test('formata valores em reais', () {

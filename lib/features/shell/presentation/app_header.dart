@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import 'notifications_panel.dart';
 import 'user_menu.dart';
@@ -81,14 +81,14 @@ class AppHeader extends ConsumerWidget {
               onPressed: () => showUserMenu(context, ref),
               icon: CircleAvatar(
                 radius: 14,
-                backgroundColor: AppColors.primarySoft,
+                backgroundColor: context.palette.primarySoft,
                 child: Text(
                   (user?.name ?? 'L').characters.first.toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Sora',
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
+                    color: context.palette.primary,
                   ),
                 ),
               ),
@@ -138,8 +138,8 @@ class AppHeader extends ConsumerWidget {
                   child: Container(
                     width: 7,
                     height: 7,
-                    decoration: const BoxDecoration(
-                      color: AppColors.primary,
+                    decoration: BoxDecoration(
+                      color: context.palette.primary,
                       shape: BoxShape.circle,
                     ),
                   ),

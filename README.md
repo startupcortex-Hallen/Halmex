@@ -1,6 +1,6 @@
-# BriquePRO White-Label
+# HALMEX White-Label
 
-Reconstrução funcional do BriquePRO em Flutter + Supabase, com identidade white-label e foco em gestão de revenda, radar de oportunidades, IA, validação de IMEI, documentos e vitrine pública.
+Reconstrução funcional do HALMEX em Flutter + Supabase, com identidade white-label e foco em gestão de revenda, radar de oportunidades, IA, validação de IMEI, documentos e vitrine pública.
 
 ## Acesso online
 
@@ -9,11 +9,12 @@ Reconstrução funcional do BriquePRO em Flutter + Supabase, com identidade whit
 
 ## Status atual
 
-> **08/11/2026:** terceira rodada concluída: vitrine pública com RPC segura, cache offline isolado por conta, link público com fallback de rota, reset de senha com deep link, limites do Radar no banco, fallback de IA/IMEI transparente e scripts de build atualizados. Itens que dependem de credenciais (Kiwify, FCM, Infosimples e Telegram) continuam bloqueados; veja `PLANO_IMPLEMENTACAO_BRIQUEPRO.md`.
+> **08/11/2026:** terceira rodada concluída: vitrine pública com RPC segura, cache offline isolado por conta, link público com fallback de rota, reset de senha com deep link, limites do Radar no banco, fallback de IA/IMEI transparente e scripts de build atualizados. Itens que dependem de credenciais (Kiwify, FCM, Infosimples e Telegram) continuam bloqueados; veja `PLANO_IMPLEMENTACAO_HALMEX.md`.
 
 - Frontend Flutter com Android, Web e iOS (estrutura).
 - Design system fiel ao observado (tema escuro, primária `#2bcc7c`, Sora/Outfit/Geist Mono).
 - Auth, dashboard, produtos, vendas, fiado, OS, garantias, documentos, relatórios, calculadora, IMEI, Radar, buscas, marketplace, minha loja, anúncios com IA, assinatura, configurações, admin e vitrine pública.
+- Academy completa: catálogo, filtros, cursos gratuitos/pagos, detalhes, player HLS com progresso, materiais, quizzes, certificados verificáveis, checkout simulado e painel administrativo em `/admin/cursos`.
 - Backend SQL com RLS, funções atômicas, seeds de planos e buckets de storage.
 - Edge Functions: Gemini + fallback local, IMEI, Kiwify, Telegram e importação de Radar.
 - `flutter analyze` sem erros; `flutter test` verde; `flutter build web` funcionando.
@@ -53,6 +54,9 @@ O `scripts/prepare_dart_defines.ps1` gera `.dart_tool/dart_defines.json` com ape
    - `20261108000000_public_storefront_security.sql`
    - `20261108001000_radar_plan_limits.sql`
    - `20261108002000_telegram_notifications.sql`
+   - `20261112000000_academy_schema.sql`
+   - `20261112001000_academy_functions.sql`
+   - `20261112002000_academy_storage.sql`
 3. Publique as Edge Functions:
    ```powershell
    npx supabase functions deploy ai-assistant --project-ref tbckigurtfwpgnuhrapr
@@ -63,6 +67,9 @@ O `scripts/prepare_dart_defines.ps1` gera `.dart_tool/dart_defines.json` com ape
    npx supabase functions deploy radar-import --project-ref tbckigurtfwpgnuhrapr
    npx supabase functions deploy radar-run --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
    npx supabase functions deploy admin-api --project-ref tbckigurtfwpgnuhrapr
+   npx supabase functions deploy academy-api --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
+   npx supabase functions deploy academy-video-webhook --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
+   npx supabase functions deploy academy-video-auth --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
    ```
 4. Configure os secrets:
    ```powershell
@@ -107,6 +114,17 @@ O `scripts/prepare_dart_defines.ps1` gera `.dart_tool/dart_defines.json` com ape
 - Os planos vêm sem `checkout_url`. Até a conta Kiwify ser configurada, os botões mostram “Checkout em configuração” em vez de prometer uma compra que não existe.
 - Para liberar, cadastre `checkout_url` e `kiwify_offer_id` em cada plano pelo Painel admin e configure o webhook.
 
+## Academy
+
+- Menu **Cursos** com catálogo, meus cursos e certificados.
+- Player integrado com retomada, velocidade, tela cheia, próxima/anterior, materiais e buffering.
+- Certificados verificáveis em `/certificado/:code`.
+- Painel administrativo em `/admin/cursos` (exclusivo para administradores da plataforma).
+- Checkout pago em modo demonstração (`PAYMENT_MODE=simulation`), bloqueado quando `APP_ENV=prod`.
+- Vídeos são enviados direto ao provedor; o Supabase guarda apenas metadados.
+- Provedor inicial: **Kinescope Free** (100 min/200 GB por mês). Alternativa com URLs assinadas: **Bunny Stream**.
+- Detalhes em [docs/ACADEMY_DEPLOY.md](docs/ACADEMY_DEPLOY.md) e [docs/ACADEMY_VIDEO_PROVIDER.md](docs/ACADEMY_VIDEO_PROVIDER.md).
+
 ## IA
 
 - Provedor principal: **Gemini free tier**.
@@ -122,7 +140,7 @@ O `scripts/prepare_dart_defines.ps1` gera `.dart_tool/dart_defines.json` com ape
 
 ## Kiwify
 
-- Os links de checkout do BriquePRO original **não** foram reutilizados.
+- Os links de checkout do HALMEX original **não** foram reutilizados.
 - Cadastre seus próprios links em `plans.checkout_url` e `plans.kiwify_offer_id`.
 - Configure o webhook para `https://<project-ref>.supabase.co/functions/v1/kiwify-webhook`.
 - Use um token longo e aleatório em `KIWIFY_WEBHOOK_TOKEN`.
@@ -155,7 +173,7 @@ Depois de configurar o Supabase e fazer login uma vez, execute `supabase/seed/de
 
 ## Documentação
 
-- [Auditoria](docs/AUDITORIA_BRIQUEPRO.md)
+- [Auditoria](docs/AUDITORIA_HALMEX.md)
 - [Inventário de telas](docs/INVENTARIO_TELAS.md)
 - [Funcionalidades](docs/INVENTARIO_FUNCIONALIDADES.md)
 - [APIs](docs/INVENTARIO_APIS.md)
@@ -165,6 +183,13 @@ Depois de configurar o Supabase e fazer login uma vez, execute `supabase/seed/de
 - [Banco de dados](docs/BANCO_DE_DADOS.md)
 - [Plano de testes](docs/PLANO_DE_TESTES.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Academy — Arquitetura](docs/ACADEMY_ARQUITETURA.md)
+- [Academy — Banco](docs/ACADEMY_DATABASE.md)
+- [Academy — Segurança](docs/ACADEMY_SECURITY.md)
+- [Academy — Vídeo](docs/ACADEMY_VIDEO_PROVIDER.md)
+- [Academy — Admin](docs/ACADEMY_ADMIN.md)
+- [Academy — Deploy](docs/ACADEMY_DEPLOY.md)
+- [Academy — Testes](docs/ACADEMY_TESTS.md)
 
 ## Segurança
 

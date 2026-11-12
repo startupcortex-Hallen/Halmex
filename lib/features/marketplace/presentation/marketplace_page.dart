@@ -6,7 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/models/marketplace_listing.dart';
 import '../../../core/models/product.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
@@ -57,10 +57,10 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                           width: 42,
                           height: 42,
                           decoration: BoxDecoration(
-                            color: AppColors.primarySoft,
+                            color: context.palette.primarySoft,
                             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                           ),
-                          child: const Icon(LucideIcons.shieldCheck, color: AppColors.primary),
+                          child: Icon(LucideIcons.shieldCheck, color: context.palette.primary),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -82,7 +82,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                     ),
                     const SizedBox(height: 18),
                     const _TermItem(
-                      text: 'O BriquePRO só exibe os anúncios: não participa da negociação, não garante item, pagamento nem entrega.',
+                      text: 'O HALMEX só exibe os anúncios: não participa da negociação, não garante item, pagamento nem entrega.',
                     ),
                     const _TermItem(
                       text: 'O negócio é fechado direto entre você e outro revendedor, fora do app (WhatsApp).',
@@ -97,13 +97,13 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.warningSoft,
+                        color: context.palette.warningSoft,
                         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                        border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+                        border: Border.all(color: context.palette.warning.withValues(alpha: 0.3)),
                       ),
-                      child: const Row(
-                        children: [
-                          Icon(LucideIcons.alertTriangle, size: 18, color: AppColors.warning),
+                child: Row(
+                  children: [
+                    Icon(LucideIcons.alertTriangle, size: 18, color: context.palette.warning),
                           SizedBox(width: 10),
                           Expanded(
                             child: Text(
@@ -112,7 +112,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                                 fontFamily: 'Sora',
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.warning,
+                                color: context.palette.warning,
                               ),
                             ),
                           ),
@@ -130,7 +130,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
                       value: _termsChecked,
                       onChanged: (value) => setState(() => _termsChecked = value ?? false),
                       title: const Text(
-                        'Li e concordo com os Termos do Marketplace. Entendo que o BriquePRO não participa nem se responsabiliza pelas negociações.',
+                        'Li e concordo com os Termos do Marketplace. Entendo que o HALMEX não participa nem se responsabiliza pelas negociações.',
                       ),
                       controlAffinity: ListTileControlAffinity.leading,
                     ),
@@ -184,11 +184,11 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
           AppCard(
             child: Row(
               children: [
-                const Icon(LucideIcons.info, size: 18, color: AppColors.info),
+                Icon(LucideIcons.info, size: 18, color: context.palette.info),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'O BriquePRO não participa da negociação. Combine tudo pelo WhatsApp e confira o IMEI antes de pagar.',
+                    'O HALMEX não participa da negociação. Combine tudo pelo WhatsApp e confira o IMEI antes de pagar.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
@@ -292,7 +292,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
               ...products.map(
                 (product) => ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(LucideIcons.package, color: AppColors.primary),
+                  leading: Icon(LucideIcons.package, color: context.palette.primary),
                   title: Text(product.name),
                   subtitle: Text(Formatters.currency(product.priceCents)),
                   trailing: const Icon(LucideIcons.chevronRight, size: 16),
@@ -361,7 +361,7 @@ class _MarketplacePageState extends ConsumerState<MarketplacePage> {
         title: const Text('Termos do Marketplace'),
         content: const SingleChildScrollView(
           child: Text(
-            'O BriquePRO apenas exibe anúncios de revendedores. Não participa da negociação, '
+            'O HALMEX apenas exibe anúncios de revendedores. Não participa da negociação, '
             'não garante o item, o pagamento nem a entrega. O contato e a negociação acontecem '
             'diretamente entre as partes, fora do aplicativo. É proibido anunciar item de '
             'procedência duvidosa, falsificado ou enganoso. Confira o IMEI e negocie por sua conta e risco.',
@@ -391,7 +391,7 @@ class _TermItem extends StatelessWidget {
             margin: const EdgeInsets.only(top: 6),
             width: 5,
             height: 5,
-            decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: context.palette.primary, shape: BoxShape.circle),
           ),
           const SizedBox(width: 8),
           Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
@@ -457,7 +457,7 @@ class _MarketplaceCard extends StatelessWidget {
                   Formatters.currency(listing.priceCents),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontFamily: 'Outfit',
-                        color: AppColors.primary,
+                        color: context.palette.primary,
                       ),
                 ),
                 const SizedBox(height: 6),
@@ -498,8 +498,8 @@ class _MarketplaceCard extends StatelessWidget {
                   height: 38,
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primarySoft,
-                      foregroundColor: AppColors.primary,
+                      backgroundColor: context.palette.primarySoft,
+                      foregroundColor: context.palette.primary,
                     ),
                     onPressed: listing.whatsapp == null || listing.whatsapp!.isEmpty
                         ? null

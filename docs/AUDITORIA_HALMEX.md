@@ -1,6 +1,6 @@
-# Auditoria do BriquePRO
+# Auditoria do HALMEX
 
-> **Atualização 05/11/2026:** este documento registra a auditoria inicial. O estado atual, a execução do P0 e o que falta estão em `../AUDITORIA_BRIQUEPRO.md` e `../PLANO_IMPLEMENTACAO_BRIQUEPRO.md`.
+> **Atualização 05/11/2026:** este documento registra a auditoria inicial. O estado atual, a execução do P0 e o que falta estão em `../AUDITORIA_HALMEX.md` e `../PLANO_IMPLEMENTACAO_HALMEX.md`.
 
 Data da auditoria: 04/11/2026  
 Método: análise de páginas públicas + sessão autenticada autorizada com Playwright  

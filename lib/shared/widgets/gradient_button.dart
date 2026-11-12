@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_tokens.dart';
 
 class GradientButton extends StatelessWidget {
@@ -25,19 +25,24 @@ class GradientButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final enabled = onPressed != null && !loading;
+    final contentColor = enabled ? palette.onPrimary : palette.textMuted;
     final content = Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (loading)
-          const SizedBox(
+          SizedBox(
             width: 18,
             height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: contentColor,
+            ),
           )
         else if (icon != null)
-          Icon(icon, size: 18, color: Colors.white),
+          Icon(icon, size: 18, color: contentColor),
         if (loading || icon != null) const SizedBox(width: 8),
         Flexible(
           child: Text(
@@ -48,7 +53,7 @@ class GradientButton extends StatelessWidget {
               fontFamily: 'Sora',
               fontSize: compact ? 13 : 14,
               fontWeight: FontWeight.w700,
-              color: Colors.white,
+              color: contentColor,
             ),
           ),
         ),
@@ -66,18 +71,18 @@ class GradientButton extends StatelessWidget {
           height: height,
           width: expand ? double.infinity : null,
           decoration: BoxDecoration(
-            gradient: enabled ? AppColors.primaryButtonGradient : null,
-            color: enabled ? null : Theme.of(context).colorScheme.surfaceContainerHighest,
+            gradient: enabled ? palette.primaryGradient : null,
+            color: enabled ? null : palette.surfaceElevated,
             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             border: Border.all(
               color: enabled
-                  ? AppColors.primary.withValues(alpha: 0.55)
-                  : Theme.of(context).colorScheme.outlineVariant,
+                  ? palette.primary.withValues(alpha: 0.55)
+                  : palette.border,
             ),
             boxShadow: enabled
                 ? [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.25),
+                      color: palette.shadow.withValues(alpha: 0.25),
                       blurRadius: 18,
                       offset: const Offset(0, 8),
                     ),

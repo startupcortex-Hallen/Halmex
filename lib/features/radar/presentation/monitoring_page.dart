@@ -5,7 +5,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/models/radar.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -49,7 +49,7 @@ class MonitoringPage extends ConsumerWidget {
                 value: '${searches.where((e) => e.active).length}',
                 footer: 'Monitorando',
                 icon: LucideIcons.play,
-                valueColor: AppColors.primary,
+                valueColor: context.palette.primary,
                 compact: isMobile,
               ),
               StatCard(
@@ -195,7 +195,7 @@ class _QuickAction extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
       child: Column(
         children: [
-          Icon(icon, size: 20, color: AppColors.primary),
+          Icon(icon, size: 20, color: context.palette.primary),
           const SizedBox(height: 8),
           Text(
             label,
@@ -336,7 +336,7 @@ class _SourceIcon extends StatelessWidget {
       MarketplaceSource.olx => const Color(0xFF7B2CBF),
       MarketplaceSource.facebook => const Color(0xFF1877F2),
       MarketplaceSource.enjoei => const Color(0xFFE91E63),
-      MarketplaceSource.all => AppColors.primary,
+      MarketplaceSource.all => context.palette.primary,
     };
     return Container(
       width: 38,

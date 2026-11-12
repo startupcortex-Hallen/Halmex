@@ -4,7 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/models/notification_item.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -34,7 +34,7 @@ class _NotificationsPanel extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.bell, size: 20, color: AppColors.primary),
+                  Icon(LucideIcons.bell, size: 20, color: context.palette.primary),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -97,13 +97,14 @@ class _NotificationTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final palette = context.palette;
     final (icon, color) = switch (item.kind) {
-      NotificationKind.opportunity => (LucideIcons.sparkles, AppColors.primary),
-      NotificationKind.sale => (LucideIcons.shoppingCart, AppColors.info),
-      NotificationKind.fiado => (LucideIcons.coins, AppColors.warning),
-      NotificationKind.warranty => (LucideIcons.shield, AppColors.warning),
-      NotificationKind.serviceOrder => (LucideIcons.wrench, AppColors.info),
-      NotificationKind.system => (LucideIcons.bell, AppColors.primary),
+      NotificationKind.opportunity => (LucideIcons.sparkles, palette.primary),
+      NotificationKind.sale => (LucideIcons.shoppingCart, palette.info),
+      NotificationKind.fiado => (LucideIcons.coins, palette.warning),
+      NotificationKind.warranty => (LucideIcons.shield, palette.warning),
+      NotificationKind.serviceOrder => (LucideIcons.wrench, palette.info),
+      NotificationKind.system => (LucideIcons.bell, palette.primary),
     };
 
     return Material(
@@ -152,8 +153,8 @@ class _NotificationTile extends ConsumerWidget {
                           Container(
                             width: 7,
                             height: 7,
-                            decoration: const BoxDecoration(
-                              color: AppColors.primary,
+                            decoration: BoxDecoration(
+                              color: palette.primary,
                               shape: BoxShape.circle,
                             ),
                           ),

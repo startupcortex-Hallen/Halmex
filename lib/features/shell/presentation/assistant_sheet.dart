@@ -4,7 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/models/assistant_message.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
@@ -85,10 +85,10 @@ class _AssistantSheetState extends ConsumerState<_AssistantSheet> {
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(
-                        color: AppColors.primarySoft,
+                        color: context.palette.primarySoft,
                         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                       ),
-                      child: const Icon(LucideIcons.bot, color: AppColors.primary, size: 20),
+                      child: Icon(LucideIcons.bot, color: context.palette.primary, size: 20),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -203,7 +203,7 @@ class _MessageBubble extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: isUser
-              ? AppColors.primarySoft
+              ? context.palette.primarySoft
               : Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(AppTokens.radiusMd),
@@ -213,7 +213,7 @@ class _MessageBubble extends StatelessWidget {
           ),
           border: Border.all(
             color: isUser
-                ? AppColors.primary.withValues(alpha: 0.25)
+                ? context.palette.primary.withValues(alpha: 0.25)
                 : Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
@@ -249,7 +249,7 @@ class _QuickPrompt extends StatelessWidget {
     return ActionChip(
       label: Text(label),
       onPressed: onTap,
-      avatar: const Icon(LucideIcons.sparkles, size: 14, color: AppColors.primary),
+      avatar: Icon(LucideIcons.sparkles, size: 14, color: context.palette.primary),
     );
   }
 }

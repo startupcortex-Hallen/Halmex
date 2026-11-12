@@ -5,7 +5,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/models/sale.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/amount_text.dart';
@@ -128,7 +128,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                         value: Formatters.currency(profit),
                         footer: revenue == 0 ? '0% de margem' : '${Formatters.percent(profit / revenue * 100)} de margem',
                         icon: LucideIcons.dollarSign,
-                        valueColor: AppColors.primary,
+                        valueColor: context.palette.primary,
                         compact: isMobile,
                       ),
                     ],
@@ -255,7 +255,7 @@ class _ReportTable extends StatelessWidget {
                   flex: 2,
                   child: Align(
                     alignment: Alignment.centerRight,
-                    child: AmountText(sale.profitCents, fontSize: 14, color: AppColors.primary),
+                    child: AmountText(sale.profitCents, fontSize: 14, color: context.palette.primary),
                   ),
                 ),
               ],
@@ -327,12 +327,12 @@ class _ReportSaleCard extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                'Lucro ${Formatters.currency(sale.profitCents)}',
-                style: const TextStyle(
+                  'Lucro ${Formatters.currency(sale.profitCents)}',
+                  style: TextStyle(
                   fontFamily: 'Sora',
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
+                  color: context.palette.primary,
                 ),
               ),
             ],

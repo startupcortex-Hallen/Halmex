@@ -7,7 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/models/ad_generation.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -265,12 +265,12 @@ class _Breadcrumb extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: AppColors.primarySoft,
+              color: context.palette.primarySoft,
               borderRadius: BorderRadius.circular(999),
             ),
-            child: const Row(
-              children: [
-                Icon(LucideIcons.wand2, size: 10, color: AppColors.primary),
+                child: Row(
+                  children: [
+                    Icon(LucideIcons.wand2, size: 10, color: context.palette.primary),
                 SizedBox(width: 4),
                 Text(
                   'OTIMIZADOR',
@@ -279,7 +279,7 @@ class _Breadcrumb extends StatelessWidget {
                     fontSize: 8,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.8,
-                    color: AppColors.primary,
+                    color: context.palette.primary,
                   ),
                 ),
               ],

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 
 class SectionLabel extends StatelessWidget {
   const SectionLabel({
@@ -23,7 +23,7 @@ class SectionLabel extends StatelessWidget {
       child: Row(
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 18, color: AppColors.primary),
+            Icon(icon, size: 18, color: context.palette.primary),
             const SizedBox(width: 8),
           ],
           Expanded(

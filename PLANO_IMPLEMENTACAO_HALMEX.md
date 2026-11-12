@@ -1,4 +1,4 @@
-﻿# Plano de Implementação BriquePRO
+# Plano de Implementação HALMEX
 
 Atualizado em: 05/11/2026
 Legenda: [ ] pendente, [~] em andamento, [x] concluído, [!] bloqueado por credencial/fonte externa.
@@ -12,7 +12,7 @@ Legenda: [ ] pendente, [~] em andamento, [x] concluído, [!] bloqueado por crede
 - [x] Criar `.env` real (URL + ANON key + APP_ENV=prod), não commitado.
 - [x] Configurar Auth: site URL, redirects e confirmação de e-mail.
 - [~] Configurar secrets externos: Gemini, Kiwify, Infosimples e Telegram (sem credenciais ainda).
-- [x] Corrigir manifesto Android: INTERNET, permissões e label BriquePRO.
+- [x] Corrigir manifesto Android: INTERNET, permissões e label HALMEX.
 - [x] Configurar assinatura release e script de build APK.
 - [x] Corrigir build Web/PWA e manifest.
 - [x] Migration de segurança: Storage por loja/usuário.
@@ -153,7 +153,7 @@ Legenda: [ ] pendente, [~] em andamento, [x] concluído, [!] bloqueado por crede
 
 - [x] Autorizar uso do projeto Supabase atual.
 - [ ] Autorizar importação do catálogo/vendas/fotos da conta original.
-- [ ] Confirmar marca/identidade white-label ou direitos sobre BriquePRO.
+- [ ] Confirmar marca/identidade white-label ou direitos sobre HALMEX.
 - [ ] Validar em produção cidades adicionais do Facebook (o resolvedor de localidade usa cache e busca autorizada).
 
 ## Registro de execução

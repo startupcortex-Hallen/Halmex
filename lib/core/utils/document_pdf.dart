@@ -101,7 +101,7 @@ class DocumentPdf {
           ),
           pw.SizedBox(height: 24),
           pw.Text(
-            'Documento gerado pelo BriquePRO. Guarde este comprovante.',
+            'Documento gerado pelo HALMEX. Guarde este comprovante.',
             style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
           ),
         ],

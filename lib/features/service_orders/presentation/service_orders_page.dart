@@ -5,7 +5,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/models/service_order.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
@@ -154,7 +154,7 @@ class _ServiceOrdersPageState extends ConsumerState<ServiceOrdersPage> {
                         value: '${orders.where((e) => e.isLate).length}',
                         footer: 'Passaram da previsão',
                         icon: LucideIcons.alertTriangle,
-                        valueColor: AppColors.danger,
+                        valueColor: context.palette.danger,
                         compact: isMobile,
                       ),
                       StatCard(
@@ -412,8 +412,8 @@ class _OrderCard extends ConsumerWidget {
           Row(
             children: [
               CircleAvatar(
-                backgroundColor: AppColors.primarySoft,
-                child: const Icon(LucideIcons.wrench, size: 18, color: AppColors.primary),
+                backgroundColor: context.palette.primarySoft,
+                child: Icon(LucideIcons.wrench, size: 18, color: context.palette.primary),
               ),
               const SizedBox(width: 10),
               Expanded(

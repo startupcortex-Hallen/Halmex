@@ -1,4 +1,4 @@
--- BriquePRO white-label — initial schema
+-- HALMEX white-label — initial schema
 -- Safe to run on a fresh project; uses IF NOT EXISTS where possible.
 
 create extension if not exists pgcrypto;
@@ -375,7 +375,7 @@ create table if not exists public.marketplace_listings (
   id uuid primary key default gen_random_uuid(),
   store_id uuid not null references public.stores(id) on delete cascade,
   product_id uuid references public.products(id) on delete set null,
-  source text not null default 'BRIQUEPRO',
+  source text not null default 'HALMEX',
   external_id text,
   title text not null,
   description text not null default '',

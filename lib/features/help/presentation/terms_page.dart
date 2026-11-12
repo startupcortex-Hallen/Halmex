@@ -16,7 +16,7 @@ class TermsPage extends StatelessWidget {
         children: [
           const PageHeader(
             title: 'Termos de Serviço',
-            subtitle: 'Condições de uso do BriquePRO.',
+            subtitle: 'Condições de uso do HALMEX.',
           ),
           const SizedBox(height: AppTokens.space4),
           AppCard(
@@ -25,15 +25,15 @@ class TermsPage extends StatelessWidget {
               children: const [
                 _Clause(
                   title: '1. Objeto',
-                  body: 'O BriquePRO é uma ferramenta de gestão para revendedores, com controle de estoque, vendas, fiado, ordens de serviço, garantias, documentos e monitoramento de oportunidades.',
+                  body: 'O HALMEX é uma ferramenta de gestão para revendedores, com controle de estoque, vendas, fiado, ordens de serviço, garantias, documentos e monitoramento de oportunidades.',
                 ),
                 _Clause(
                   title: '2. Conta e responsabilidade',
-                  body: 'Você é responsável pelas informações cadastradas, pela guarda da senha e pelas negociações realizadas. O BriquePRO não participa de compras, vendas ou entregas entre usuários.',
+                  body: 'Você é responsável pelas informações cadastradas, pela guarda da senha e pelas negociações realizadas. O HALMEX não participa de compras, vendas ou entregas entre usuários.',
                 ),
                 _Clause(
                   title: '3. Marketplaces',
-                  body: 'A exibição de anúncios de terceiros depende de fontes autorizadas. O BriquePRO não garante disponibilidade, veracidade, procedência ou conclusão de negócios anunciados.',
+                  body: 'A exibição de anúncios de terceiros depende de fontes autorizadas. O HALMEX não garante disponibilidade, veracidade, procedência ou conclusão de negócios anunciados.',
                 ),
                 _Clause(
                   title: '4. Planos e pagamentos',

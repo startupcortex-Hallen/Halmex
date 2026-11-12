@@ -5,7 +5,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/pix_payload.dart';
@@ -62,7 +62,7 @@ class _PixDialog extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(LucideIcons.qrCode, color: AppColors.primary, size: 22),
+                  Icon(LucideIcons.qrCode, color: context.palette.primary, size: 22),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -83,7 +83,7 @@ class _PixDialog extends StatelessWidget {
                   gradient: false,
                   child: Row(
                     children: [
-                      const Icon(LucideIcons.alertTriangle, color: AppColors.warning),
+                      Icon(LucideIcons.alertTriangle, color: context.palette.warning),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(

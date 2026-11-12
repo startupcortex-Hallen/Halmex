@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:brique_pro/core/models/imei_validation.dart';
-import 'package:brique_pro/core/utils/public_links.dart';
+import 'package:halmex/core/models/imei_validation.dart';
+import 'package:halmex/core/utils/public_links.dart';
 
 void main() {
   group('Link público da vitrine', () {

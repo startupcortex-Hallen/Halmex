@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/config/app_config.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.compact = false, this.height = 32});
@@ -44,22 +44,23 @@ class _LogoMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: AppColors.primaryButtonGradient,
+        gradient: palette.primaryGradient,
         borderRadius: BorderRadius.circular(size * 0.26),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.22),
+            color: palette.primary.withValues(alpha: 0.22),
             blurRadius: size * 0.5,
             offset: Offset(0, size * 0.12),
           ),
         ],
       ),
       child: CustomPaint(
-        painter: _LogoPainter(),
+        painter: _LogoPainter(color: palette.onPrimary),
         child: SizedBox.expand(),
       ),
     );
@@ -67,10 +68,14 @@ class _LogoMark extends StatelessWidget {
 }
 
 class _LogoPainter extends CustomPainter {
+  const _LogoPainter({required this.color});
+
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = size.width * 0.11
       ..strokeCap = StrokeCap.round
@@ -112,5 +117,6 @@ class _LogoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _LogoPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

@@ -5,7 +5,7 @@ import 'package:printing/printing.dart';
 
 import '../../../core/models/document_template.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/document_pdf.dart';
@@ -372,10 +372,10 @@ class _TemplateTile extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: AppColors.primarySoft,
+              color: context.palette.primarySoft,
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             ),
-            child: Icon(icon, size: 19, color: AppColors.primary),
+            child: Icon(icon, size: 19, color: context.palette.primary),
           ),
           const SizedBox(width: 12),
           Expanded(

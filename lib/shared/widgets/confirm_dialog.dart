@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_tokens.dart';
 import 'gradient_button.dart';
 
@@ -56,8 +56,8 @@ class ConfirmDialog extends StatelessWidget {
           child: destructive
               ? FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.danger,
-                    foregroundColor: Colors.black,
+                    backgroundColor: context.palette.danger,
+                    foregroundColor: context.palette.onDanger,
                     minimumSize: const Size(0, AppTokens.touchButton),
                   ),
                   onPressed: () => Navigator.of(context).pop(true),

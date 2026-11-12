@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import 'app_header.dart';
 import 'app_sidebar.dart';
@@ -30,7 +30,9 @@ class _AppShellState extends ConsumerState<AppShell> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _syncPending());
-    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((results) {
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((
+      results,
+    ) {
       if (!results.contains(ConnectivityResult.none)) {
         _syncPending();
       }
@@ -127,9 +129,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             Positioned(
               right: 24,
               bottom: 20,
-              child: _AssistantFab(
-                onTap: () => showAssistantSheet(context),
-              ),
+              child: _AssistantFab(onTap: () => showAssistantSheet(context)),
             ),
         ],
       ),
@@ -138,39 +138,84 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   static (String, String?) _routeMeta(String location, String? storeName) {
     if (location == '/' || location == '/dashboard') {
-      return ('Visão Geral', storeName == null ? 'Boa tarde' : 'Boa tarde, $storeName');
+      return (
+        'Visão Geral',
+        storeName == null ? 'Boa tarde' : 'Boa tarde, $storeName',
+      );
     }
     if (location.startsWith('/produtos')) return ('Produtos', null);
     if (location.startsWith('/vendas')) return ('Vendas', null);
     if (location.startsWith('/fiado')) return ('Fiado', null);
-    if (location.startsWith('/ordem-de-servico')) return ('Ordem de Serviço', null);
+    if (location.startsWith('/ordem-de-servico')) {
+      return ('Ordem de Serviço', null);
+    }
     if (location.startsWith('/garantias')) return ('Garantias', null);
     if (location.startsWith('/documentos')) return ('Documentos', null);
     if (location.startsWith('/relatorio')) return ('Relatório', null);
-    if (location.startsWith('/monitoramento/melhores')) return ('Melhores Oportunidades', 'Monitoramento');
-    if (location.startsWith('/monitoramento/ultimas')) return ('Últimas Oportunidades', 'Monitoramento');
-    if (location.startsWith('/monitoramento')) return ('Visão Geral', 'Monitoramento');
-    if (location.startsWith('/buscas-programadas') && location.endsWith('/oportunidades')) {
+    if (location.startsWith('/monitoramento/melhores')) {
+      return ('Melhores Oportunidades', 'Monitoramento');
+    }
+    if (location.startsWith('/monitoramento/ultimas')) {
+      return ('Últimas Oportunidades', 'Monitoramento');
+    }
+    if (location.startsWith('/monitoramento')) {
+      return ('Visão Geral', 'Monitoramento');
+    }
+    if (location.startsWith('/buscas-programadas') &&
+        location.endsWith('/oportunidades')) {
       return ('Oportunidades', 'Busca programada');
     }
-    if (location == '/buscas-programadas/nova') return ('Buscas Programadas', 'Nova busca');
+    if (location == '/buscas-programadas/nova') {
+      return ('Buscas Programadas', 'Nova busca');
+    }
     if (location.startsWith('/buscas-programadas/editar')) {
       return ('Buscas Programadas', 'Editar busca');
     }
-    if (location.startsWith('/buscas-programadas')) return ('Buscas Programadas', null);
-    if (location.startsWith('/repasses')) return ('Marketplace de revendedores', 'Oportunidades');
-    if (location.startsWith('/ferramentas/validador-imei/historico')) return ('Histórico de consultas', 'Validador de IMEI');
-    if (location.startsWith('/ferramentas/validador-imei')) return ('Validador de IMEI', null);
+    if (location.startsWith('/buscas-programadas')) {
+      return ('Buscas Programadas', null);
+    }
+    if (location.startsWith('/repasses')) {
+      return ('Marketplace de revendedores', 'Oportunidades');
+    }
+    if (location.startsWith('/ferramentas/validador-imei/historico')) {
+      return ('Histórico de consultas', 'Validador de IMEI');
+    }
+    if (location.startsWith('/ferramentas/validador-imei')) {
+      return ('Validador de IMEI', null);
+    }
     if (location.startsWith('/calculadora')) return ('Calculadora', null);
     if (location.startsWith('/minha-loja')) return ('Minha loja', null);
-    if (location.startsWith('/anuncios/otimizar')) return ('Otimizar anúncio', null);
+    if (location.startsWith('/anuncios/otimizar')) {
+      return ('Otimizar anúncio', null);
+    }
     if (location.startsWith('/assinatura')) return ('Minha Assinatura', null);
     if (location.startsWith('/configuracoes')) return ('Configurações', null);
+    if (location.startsWith('/aparencia')) {
+      return ('Personalizar aparência', 'Temas do aplicativo');
+    }
     if (location.startsWith('/como-usar')) return ('Como usar', null);
     if (location.startsWith('/termos')) return ('Termos de Serviço', null);
-    if (location.startsWith('/politica-de-privacidade')) return ('Privacidade', null);
+    if (location.startsWith('/politica-de-privacidade')) {
+      return ('Privacidade', null);
+    }
+    if (location.startsWith('/cursos/catalogo')) {
+      return ('Catálogo de cursos', 'Academy');
+    }
+    if (location.startsWith('/cursos/meus')) return ('Meus cursos', 'Academy');
+    if (location.startsWith('/cursos/certificados')) {
+      return ('Certificados', 'Academy');
+    }
+    if (location.contains('/player')) return ('Player da aula', 'Academy');
+    if (location.endsWith('/checkout')) return ('Checkout', 'Academy');
+    if (location.startsWith('/cursos/curso/')) {
+      return ('Detalhes do curso', 'Academy');
+    }
+    if (location == '/cursos') return ('Academy', 'Cursos e certificados');
+    if (location.startsWith('/admin/cursos')) {
+      return ('Administração de Cursos', 'Academy');
+    }
     if (location.startsWith('/admin')) return ('Administração', null);
-    return ('BriquePRO', null);
+    return ('HALMEX', null);
   }
 }
 
@@ -181,17 +226,9 @@ class _ShellBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = context.palette;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: isDark
-              ? const [Color(0xFF151515), Color(0xFF111111), Color(0xFF0E0E0E)]
-              : const [Color(0xFFF0F1EE), Color(0xFFF6F7F5), Color(0xFFEEF0EC)],
-        ),
-      ),
+      decoration: BoxDecoration(gradient: palette.backgroundGradient),
       child: Stack(
         children: [
           Positioned(
@@ -204,7 +241,9 @@ class _ShellBackground extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    AppColors.primary.withValues(alpha: isDark ? 0.10 : 0.08),
+                    palette.primary.withValues(
+                      alpha: palette.isDark ? 0.10 : 0.08,
+                    ),
                     Colors.transparent,
                   ],
                 ),
@@ -221,7 +260,9 @@ class _ShellBackground extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    AppColors.primary.withValues(alpha: isDark ? 0.05 : 0.04),
+                    palette.primary.withValues(
+                      alpha: palette.isDark ? 0.05 : 0.04,
+                    ),
                     Colors.transparent,
                   ],
                 ),
@@ -256,16 +297,14 @@ class _AssistantFab extends StatelessWidget {
               vertical: compact ? 10 : 12,
             ),
             decoration: BoxDecoration(
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFF1C1C1C).withValues(alpha: 0.96)
-                  : Colors.white,
+              color: context.palette.surfaceElevated.withValues(alpha: 0.96),
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
                 color: Theme.of(context).colorScheme.outlineVariant,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.25),
+                  color: context.palette.shadow.withValues(alpha: 0.25),
                   blurRadius: 18,
                   offset: const Offset(0, 8),
                 ),
@@ -277,15 +316,19 @@ class _AssistantFab extends StatelessWidget {
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    const Icon(LucideIcons.bot, size: 18, color: AppColors.primary),
+                    Icon(
+                      LucideIcons.bot,
+                      size: 18,
+                      color: context.palette.primary,
+                    ),
                     Positioned(
                       right: -2,
                       top: -2,
                       child: Container(
                         width: 6,
                         height: 6,
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
+                        decoration: BoxDecoration(
+                          color: context.palette.primary,
                           shape: BoxShape.circle,
                         ),
                       ),

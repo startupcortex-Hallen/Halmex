@@ -17,7 +17,7 @@ class AppConfig {
 
   static const brandName = String.fromEnvironment(
     'BRAND_NAME',
-    defaultValue: 'BriquePRO',
+    defaultValue: 'HALMEX',
   );
 
   static const brandPrimaryHex = String.fromEnvironment(

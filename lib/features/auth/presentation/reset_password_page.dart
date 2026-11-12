@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -136,7 +136,7 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
                           Text(
                             auth.error!,
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: AppColors.danger,
+                                  color: context.palette.danger,
                                 ),
                           ),
                         ],

@@ -6,7 +6,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/models/ad_generation.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
@@ -156,10 +156,10 @@ class _GenerationCard extends ConsumerWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: AppColors.primarySoft,
+                  color: context.palette.primarySoft,
                   borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                 ),
-                child: const Icon(LucideIcons.wand2, size: 18, color: AppColors.primary),
+                child: Icon(LucideIcons.wand2, size: 18, color: context.palette.primary),
               ),
               const SizedBox(width: 10),
               Expanded(

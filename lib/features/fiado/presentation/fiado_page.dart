@@ -5,7 +5,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/models/fiado.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
@@ -143,7 +143,7 @@ class _FiadoPageState extends ConsumerState<FiadoPage> {
                         value: Formatters.currency(total),
                         footer: 'Saldo em aberto',
                         icon: LucideIcons.coins,
-                        valueColor: AppColors.primary,
+                        valueColor: context.palette.primary,
                         compact: isMobile,
                       ),
                       StatCard(
@@ -300,7 +300,7 @@ class _FiadoTable extends ConsumerWidget {
                   child: AmountText(
                     fiado.remainingCents,
                     fontSize: 14,
-                    color: fiado.remainingCents > 0 ? AppColors.primary : null,
+                    color: fiado.remainingCents > 0 ? context.palette.primary : null,
                   ),
                 ),
                 Expanded(
@@ -320,8 +320,8 @@ class _FiadoTable extends ConsumerWidget {
                           height: 36,
                           child: FilledButton(
                             style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.primarySoft,
-                              foregroundColor: AppColors.primary,
+                              backgroundColor: context.palette.primarySoft,
+                              foregroundColor: context.palette.primary,
                               padding: const EdgeInsets.symmetric(horizontal: 12),
                             ),
                             onPressed: () => _showPaymentDialog(context, ref, fiado),
@@ -412,7 +412,7 @@ class _FiadoTable extends ConsumerWidget {
                     child: _Info(
                       label: 'Saldo',
                       value: Formatters.currency(fiado.remainingCents),
-                      color: AppColors.primary,
+                      color: context.palette.primary,
                     ),
                   ),
                 ],
@@ -426,18 +426,18 @@ class _FiadoTable extends ConsumerWidget {
                   leading: CircleAvatar(
                     radius: 16,
                     backgroundColor: installment.isPaid
-                        ? AppColors.successSoft
+                        ? context.palette.successSoft
                         : installment.isOverdue
-                            ? AppColors.dangerSoft
-                            : AppColors.warningSoft,
+                            ? context.palette.dangerSoft
+                            : context.palette.warningSoft,
                     child: Icon(
                       installment.isPaid ? LucideIcons.check : LucideIcons.clock,
                       size: 14,
                       color: installment.isPaid
-                          ? AppColors.success
+                          ? context.palette.success
                           : installment.isOverdue
-                              ? AppColors.danger
-                              : AppColors.warning,
+                              ? context.palette.danger
+                              : context.palette.warning,
                     ),
                   ),
                   title: Text('Parcela ${installment.number}'),
@@ -490,14 +490,14 @@ class _FiadoCard extends ConsumerWidget {
           Row(
             children: [
               CircleAvatar(
-                backgroundColor: AppColors.primarySoft,
+                backgroundColor: context.palette.primarySoft,
                 child: Text(
-                  Formatters.initials(fiado.customerName),
-                  style: const TextStyle(
+                      Formatters.initials(fiado.customerName),
+                      style: TextStyle(
                     fontFamily: 'Sora',
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
+                    color: context.palette.primary,
                   ),
                 ),
               ),
@@ -543,7 +543,7 @@ class _FiadoCard extends ConsumerWidget {
                   child: _Info(
                     label: 'Saldo',
                     value: Formatters.currency(fiado.remainingCents),
-                    color: AppColors.primary,
+                    color: context.palette.primary,
                   ),
                 ),
               ],

@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:brique_pro/core/ai/local_ai.dart';
-import 'package:brique_pro/core/models/fiado.dart';
-import 'package:brique_pro/core/models/plan.dart';
-import 'package:brique_pro/core/models/product.dart';
-import 'package:brique_pro/core/models/sale.dart';
-import 'package:brique_pro/core/models/store.dart';
-import 'package:brique_pro/core/models/warranty.dart';
-import 'package:brique_pro/core/utils/formatters.dart';
+import 'package:halmex/core/ai/local_ai.dart';
+import 'package:halmex/core/models/fiado.dart';
+import 'package:halmex/core/models/plan.dart';
+import 'package:halmex/core/models/product.dart';
+import 'package:halmex/core/models/sale.dart';
+import 'package:halmex/core/models/store.dart';
+import 'package:halmex/core/models/warranty.dart';
+import 'package:halmex/core/utils/formatters.dart';
 
 void main() {
   group('Produto', () {

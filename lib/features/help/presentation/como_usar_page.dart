@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/page_header.dart';
@@ -19,7 +19,7 @@ class ComoUsarPage extends StatelessWidget {
         children: [
           const PageHeader(
             title: 'Como usar',
-            subtitle: 'Um guia rápido para tirar o máximo do BriquePRO.',
+            subtitle: 'Um guia rápido para tirar o máximo do HALMEX.',
           ),
           const SizedBox(height: AppTokens.space5),
           _GuideSection(
@@ -120,16 +120,16 @@ class _GuideSection extends StatelessWidget {
                             height: 22,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
+                              color: context.palette.primarySoft,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
-                              '${entry.key + 1}',
-                              style: const TextStyle(
+                        '${entry.key + 1}',
+                        style: TextStyle(
                                 fontFamily: 'Sora',
                                 fontSize: 9,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.primary,
+                                color: context.palette.primary,
                               ),
                             ),
                           ),

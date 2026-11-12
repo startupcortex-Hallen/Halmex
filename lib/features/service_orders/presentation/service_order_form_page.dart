@@ -5,7 +5,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/models/service_order.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
@@ -389,12 +389,12 @@ class _Breadcrumb extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: AppColors.primarySoft,
+              color: context.palette.primarySoft,
               borderRadius: BorderRadius.circular(999),
             ),
-            child: const Row(
-              children: [
-                Icon(LucideIcons.wrench, size: 10, color: AppColors.primary),
+                child: Row(
+                  children: [
+                    Icon(LucideIcons.wrench, size: 10, color: context.palette.primary),
                 SizedBox(width: 4),
                 Text(
                   'ORDENS DE SERVIÇO',
@@ -403,7 +403,7 @@ class _Breadcrumb extends StatelessWidget {
                     fontSize: 8,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.8,
-                    color: AppColors.primary,
+                    color: context.palette.primary,
                   ),
                 ),
               ],

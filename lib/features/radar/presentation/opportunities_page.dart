@@ -8,7 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/models/radar.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
@@ -423,7 +423,7 @@ class _OpportunityCard extends ConsumerWidget {
                         Formatters.currency(opportunity.priceCents),
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                               fontFamily: 'Outfit',
-                              color: AppColors.primary,
+                              color: context.palette.primary,
                             ),
                       ),
                     ),
@@ -489,7 +489,7 @@ class _OpportunityCard extends ConsumerWidget {
                         LucideIcons.bookmark,
                         size: 17,
                         color: opportunity.status == OpportunityStatus.saved
-                            ? AppColors.primary
+                            ? context.palette.primary
                             : Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -519,8 +519,8 @@ class _OpportunityCard extends ConsumerWidget {
                       height: 38,
                       child: FilledButton.icon(
                         style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.primarySoft,
-                          foregroundColor: AppColors.primary,
+                          backgroundColor: context.palette.primarySoft,
+                          foregroundColor: context.palette.primary,
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
                         onPressed: () async {
@@ -635,7 +635,7 @@ class _SourceBadge extends StatelessWidget {
       MarketplaceSource.olx => const Color(0xFF7B2CBF),
       MarketplaceSource.facebook => const Color(0xFF1877F2),
       MarketplaceSource.enjoei => const Color(0xFFE91E63),
-      MarketplaceSource.all => AppColors.primary,
+      MarketplaceSource.all => context.palette.primary,
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),

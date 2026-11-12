@@ -5,7 +5,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/models/radar.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
@@ -146,7 +146,7 @@ class _SearchesPageState extends ConsumerState<SearchesPage> {
                         value: '${searches.where((e) => e.active).length}',
                         footer: 'Monitorando',
                         icon: LucideIcons.play,
-                        valueColor: AppColors.primary,
+                        valueColor: context.palette.primary,
                         compact: isMobile,
                       ),
                       StatCard(
@@ -353,8 +353,8 @@ class _SearchTable extends ConsumerWidget {
                         height: 36,
                         child: FilledButton.icon(
                           style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.primarySoft,
-                            foregroundColor: AppColors.primary,
+                            backgroundColor: context.palette.primarySoft,
+                            foregroundColor: context.palette.primary,
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                           ),
                           onPressed: () => context.go('/buscas-programadas/${search.id}/oportunidades'),
@@ -595,7 +595,7 @@ class _SourceDot extends StatelessWidget {
       MarketplaceSource.olx => const Color(0xFF7B2CBF),
       MarketplaceSource.facebook => const Color(0xFF1877F2),
       MarketplaceSource.enjoei => const Color(0xFFE91E63),
-      MarketplaceSource.all => AppColors.primary,
+      MarketplaceSource.all => context.palette.primary,
     };
     return Container(
       width: 34,

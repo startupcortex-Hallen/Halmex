@@ -2,12 +2,13 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/models/admin_models.dart';
 import '../../../core/models/plan.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/csv_export.dart';
@@ -77,7 +78,8 @@ class _AdminPageState extends ConsumerState<AdminPage> {
               child: EmptyState(
                 icon: LucideIcons.lock,
                 title: 'Acesso restrito',
-                message: 'Esta área é exclusiva para administradores da plataforma.',
+                message:
+                    'Esta área é exclusiva para administradores da plataforma.',
                 actionLabel: 'Voltar ao início',
                 onAction: () => Navigator.of(context).maybePop(),
               ),
@@ -109,6 +111,11 @@ class _AdminPageState extends ConsumerState<AdminPage> {
                 onPressed: _refresh,
                 icon: const Icon(LucideIcons.refreshCw, size: 16),
                 label: const Text('Atualizar'),
+              ),
+              FilledButton.icon(
+                onPressed: () => context.go('/admin/cursos'),
+                icon: const Icon(LucideIcons.graduationCap, size: 16),
+                label: const Text('Academia'),
               ),
             ],
           ),
@@ -165,9 +172,12 @@ class _AdminOverviewTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isMobile = Responsive.isMobile(context);
-    return ref.watch(adminOverviewProvider).when(
+    return ref
+        .watch(adminOverviewProvider)
+        .when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => _AdminError('Erro ao carregar visão geral: $error'),
+          error: (error, _) =>
+              _AdminError('Erro ao carregar visão geral: $error'),
           data: (data) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -188,13 +198,14 @@ class _AdminOverviewTab extends ConsumerWidget {
                     value: '${data.activeSubscriptions}',
                     footer: '${data.trialingSubscriptions} em trial',
                     icon: LucideIcons.creditCard,
-                    valueColor: AppColors.primary,
+                    valueColor: context.palette.primary,
                     compact: isMobile,
                   ),
                   StatCard(
                     label: 'MRR',
                     value: Formatters.currency(data.mrrCents),
-                    footer: 'Receita 30d: ${Formatters.currency(data.revenue30dCents)}',
+                    footer:
+                        'Receita 30d: ${Formatters.currency(data.revenue30dCents)}',
                     icon: LucideIcons.trendingUp,
                     compact: isMobile,
                   ),
@@ -203,7 +214,9 @@ class _AdminOverviewTab extends ConsumerWidget {
                     value: '${data.pastDueSubscriptions}',
                     footer: '${data.canceledSubscriptions} canceladas',
                     icon: LucideIcons.alertTriangle,
-                    valueColor: data.pastDueSubscriptions > 0 ? AppColors.danger : null,
+                    valueColor: data.pastDueSubscriptions > 0
+                        ? context.palette.danger
+                        : null,
                     compact: isMobile,
                   ),
                 ],
@@ -240,7 +253,9 @@ class _AdminOverviewTab extends ConsumerWidget {
                     value: '${data.failedWebhooks}',
                     footer: 'IA usada: ${data.aiUsed}',
                     icon: LucideIcons.webhook,
-                    valueColor: data.failedWebhooks > 0 ? AppColors.danger : null,
+                    valueColor: data.failedWebhooks > 0
+                        ? context.palette.danger
+                        : null,
                     compact: isMobile,
                   ),
                 ],
@@ -309,7 +324,8 @@ class _AdminUsersTabState extends ConsumerState<_AdminUsersTab> {
       data: (users) {
         final normalized = _search.trim().toLowerCase();
         final filtered = users.where((user) {
-          final matchesSearch = normalized.isEmpty ||
+          final matchesSearch =
+              normalized.isEmpty ||
               user.name.toLowerCase().contains(normalized) ||
               user.email.toLowerCase().contains(normalized) ||
               (user.phone ?? '').toLowerCase().contains(normalized);
@@ -334,17 +350,28 @@ class _AdminUsersTabState extends ConsumerState<_AdminUsersTab> {
                   _AdminCsvButton(
                     filename: 'usuarios.csv',
                     rows: [
-                      ['id', 'nome', 'email', 'telefone', 'papel', 'admin', 'banido', 'lojas'],
-                      ...filtered.map((user) => [
-                            user.id,
-                            user.name,
-                            user.email,
-                            user.phone ?? '',
-                            user.role,
-                            user.isPlatformAdmin,
-                            user.isBanned,
-                            user.stores.map((store) => store.name).join(' | '),
-                          ]),
+                      [
+                        'id',
+                        'nome',
+                        'email',
+                        'telefone',
+                        'papel',
+                        'admin',
+                        'banido',
+                        'lojas',
+                      ],
+                      ...filtered.map(
+                        (user) => [
+                          user.id,
+                          user.name,
+                          user.email,
+                          user.phone ?? '',
+                          user.role,
+                          user.isPlatformAdmin,
+                          user.isBanned,
+                          user.stores.map((store) => store.name).join(' | '),
+                        ],
+                      ),
                     ],
                   ),
                   GradientButton(
@@ -360,10 +387,26 @@ class _AdminUsersTabState extends ConsumerState<_AdminUsersTab> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                FilterPill(label: 'Todos', selected: _filter == 'all', onTap: () => setState(() => _filter = 'all')),
-                FilterPill(label: 'Admins', selected: _filter == 'admin', onTap: () => setState(() => _filter = 'admin')),
-                FilterPill(label: 'Lojistas', selected: _filter == 'user', onTap: () => setState(() => _filter = 'user')),
-                FilterPill(label: 'Banidos', selected: _filter == 'banned', onTap: () => setState(() => _filter = 'banned')),
+                FilterPill(
+                  label: 'Todos',
+                  selected: _filter == 'all',
+                  onTap: () => setState(() => _filter = 'all'),
+                ),
+                FilterPill(
+                  label: 'Admins',
+                  selected: _filter == 'admin',
+                  onTap: () => setState(() => _filter = 'admin'),
+                ),
+                FilterPill(
+                  label: 'Lojistas',
+                  selected: _filter == 'user',
+                  onTap: () => setState(() => _filter = 'user'),
+                ),
+                FilterPill(
+                  label: 'Banidos',
+                  selected: _filter == 'banned',
+                  onTap: () => setState(() => _filter = 'banned'),
+                ),
               ],
             ),
             const SizedBox(height: AppTokens.space3),
@@ -384,12 +427,23 @@ class _AdminUsersTabState extends ConsumerState<_AdminUsersTab> {
                   children: filtered
                       .map(
                         (user) => ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                          leading: CircleAvatar(
-                            backgroundColor: user.isPlatformAdmin ? AppColors.primarySoft : null,
-                            child: Text(Formatters.initials(user.name.isEmpty ? user.email : user.name)),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 6,
                           ),
-                          title: Text(user.name.isEmpty ? user.email : user.name),
+                          leading: CircleAvatar(
+                            backgroundColor: user.isPlatformAdmin
+                                ? context.palette.primarySoft
+                                : null,
+                            child: Text(
+                              Formatters.initials(
+                                user.name.isEmpty ? user.email : user.name,
+                              ),
+                            ),
+                          ),
+                          title: Text(
+                            user.name.isEmpty ? user.email : user.name,
+                          ),
                           subtitle: Text(
                             '${user.email} · ${user.role} · ${user.stores.length} loja(s)'
                             '${user.lastSignInAt == null ? '' : ' · último acesso ${Formatters.dateTime(user.lastSignInAt!)}'}',
@@ -398,32 +452,61 @@ class _AdminUsersTabState extends ConsumerState<_AdminUsersTab> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (user.isPlatformAdmin)
-                                const StatusBadge(label: 'Admin', tone: BadgeTone.success, compact: true),
+                                const StatusBadge(
+                                  label: 'Admin',
+                                  tone: BadgeTone.success,
+                                  compact: true,
+                                ),
                               if (user.isBanned)
                                 const Padding(
                                   padding: EdgeInsets.only(left: 4),
-                                  child: StatusBadge(label: 'Banido', tone: BadgeTone.danger, compact: true),
+                                  child: StatusBadge(
+                                    label: 'Banido',
+                                    tone: BadgeTone.danger,
+                                    compact: true,
+                                  ),
                                 ),
                               PopupMenuButton<String>(
                                 tooltip: 'Ações do usuário',
-                                onSelected: (value) => handleAdminUserAction(context, ref, user, value),
+                                onSelected: (value) => handleAdminUserAction(
+                                  context,
+                                  ref,
+                                  user,
+                                  value,
+                                ),
                                 itemBuilder: (context) => [
-                                  const PopupMenuItem(value: 'edit', child: Text('Editar')),
+                                  const PopupMenuItem(
+                                    value: 'edit',
+                                    child: Text('Editar'),
+                                  ),
                                   PopupMenuItem(
                                     value: 'toggle_admin',
-                                    child: Text(user.isPlatformAdmin ? 'Remover admin' : 'Promover a admin'),
+                                    child: Text(
+                                      user.isPlatformAdmin
+                                          ? 'Remover admin'
+                                          : 'Promover a admin',
+                                    ),
                                   ),
-                                  const PopupMenuItem(value: 'reset', child: Text('Gerar link de senha')),
+                                  const PopupMenuItem(
+                                    value: 'reset',
+                                    child: Text('Gerar link de senha'),
+                                  ),
                                   PopupMenuItem(
                                     value: 'ban',
-                                    child: Text(user.isBanned ? 'Desbanir' : 'Banir'),
+                                    child: Text(
+                                      user.isBanned ? 'Desbanir' : 'Banir',
+                                    ),
                                   ),
-                                  const PopupMenuItem(value: 'delete', child: Text('Excluir')),
+                                  const PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text('Excluir'),
+                                  ),
                                 ],
                               ),
                             ],
                           ),
-                          onTap: () => showAdminUserDialog(context, ref, user: user),
+                          onTap: () =>
+                              showAdminUserDialog(context, ref, user: user),
                         ),
                       )
                       .toList(),
@@ -436,7 +519,11 @@ class _AdminUsersTabState extends ConsumerState<_AdminUsersTab> {
   }
 }
 
-Future<void> showAdminUserDialog(BuildContext context, WidgetRef ref, {AdminUser? user}) async {
+Future<void> showAdminUserDialog(
+  BuildContext context,
+  WidgetRef ref, {
+  AdminUser? user,
+}) async {
   final nameController = TextEditingController(text: user?.name ?? '');
   final emailController = TextEditingController(text: user?.email ?? '');
   final phoneController = TextEditingController(text: user?.phone ?? '');
@@ -478,7 +565,9 @@ Future<void> showAdminUserDialog(BuildContext context, WidgetRef ref, {AdminUser
                   controller: passwordController,
                   obscureText: true,
                   decoration: InputDecoration(
-                    labelText: user == null ? 'Senha *' : 'Nova senha (opcional)',
+                    labelText: user == null
+                        ? 'Senha *'
+                        : 'Nova senha (opcional)',
                     helperText: 'Mínimo de 6 caracteres',
                   ),
                 ),
@@ -492,7 +581,8 @@ Future<void> showAdminUserDialog(BuildContext context, WidgetRef ref, {AdminUser
                     DropdownMenuItem(value: 'seller', child: Text('Seller')),
                     DropdownMenuItem(value: 'finance', child: Text('Finance')),
                   ],
-                  onChanged: (value) => setDialogState(() => role = value ?? role),
+                  onChanged: (value) =>
+                      setDialogState(() => role = value ?? role),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -521,8 +611,14 @@ Future<void> showAdminUserDialog(BuildContext context, WidgetRef ref, {AdminUser
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(user == null ? 'Criar' : 'Salvar')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(user == null ? 'Criar' : 'Salvar'),
+          ),
         ],
       ),
     ),
@@ -536,16 +632,25 @@ Future<void> showAdminUserDialog(BuildContext context, WidgetRef ref, {AdminUser
         if (nameController.text.trim().isEmpty ||
             !emailController.text.contains('@') ||
             passwordController.text.length < 6) {
-          if (context.mounted) AppSnackbar.error(context, 'Preencha nome, e-mail válido e senha com 6+ caracteres.');
+          if (context.mounted) {
+            AppSnackbar.error(
+              context,
+              'Preencha nome, e-mail válido e senha com 6+ caracteres.',
+            );
+          }
         } else {
           await repo.createUser(
             name: nameController.text.trim(),
             email: emailController.text.trim(),
             password: passwordController.text,
             role: role,
-            phone: phoneController.text.trim().isEmpty ? null : phoneController.text.trim(),
+            phone: phoneController.text.trim().isEmpty
+                ? null
+                : phoneController.text.trim(),
             isPlatformAdmin: isAdmin,
-            storeName: storeController.text.trim().isEmpty ? null : storeController.text.trim(),
+            storeName: storeController.text.trim().isEmpty
+                ? null
+                : storeController.text.trim(),
           );
           ref.invalidate(adminUsersProvider);
           ref.invalidate(adminStoresProvider);
@@ -565,7 +670,9 @@ Future<void> showAdminUserDialog(BuildContext context, WidgetRef ref, {AdminUser
         );
         ref.invalidate(adminUsersProvider);
         ref.invalidate(adminOverviewProvider);
-        if (context.mounted) AppSnackbar.success(context, 'Usuário atualizado.');
+        if (context.mounted) {
+          AppSnackbar.success(context, 'Usuário atualizado.');
+        }
       }
     } catch (error) {
       if (context.mounted) AppSnackbar.error(context, 'Erro: $error');
@@ -591,7 +698,10 @@ Future<void> handleAdminUserAction(
       case 'edit':
         await showAdminUserDialog(context, ref, user: user);
       case 'toggle_admin':
-        await repo.updateUser(userId: user.id, isPlatformAdmin: !user.isPlatformAdmin);
+        await repo.updateUser(
+          userId: user.id,
+          isPlatformAdmin: !user.isPlatformAdmin,
+        );
         ref.invalidate(adminUsersProvider);
         ref.invalidate(adminOverviewProvider);
       case 'reset':
@@ -603,7 +713,10 @@ Future<void> handleAdminUserAction(
               title: const Text('Link de redefinição'),
               content: SelectableText(link),
               actions: [
-                TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fechar')),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Fechar'),
+                ),
               ],
             ),
           );
@@ -615,7 +728,8 @@ Future<void> handleAdminUserAction(
         final confirmed = await ConfirmDialog.show(
           context,
           title: 'Excluir usuário?',
-          message: 'A conta de ${user.email} e os dados vinculados serão removidos. Esta ação não pode ser desfeita.',
+          message:
+              'A conta de ${user.email} e os dados vinculados serão removidos. Esta ação não pode ser desfeita.',
           confirmLabel: 'Excluir',
           destructive: true,
         );
@@ -656,7 +770,8 @@ class _AdminStoresTabState extends ConsumerState<_AdminStoresTab> {
       data: (stores) {
         final normalized = _search.trim().toLowerCase();
         final filtered = stores.where((store) {
-          final matchesSearch = normalized.isEmpty ||
+          final matchesSearch =
+              normalized.isEmpty ||
               store.name.toLowerCase().contains(normalized) ||
               store.slug.toLowerCase().contains(normalized) ||
               store.ownerName.toLowerCase().contains(normalized) ||
@@ -682,23 +797,35 @@ class _AdminStoresTabState extends ConsumerState<_AdminStoresTab> {
                   _AdminCsvButton(
                     filename: 'lojas.csv',
                     rows: [
-                      ['id', 'nome', 'slug', 'proprietario', 'email', 'plano', 'publica', 'excluida'],
-                      ...filtered.map((store) => [
-                            store.id,
-                            store.name,
-                            store.slug,
-                            store.owner?.name ?? store.ownerName,
-                            store.owner?.email ?? '',
-                            store.planName,
-                            store.isPublic,
-                            store.isDeleted,
-                          ]),
+                      [
+                        'id',
+                        'nome',
+                        'slug',
+                        'proprietario',
+                        'email',
+                        'plano',
+                        'publica',
+                        'excluida',
+                      ],
+                      ...filtered.map(
+                        (store) => [
+                          store.id,
+                          store.name,
+                          store.slug,
+                          store.owner?.name ?? store.ownerName,
+                          store.owner?.email ?? '',
+                          store.planName,
+                          store.isPublic,
+                          store.isDeleted,
+                        ],
+                      ),
                     ],
                   ),
                   GradientButton(
                     label: 'Nova loja',
                     icon: LucideIcons.store,
-                    onPressed: () => showAdminStoreDialog(context, ref, users: users),
+                    onPressed: () =>
+                        showAdminStoreDialog(context, ref, users: users),
                   ),
                 ],
               ),
@@ -707,10 +834,26 @@ class _AdminStoresTabState extends ConsumerState<_AdminStoresTab> {
             Wrap(
               spacing: 8,
               children: [
-                FilterPill(label: 'Todas', selected: _filter == 'all', onTap: () => setState(() => _filter = 'all')),
-                FilterPill(label: 'Ativas', selected: _filter == 'active', onTap: () => setState(() => _filter = 'active')),
-                FilterPill(label: 'Públicas', selected: _filter == 'public', onTap: () => setState(() => _filter = 'public')),
-                FilterPill(label: 'Excluídas', selected: _filter == 'deleted', onTap: () => setState(() => _filter = 'deleted')),
+                FilterPill(
+                  label: 'Todas',
+                  selected: _filter == 'all',
+                  onTap: () => setState(() => _filter = 'all'),
+                ),
+                FilterPill(
+                  label: 'Ativas',
+                  selected: _filter == 'active',
+                  onTap: () => setState(() => _filter = 'active'),
+                ),
+                FilterPill(
+                  label: 'Públicas',
+                  selected: _filter == 'public',
+                  onTap: () => setState(() => _filter = 'public'),
+                ),
+                FilterPill(
+                  label: 'Excluídas',
+                  selected: _filter == 'deleted',
+                  onTap: () => setState(() => _filter = 'deleted'),
+                ),
               ],
             ),
             const SizedBox(height: AppTokens.space3),
@@ -721,7 +864,8 @@ class _AdminStoresTabState extends ConsumerState<_AdminStoresTab> {
                   title: 'Nenhuma loja encontrada',
                   message: 'Ajuste a busca ou crie uma loja para um usuário.',
                   actionLabel: 'Nova loja',
-                  onAction: () => showAdminStoreDialog(context, ref, users: users),
+                  onAction: () =>
+                      showAdminStoreDialog(context, ref, users: users),
                 ),
               )
             else
@@ -731,8 +875,13 @@ class _AdminStoresTabState extends ConsumerState<_AdminStoresTab> {
                   children: filtered
                       .map(
                         (store) => ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                          leading: const CircleAvatar(child: Icon(LucideIcons.store, size: 18)),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 6,
+                          ),
+                          leading: const CircleAvatar(
+                            child: Icon(LucideIcons.store, size: 18),
+                          ),
                           title: Text(store.name),
                           subtitle: Text(
                             '${store.slug} · ${store.owner?.email ?? store.ownerName} · ${store.planName}'
@@ -742,27 +891,48 @@ class _AdminStoresTabState extends ConsumerState<_AdminStoresTab> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (store.isDeleted)
-                                const StatusBadge(label: 'Excluída', tone: BadgeTone.danger, compact: true)
+                                const StatusBadge(
+                                  label: 'Excluída',
+                                  tone: BadgeTone.danger,
+                                  compact: true,
+                                )
                               else
                                 StatusBadge(
                                   label: store.isPublic ? 'Pública' : 'Privada',
-                                  tone: store.isPublic ? BadgeTone.success : BadgeTone.neutral,
+                                  tone: store.isPublic
+                                      ? BadgeTone.success
+                                      : BadgeTone.neutral,
                                   compact: true,
                                 ),
                               PopupMenuButton<String>(
                                 tooltip: 'Ações da loja',
-                                onSelected: (value) => handleAdminStoreAction(context, ref, store, value),
+                                onSelected: (value) => handleAdminStoreAction(
+                                  context,
+                                  ref,
+                                  store,
+                                  value,
+                                ),
                                 itemBuilder: (context) => [
-                                  const PopupMenuItem(value: 'edit', child: Text('Editar')),
+                                  const PopupMenuItem(
+                                    value: 'edit',
+                                    child: Text('Editar'),
+                                  ),
                                   if (store.isDeleted)
-                                    const PopupMenuItem(value: 'restore', child: Text('Restaurar'))
+                                    const PopupMenuItem(
+                                      value: 'restore',
+                                      child: Text('Restaurar'),
+                                    )
                                   else
-                                    const PopupMenuItem(value: 'delete', child: Text('Suspender/excluir')),
+                                    const PopupMenuItem(
+                                      value: 'delete',
+                                      child: Text('Suspender/excluir'),
+                                    ),
                                 ],
                               ),
                             ],
                           ),
-                          onTap: () => showAdminStoreDetail(context, ref, store: store),
+                          onTap: () =>
+                              showAdminStoreDetail(context, ref, store: store),
                         ),
                       )
                       .toList(),
@@ -804,29 +974,60 @@ Future<void> showAdminStoreDialog(
                   DropdownButtonFormField<String>(
                     initialValue: ownerId.isEmpty ? null : ownerId,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Proprietário *'),
+                    decoration: const InputDecoration(
+                      labelText: 'Proprietário *',
+                    ),
                     items: users
-                        .map((user) => DropdownMenuItem(
-                              value: user.id,
-                              child: Text('${user.name} · ${user.email}', overflow: TextOverflow.ellipsis),
-                            ))
+                        .map(
+                          (user) => DropdownMenuItem(
+                            value: user.id,
+                            child: Text(
+                              '${user.name} · ${user.email}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
                         .toList(),
-                    onChanged: (value) => setDialogState(() => ownerId = value ?? ownerId),
+                    onChanged: (value) =>
+                        setDialogState(() => ownerId = value ?? ownerId),
                   ),
                 if (store == null) const SizedBox(height: 10),
-                TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Nome *')),
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(labelText: 'Nome *'),
+                ),
                 const SizedBox(height: 10),
-                TextField(controller: slugController, decoration: const InputDecoration(labelText: 'Slug', hintText: 'minha-loja')),
+                TextField(
+                  controller: slugController,
+                  decoration: const InputDecoration(
+                    labelText: 'Slug',
+                    hintText: 'minha-loja',
+                  ),
+                ),
                 const SizedBox(height: 10),
-                TextField(controller: whatsappController, decoration: const InputDecoration(labelText: 'WhatsApp')),
+                TextField(
+                  controller: whatsappController,
+                  decoration: const InputDecoration(labelText: 'WhatsApp'),
+                ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Expanded(child: TextField(controller: cityController, decoration: const InputDecoration(labelText: 'Cidade'))),
+                    Expanded(
+                      child: TextField(
+                        controller: cityController,
+                        decoration: const InputDecoration(labelText: 'Cidade'),
+                      ),
+                    ),
                     const SizedBox(width: 10),
                     SizedBox(
                       width: 90,
-                      child: TextField(controller: stateController, decoration: const InputDecoration(labelText: 'UF', hintText: 'RJ')),
+                      child: TextField(
+                        controller: stateController,
+                        decoration: const InputDecoration(
+                          labelText: 'UF',
+                          hintText: 'RJ',
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -841,8 +1042,14 @@ Future<void> showAdminStoreDialog(
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(store == null ? 'Criar' : 'Salvar')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(store == null ? 'Criar' : 'Salvar'),
+          ),
         ],
       ),
     ),
@@ -854,15 +1061,28 @@ Future<void> showAdminStoreDialog(
     try {
       if (store == null) {
         if (ownerId.isEmpty || nameController.text.trim().isEmpty) {
-          if (context.mounted) AppSnackbar.error(context, 'Selecione o proprietário e informe o nome.');
+          if (context.mounted) {
+            AppSnackbar.error(
+              context,
+              'Selecione o proprietário e informe o nome.',
+            );
+          }
         } else {
           await repo.createStore(
             ownerId: ownerId,
             name: nameController.text.trim(),
-            slug: slugController.text.trim().isEmpty ? null : slugController.text.trim(),
-            whatsapp: whatsappController.text.trim().isEmpty ? null : whatsappController.text.trim(),
-            city: cityController.text.trim().isEmpty ? null : cityController.text.trim(),
-            state: stateController.text.trim().isEmpty ? null : stateController.text.trim(),
+            slug: slugController.text.trim().isEmpty
+                ? null
+                : slugController.text.trim(),
+            whatsapp: whatsappController.text.trim().isEmpty
+                ? null
+                : whatsappController.text.trim(),
+            city: cityController.text.trim().isEmpty
+                ? null
+                : cityController.text.trim(),
+            state: stateController.text.trim().isEmpty
+                ? null
+                : stateController.text.trim(),
             isPublic: isPublic,
           );
           ref.invalidate(adminStoresProvider);
@@ -916,7 +1136,8 @@ Future<void> handleAdminStoreAction(
     final confirmed = await ConfirmDialog.show(
       context,
       title: 'Suspender loja?',
-      message: 'A loja ${store.name} será ocultada e marcada como excluída logicamente.',
+      message:
+          'A loja ${store.name} será ocultada e marcada como excluída logicamente.',
       confirmLabel: 'Suspender',
       destructive: true,
     );
@@ -934,7 +1155,11 @@ Future<void> handleAdminStoreAction(
 // Store detail
 // ---------------------------------------------------------------------------
 
-Future<void> showAdminStoreDetail(BuildContext context, WidgetRef ref, {required AdminStore store}) async {
+Future<void> showAdminStoreDetail(
+  BuildContext context,
+  WidgetRef ref, {
+  required AdminStore store,
+}) async {
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -967,7 +1192,10 @@ class _AdminStoreDetailState extends ConsumerState<_AdminStoreDetail> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(widget.store.name, style: Theme.of(context).textTheme.titleLarge),
+                  child: Text(
+                    widget.store.name,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                 ),
                 IconButton(
                   tooltip: 'Fechar',
@@ -988,11 +1216,16 @@ class _AdminStoreDetailState extends ConsumerState<_AdminStoreDetail> {
             ],
           ),
           Expanded(
-            child: ref.watch(adminStoreDetailProvider(widget.store.id)).when(
-                  loading: () => const Center(child: CircularProgressIndicator()),
+            child: ref
+                .watch(adminStoreDetailProvider(widget.store.id))
+                .when(
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
                   error: (error, _) => Center(child: Text('Erro: $error')),
                   data: (data) {
-                    final store = data['store'] is Map ? data['store'] as Map : <String, dynamic>{};
+                    final store = data['store'] is Map
+                        ? data['store'] as Map
+                        : <String, dynamic>{};
                     final members = data['members'] as List<dynamic>? ?? [];
                     final subscription = data['subscription'] as Map?;
                     final payments = data['payments'] as List<dynamic>? ?? [];
@@ -1002,27 +1235,60 @@ class _AdminStoreDetailState extends ConsumerState<_AdminStoreDetail> {
                         ListView(
                           padding: const EdgeInsets.all(16),
                           children: [
-                            ListTile(title: const Text('Slug'), subtitle: Text('${store['slug'] ?? ''}')),
-                            ListTile(title: const Text('Proprietário'), subtitle: Text('${store['owner_name'] ?? ''}')),
-                            ListTile(title: const Text('Plano'), subtitle: Text('${store['plan_name'] ?? ''}')),
-                            ListTile(title: const Text('Pública'), subtitle: Text(store['is_public'] == true ? 'Sim' : 'Não')),
-                            ListTile(title: const Text('Criada em'), subtitle: Text(_date(DateTime.tryParse(store['created_at'] as String? ?? '')))),
+                            ListTile(
+                              title: const Text('Slug'),
+                              subtitle: Text('${store['slug'] ?? ''}'),
+                            ),
+                            ListTile(
+                              title: const Text('Proprietário'),
+                              subtitle: Text('${store['owner_name'] ?? ''}'),
+                            ),
+                            ListTile(
+                              title: const Text('Plano'),
+                              subtitle: Text('${store['plan_name'] ?? ''}'),
+                            ),
+                            ListTile(
+                              title: const Text('Pública'),
+                              subtitle: Text(
+                                store['is_public'] == true ? 'Sim' : 'Não',
+                              ),
+                            ),
+                            ListTile(
+                              title: const Text('Criada em'),
+                              subtitle: Text(
+                                _date(
+                                  DateTime.tryParse(
+                                    store['created_at'] as String? ?? '',
+                                  ),
+                                ),
+                              ),
+                            ),
                             ListTile(
                               title: const Text('Suspensa'),
-                              subtitle: Text(store['deleted_at'] == null ? 'Não' : 'Sim'),
+                              subtitle: Text(
+                                store['deleted_at'] == null ? 'Não' : 'Sim',
+                              ),
                               trailing: TextButton(
                                 onPressed: () async {
-                                  final repo = ref.read(adminRepositoryProvider);
+                                  final repo = ref.read(
+                                    adminRepositoryProvider,
+                                  );
                                   if (repo == null) return;
                                   if (store['deleted_at'] == null) {
                                     await repo.deleteStore(widget.store.id);
                                   } else {
                                     await repo.restoreStore(widget.store.id);
                                   }
-                                  ref.invalidate(adminStoreDetailProvider(widget.store.id));
+                                  ref.invalidate(
+                                    adminStoreDetailProvider(widget.store.id),
+                                  );
                                   ref.invalidate(adminStoresProvider);
                                 },
-                                child: Text(store['deleted_at'] == null ? 'Suspender' : 'Restaurar'),
+                                child: Text(
+                                  store['deleted_at'] == null
+                                      ? 'Suspender'
+                                      : 'Restaurar',
+                                ),
                               ),
                             ),
                           ],
@@ -1035,7 +1301,10 @@ class _AdminStoreDetailState extends ConsumerState<_AdminStoreDetail> {
                                 width: double.infinity,
                                 child: OutlinedButton.icon(
                                   onPressed: () => _addMember(context, ref),
-                                  icon: const Icon(LucideIcons.userPlus, size: 16),
+                                  icon: const Icon(
+                                    LucideIcons.userPlus,
+                                    size: 16,
+                                  ),
                                   label: const Text('Adicionar membro'),
                                 ),
                               ),
@@ -1045,20 +1314,40 @@ class _AdminStoreDetailState extends ConsumerState<_AdminStoreDetail> {
                                   ? const Center(child: Text('Nenhum membro.'))
                                   : ListView(
                                       children: members.map((member) {
-                                        final map = Map<String, dynamic>.from(member as Map);
-                                        final profile = map['profile'] is Map ? map['profile'] as Map : null;
+                                        final map = Map<String, dynamic>.from(
+                                          member as Map,
+                                        );
+                                        final profile = map['profile'] is Map
+                                            ? map['profile'] as Map
+                                            : null;
                                         return ListTile(
-                                          title: Text('${profile?['name'] ?? map['user_id']}'),
-                                          subtitle: Text('${profile?['email'] ?? ''} · ${map['role']}'),
+                                          title: Text(
+                                            '${profile?['name'] ?? map['user_id']}',
+                                          ),
+                                          subtitle: Text(
+                                            '${profile?['email'] ?? ''} · ${map['role']}',
+                                          ),
                                           trailing: IconButton(
                                             tooltip: 'Remover membro',
                                             onPressed: () async {
-                                              final repo = ref.read(adminRepositoryProvider);
+                                              final repo = ref.read(
+                                                adminRepositoryProvider,
+                                              );
                                               if (repo == null) return;
-                                              await repo.removeMember(widget.store.id, map['user_id'] as String);
-                                              ref.invalidate(adminStoreDetailProvider(widget.store.id));
+                                              await repo.removeMember(
+                                                widget.store.id,
+                                                map['user_id'] as String,
+                                              );
+                                              ref.invalidate(
+                                                adminStoreDetailProvider(
+                                                  widget.store.id,
+                                                ),
+                                              );
                                             },
-                                            icon: const Icon(LucideIcons.userMinus, size: 17),
+                                            icon: const Icon(
+                                              LucideIcons.userMinus,
+                                              size: 17,
+                                            ),
                                           ),
                                         );
                                       }).toList(),
@@ -1071,32 +1360,83 @@ class _AdminStoreDetailState extends ConsumerState<_AdminStoreDetail> {
                             : ListView(
                                 padding: const EdgeInsets.all(16),
                                 children: [
-                                  ListTile(title: const Text('Status'), subtitle: Text('${subscription['status']}')),
-                                  ListTile(title: const Text('Plano'), subtitle: Text('${subscription['plan_id'] ?? ''}')),
-                                  ListTile(title: const Text('Vencimento'), subtitle: Text(_date(DateTime.tryParse(subscription['current_period_end'] as String? ?? '')))),
-                                  ListTile(title: const Text('Trial até'), subtitle: Text(_date(DateTime.tryParse(subscription['trial_ends_at'] as String? ?? '')))),
-                                  ListTile(title: const Text('Provedor'), subtitle: Text('${subscription['provider'] ?? ''}')),
+                                  ListTile(
+                                    title: const Text('Status'),
+                                    subtitle: Text('${subscription['status']}'),
+                                  ),
+                                  ListTile(
+                                    title: const Text('Plano'),
+                                    subtitle: Text(
+                                      '${subscription['plan_id'] ?? ''}',
+                                    ),
+                                  ),
+                                  ListTile(
+                                    title: const Text('Vencimento'),
+                                    subtitle: Text(
+                                      _date(
+                                        DateTime.tryParse(
+                                          subscription['current_period_end']
+                                                  as String? ??
+                                              '',
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  ListTile(
+                                    title: const Text('Trial até'),
+                                    subtitle: Text(
+                                      _date(
+                                        DateTime.tryParse(
+                                          subscription['trial_ends_at']
+                                                  as String? ??
+                                              '',
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  ListTile(
+                                    title: const Text('Provedor'),
+                                    subtitle: Text(
+                                      '${subscription['provider'] ?? ''}',
+                                    ),
+                                  ),
                                 ],
                               ),
                         payments.isEmpty
                             ? const Center(child: Text('Nenhum pagamento.'))
                             : ListView(
                                 children: payments.map((payment) {
-                                  final map = Map<String, dynamic>.from(payment as Map);
+                                  final map = Map<String, dynamic>.from(
+                                    payment as Map,
+                                  );
                                   return ListTile(
-                                    title: Text(Formatters.currency((map['amount_cents'] as num?)?.toInt() ?? 0)),
-                                    subtitle: Text('${map['provider']} · ${map['status']} · ${_date(DateTime.tryParse(map['created_at'] as String? ?? ''))}'),
+                                    title: Text(
+                                      Formatters.currency(
+                                        (map['amount_cents'] as num?)
+                                                ?.toInt() ??
+                                            0,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      '${map['provider']} · ${map['status']} · ${_date(DateTime.tryParse(map['created_at'] as String? ?? ''))}',
+                                    ),
                                   );
                                 }).toList(),
                               ),
                         usage.isEmpty
-                            ? const Center(child: Text('Nenhum uso registrado.'))
+                            ? const Center(
+                                child: Text('Nenhum uso registrado.'),
+                              )
                             : ListView(
                                 children: usage.map((item) {
-                                  final map = Map<String, dynamic>.from(item as Map);
+                                  final map = Map<String, dynamic>.from(
+                                    item as Map,
+                                  );
                                   return ListTile(
                                     title: Text('${map['feature']}'),
-                                    subtitle: Text('${map['used']}/${map['limit_value']} · ${map['period_start']}'),
+                                    subtitle: Text(
+                                      '${map['used']}/${map['limit_value']} · ${map['period_start']}',
+                                    ),
                                   );
                                 }).toList(),
                               ),
@@ -1130,8 +1470,19 @@ class _AdminStoreDetailState extends ConsumerState<_AdminStoreDetail> {
                 initialValue: userId,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Usuário'),
-                items: users.map((user) => DropdownMenuItem(value: user.id, child: Text('${user.name} · ${user.email}', overflow: TextOverflow.ellipsis))).toList(),
-                onChanged: (value) => setDialogState(() => userId = value ?? userId),
+                items: users
+                    .map(
+                      (user) => DropdownMenuItem(
+                        value: user.id,
+                        child: Text(
+                          '${user.name} · ${user.email}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) =>
+                    setDialogState(() => userId = value ?? userId),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
@@ -1143,13 +1494,20 @@ class _AdminStoreDetailState extends ConsumerState<_AdminStoreDetail> {
                   DropdownMenuItem(value: 'seller', child: Text('Seller')),
                   DropdownMenuItem(value: 'finance', child: Text('Finance')),
                 ],
-                onChanged: (value) => setDialogState(() => role = value ?? role),
+                onChanged: (value) =>
+                    setDialogState(() => role = value ?? role),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Adicionar')),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Adicionar'),
+            ),
           ],
         ),
       ),
@@ -1175,7 +1533,9 @@ class _AdminPlansTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ref.watch(adminPlansProvider).when(
+    return ref
+        .watch(adminPlansProvider)
+        .when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => _AdminError('Erro ao carregar planos: $error'),
           data: (plans) => Column(
@@ -1187,21 +1547,36 @@ class _AdminPlansTab extends ConsumerWidget {
                   _AdminCsvButton(
                     filename: 'planos.csv',
                     rows: [
-                      ['id', 'nome', 'slug', 'preco_cents', 'ciclo_meses', 'buscas', 'frequencia', 'imei', 'ia_chat', 'ia_ads', 'anuncios', 'ativo'],
-                      ...plans.map((plan) => [
-                            plan.id,
-                            plan.name,
-                            plan.slug,
-                            plan.priceCents,
-                            plan.cycleMonths,
-                            plan.limits.searches,
-                            plan.limits.frequencyMinutes,
-                            plan.limits.imeiPerMonth,
-                            plan.limits.aiChatPerMonth ?? plan.limits.aiPerMonth,
-                            plan.limits.aiAdsPerMonth ?? plan.limits.aiPerMonth,
-                            plan.limits.listings,
-                            plan.active,
-                          ]),
+                      [
+                        'id',
+                        'nome',
+                        'slug',
+                        'preco_cents',
+                        'ciclo_meses',
+                        'buscas',
+                        'frequencia',
+                        'imei',
+                        'ia_chat',
+                        'ia_ads',
+                        'anuncios',
+                        'ativo',
+                      ],
+                      ...plans.map(
+                        (plan) => [
+                          plan.id,
+                          plan.name,
+                          plan.slug,
+                          plan.priceCents,
+                          plan.cycleMonths,
+                          plan.limits.searches,
+                          plan.limits.frequencyMinutes,
+                          plan.limits.imeiPerMonth,
+                          plan.limits.aiChatPerMonth ?? plan.limits.aiPerMonth,
+                          plan.limits.aiAdsPerMonth ?? plan.limits.aiPerMonth,
+                          plan.limits.listings,
+                          plan.active,
+                        ],
+                      ),
                     ],
                   ),
                   const SizedBox(width: 8),
@@ -1214,7 +1589,15 @@ class _AdminPlansTab extends ConsumerWidget {
               ),
               const SizedBox(height: AppTokens.space3),
               if (plans.isEmpty)
-                AppCard(child: EmptyState(icon: LucideIcons.layers, title: 'Nenhum plano', message: 'Crie o primeiro plano.', actionLabel: 'Novo plano', onAction: () => showAdminPlanDialog(context, ref)))
+                AppCard(
+                  child: EmptyState(
+                    icon: LucideIcons.layers,
+                    title: 'Nenhum plano',
+                    message: 'Crie o primeiro plano.',
+                    actionLabel: 'Novo plano',
+                    onAction: () => showAdminPlanDialog(context, ref),
+                  ),
+                )
               else
                 ...plans.map(
                   (plan) => Padding(
@@ -1228,15 +1611,30 @@ class _AdminPlansTab extends ConsumerWidget {
                               children: [
                                 Row(
                                   children: [
-                                    Text(plan.name, style: Theme.of(context).textTheme.titleMedium),
-                                    if (plan.popular) const Padding(
-                                      padding: EdgeInsets.only(left: 8),
-                                      child: StatusBadge(label: 'Popular', tone: BadgeTone.success, compact: true),
+                                    Text(
+                                      plan.name,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleMedium,
                                     ),
-                                    if (!plan.active) const Padding(
-                                      padding: EdgeInsets.only(left: 8),
-                                      child: StatusBadge(label: 'Inativo', tone: BadgeTone.neutral, compact: true),
-                                    ),
+                                    if (plan.popular)
+                                      const Padding(
+                                        padding: EdgeInsets.only(left: 8),
+                                        child: StatusBadge(
+                                          label: 'Popular',
+                                          tone: BadgeTone.success,
+                                          compact: true,
+                                        ),
+                                      ),
+                                    if (!plan.active)
+                                      const Padding(
+                                        padding: EdgeInsets.only(left: 8),
+                                        child: StatusBadge(
+                                          label: 'Inativo',
+                                          tone: BadgeTone.neutral,
+                                          compact: true,
+                                        ),
+                                      ),
                                   ],
                                 ),
                                 Text(
@@ -1252,10 +1650,21 @@ class _AdminPlansTab extends ConsumerWidget {
                           ),
                           PopupMenuButton<String>(
                             tooltip: 'Ações do plano',
-                            onSelected: (value) => handleAdminPlanAction(context, ref, plan, value),
+                            onSelected: (value) => handleAdminPlanAction(
+                              context,
+                              ref,
+                              plan,
+                              value,
+                            ),
                             itemBuilder: (context) => [
-                              const PopupMenuItem(value: 'edit', child: Text('Editar')),
-                              const PopupMenuItem(value: 'delete', child: Text('Excluir/desativar')),
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Editar'),
+                              ),
+                              const PopupMenuItem(
+                                value: 'delete',
+                                child: Text('Excluir/desativar'),
+                              ),
                             ],
                           ),
                         ],
@@ -1269,20 +1678,44 @@ class _AdminPlansTab extends ConsumerWidget {
   }
 }
 
-Future<void> showAdminPlanDialog(BuildContext context, WidgetRef ref, {Plan? plan}) async {
+Future<void> showAdminPlanDialog(
+  BuildContext context,
+  WidgetRef ref, {
+  Plan? plan,
+}) async {
   final nameController = TextEditingController(text: plan?.name ?? '');
   final slugController = TextEditingController(text: plan?.slug ?? '');
-  final priceController = TextEditingController(text: plan == null ? '' : Formatters.centsToInput(plan.priceCents));
-  final cycleController = TextEditingController(text: '${plan?.cycleMonths ?? 1}');
-  final descriptionController = TextEditingController(text: plan?.description ?? '');
-  final checkoutController = TextEditingController(text: plan?.checkoutUrl ?? '');
+  final priceController = TextEditingController(
+    text: plan == null ? '' : Formatters.centsToInput(plan.priceCents),
+  );
+  final cycleController = TextEditingController(
+    text: '${plan?.cycleMonths ?? 1}',
+  );
+  final descriptionController = TextEditingController(
+    text: plan?.description ?? '',
+  );
+  final checkoutController = TextEditingController(
+    text: plan?.checkoutUrl ?? '',
+  );
   final offerController = TextEditingController();
-  final searchesController = TextEditingController(text: '${plan?.limits.searches ?? 1}');
-  final frequencyController = TextEditingController(text: '${plan?.limits.frequencyMinutes ?? 60}');
-  final imeiController = TextEditingController(text: '${plan?.limits.imeiPerMonth ?? 0}');
-  final aiChatController = TextEditingController(text: '${plan?.limits.aiChatPerMonth ?? plan?.limits.aiPerMonth ?? 0}');
-  final aiAdsController = TextEditingController(text: '${plan?.limits.aiAdsPerMonth ?? plan?.limits.aiPerMonth ?? 0}');
-  final listingsController = TextEditingController(text: '${plan?.limits.listings ?? 0}');
+  final searchesController = TextEditingController(
+    text: '${plan?.limits.searches ?? 1}',
+  );
+  final frequencyController = TextEditingController(
+    text: '${plan?.limits.frequencyMinutes ?? 60}',
+  );
+  final imeiController = TextEditingController(
+    text: '${plan?.limits.imeiPerMonth ?? 0}',
+  );
+  final aiChatController = TextEditingController(
+    text: '${plan?.limits.aiChatPerMonth ?? plan?.limits.aiPerMonth ?? 0}',
+  );
+  final aiAdsController = TextEditingController(
+    text: '${plan?.limits.aiAdsPerMonth ?? plan?.limits.aiPerMonth ?? 0}',
+  );
+  final listingsController = TextEditingController(
+    text: '${plan?.limits.listings ?? 0}',
+  );
   var popular = plan?.popular ?? false;
   var active = plan?.active ?? true;
 
@@ -1297,34 +1730,84 @@ Future<void> showAdminPlanDialog(BuildContext context, WidgetRef ref, {Plan? pla
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Nome *')),
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(labelText: 'Nome *'),
+                ),
                 const SizedBox(height: 10),
-                TextField(controller: slugController, decoration: const InputDecoration(labelText: 'Slug *', hintText: 'mensal')),
+                TextField(
+                  controller: slugController,
+                  decoration: const InputDecoration(
+                    labelText: 'Slug *',
+                    hintText: 'mensal',
+                  ),
+                ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Expanded(child: TextField(controller: priceController, decoration: const InputDecoration(labelText: 'Preço (R\$)', prefixText: 'R\$ '))),
+                    Expanded(
+                      child: TextField(
+                        controller: priceController,
+                        decoration: const InputDecoration(
+                          labelText: 'Preço (R\$)',
+                          prefixText: 'R\$ ',
+                        ),
+                      ),
+                    ),
                     const SizedBox(width: 10),
-                    SizedBox(width: 100, child: TextField(controller: cycleController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Meses'))),
+                    SizedBox(
+                      width: 100,
+                      child: TextField(
+                        controller: cycleController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Meses'),
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
-                TextField(controller: descriptionController, decoration: const InputDecoration(labelText: 'Descrição')),
+                TextField(
+                  controller: descriptionController,
+                  decoration: const InputDecoration(labelText: 'Descrição'),
+                ),
                 const SizedBox(height: 10),
-                TextField(controller: checkoutController, decoration: const InputDecoration(labelText: 'Checkout URL')),
+                TextField(
+                  controller: checkoutController,
+                  decoration: const InputDecoration(labelText: 'Checkout URL'),
+                ),
                 const SizedBox(height: 10),
-                TextField(controller: offerController, decoration: const InputDecoration(labelText: 'Kiwify offer ID')),
+                TextField(
+                  controller: offerController,
+                  decoration: const InputDecoration(
+                    labelText: 'Kiwify offer ID',
+                  ),
+                ),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
                   children: [
-                    _LimitField(label: 'Buscas', controller: searchesController),
-                    _LimitField(label: 'Frequência (min)', controller: frequencyController),
+                    _LimitField(
+                      label: 'Buscas',
+                      controller: searchesController,
+                    ),
+                    _LimitField(
+                      label: 'Frequência (min)',
+                      controller: frequencyController,
+                    ),
                     _LimitField(label: 'IMEI/mês', controller: imeiController),
-                    _LimitField(label: 'IA chat/mês', controller: aiChatController),
-                    _LimitField(label: 'IA anúncio/mês', controller: aiAdsController),
-                    _LimitField(label: 'Anúncios', controller: listingsController),
+                    _LimitField(
+                      label: 'IA chat/mês',
+                      controller: aiChatController,
+                    ),
+                    _LimitField(
+                      label: 'IA anúncio/mês',
+                      controller: aiAdsController,
+                    ),
+                    _LimitField(
+                      label: 'Anúncios',
+                      controller: listingsController,
+                    ),
                   ],
                 ),
                 SwitchListTile(
@@ -1344,8 +1827,14 @@ Future<void> showAdminPlanDialog(BuildContext context, WidgetRef ref, {Plan? pla
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Salvar')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Salvar'),
+          ),
         ],
       ),
     ),
@@ -1357,7 +1846,8 @@ Future<void> showAdminPlanDialog(BuildContext context, WidgetRef ref, {Plan? pla
     try {
       final limits = {
         'searches': int.tryParse(searchesController.text.trim()) ?? 0,
-        'frequency_minutes': int.tryParse(frequencyController.text.trim()) ?? 60,
+        'frequency_minutes':
+            int.tryParse(frequencyController.text.trim()) ?? 60,
         'imei_per_month': int.tryParse(imeiController.text.trim()) ?? 0,
         'ai_per_month': int.tryParse(aiChatController.text.trim()) ?? 0,
         'ai_chat_per_month': int.tryParse(aiChatController.text.trim()) ?? 0,
@@ -1372,8 +1862,12 @@ Future<void> showAdminPlanDialog(BuildContext context, WidgetRef ref, {Plan? pla
         cycleMonths: int.tryParse(cycleController.text.trim()) ?? 1,
         limits: limits,
         description: descriptionController.text.trim(),
-        checkoutUrl: checkoutController.text.trim().isEmpty ? null : checkoutController.text.trim(),
-        kiwifyOfferId: offerController.text.trim().isEmpty ? null : offerController.text.trim(),
+        checkoutUrl: checkoutController.text.trim().isEmpty
+            ? null
+            : checkoutController.text.trim(),
+        kiwifyOfferId: offerController.text.trim().isEmpty
+            ? null
+            : offerController.text.trim(),
         popular: popular,
         active: active,
       );
@@ -1384,7 +1878,21 @@ Future<void> showAdminPlanDialog(BuildContext context, WidgetRef ref, {Plan? pla
       if (context.mounted) AppSnackbar.error(context, 'Erro: $error');
     }
   }
-  for (final controller in [nameController, slugController, priceController, cycleController, descriptionController, checkoutController, offerController, searchesController, frequencyController, imeiController, aiChatController, aiAdsController, listingsController]) {
+  for (final controller in [
+    nameController,
+    slugController,
+    priceController,
+    cycleController,
+    descriptionController,
+    checkoutController,
+    offerController,
+    searchesController,
+    frequencyController,
+    imeiController,
+    aiChatController,
+    aiAdsController,
+    listingsController,
+  ]) {
     controller.dispose();
   }
 }
@@ -1408,7 +1916,12 @@ class _LimitField extends StatelessWidget {
   }
 }
 
-Future<void> handleAdminPlanAction(BuildContext context, WidgetRef ref, Plan plan, String action) async {
+Future<void> handleAdminPlanAction(
+  BuildContext context,
+  WidgetRef ref,
+  Plan plan,
+  String action,
+) async {
   final repo = ref.read(adminRepositoryProvider);
   if (repo == null) return;
   if (action == 'edit') {
@@ -1428,7 +1941,12 @@ Future<void> handleAdminPlanAction(BuildContext context, WidgetRef ref, Plan pla
     ref.invalidate(adminPlansProvider);
     ref.invalidate(plansProvider);
     if (context.mounted) {
-      AppSnackbar.success(context, deactivated ? 'Plano desativado (possui assinaturas).' : 'Plano excluído.');
+      AppSnackbar.success(
+        context,
+        deactivated
+            ? 'Plano desativado (possui assinaturas).'
+            : 'Plano excluído.',
+      );
     }
   } catch (error) {
     if (context.mounted) AppSnackbar.error(context, 'Erro: $error');
@@ -1443,10 +1961,12 @@ class _AdminSubscriptionsTab extends ConsumerStatefulWidget {
   const _AdminSubscriptionsTab();
 
   @override
-  ConsumerState<_AdminSubscriptionsTab> createState() => _AdminSubscriptionsTabState();
+  ConsumerState<_AdminSubscriptionsTab> createState() =>
+      _AdminSubscriptionsTabState();
 }
 
-class _AdminSubscriptionsTabState extends ConsumerState<_AdminSubscriptionsTab> {
+class _AdminSubscriptionsTabState
+    extends ConsumerState<_AdminSubscriptionsTab> {
   String _status = 'all';
 
   @override
@@ -1456,59 +1976,84 @@ class _AdminSubscriptionsTabState extends ConsumerState<_AdminSubscriptionsTab> 
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => _AdminError('Erro ao carregar assinaturas: $error'),
       data: (subs) {
-        final filtered = subs.where((sub) => _status == 'all' || sub.status == _status).toList();
+        final filtered = subs
+            .where((sub) => _status == 'all' || sub.status == _status)
+            .toList();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-              Row(
-                children: [
-                  const Expanded(child: Text('Assinaturas e trials')),
-                  _AdminCsvButton(
-                    filename: 'assinaturas.csv',
-                    rows: [
-                      ['id', 'loja', 'plano', 'status', 'vencimento', 'trial_ate', 'provedor'],
-                      ...filtered.map((sub) => [
-                            sub.id,
-                            sub.storeName ?? sub.storeId,
-                            sub.planName ?? '',
-                            sub.status,
-                            _date(sub.currentPeriodEnd),
-                            _date(sub.trialEndsAt),
-                            sub.provider,
-                          ]),
+            Row(
+              children: [
+                const Expanded(child: Text('Assinaturas e trials')),
+                _AdminCsvButton(
+                  filename: 'assinaturas.csv',
+                  rows: [
+                    [
+                      'id',
+                      'loja',
+                      'plano',
+                      'status',
+                      'vencimento',
+                      'trial_ate',
+                      'provedor',
                     ],
-                  ),
-                  const SizedBox(width: 8),
-                  GradientButton(
-                    label: 'Nova assinatura',
-                    icon: LucideIcons.plus,
-                    onPressed: () => showAdminSubscriptionDialog(context, ref),
-                  ),
-                ],
-              ),
+                    ...filtered.map(
+                      (sub) => [
+                        sub.id,
+                        sub.storeName ?? sub.storeId,
+                        sub.planName ?? '',
+                        sub.status,
+                        _date(sub.currentPeriodEnd),
+                        _date(sub.trialEndsAt),
+                        sub.provider,
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(width: 8),
+                GradientButton(
+                  label: 'Nova assinatura',
+                  icon: LucideIcons.plus,
+                  onPressed: () => showAdminSubscriptionDialog(context, ref),
+                ),
+              ],
+            ),
             const SizedBox(height: AppTokens.space3),
             Wrap(
               spacing: 8,
-              children: ['all', 'active', 'trialing', 'past_due', 'canceled'].map((status) {
-                return FilterPill(
-                  label: status == 'all' ? 'Todas' : status,
-                  selected: _status == status,
-                  onTap: () => setState(() => _status = status),
-                );
-              }).toList(),
+              children: ['all', 'active', 'trialing', 'past_due', 'canceled']
+                  .map((status) {
+                    return FilterPill(
+                      label: status == 'all' ? 'Todas' : status,
+                      selected: _status == status,
+                      onTap: () => setState(() => _status = status),
+                    );
+                  })
+                  .toList(),
             ),
             const SizedBox(height: AppTokens.space3),
             if (filtered.isEmpty)
-              const AppCard(child: EmptyState(icon: LucideIcons.creditCard, title: 'Nenhuma assinatura', message: 'Crie uma assinatura manual ou aguarde um checkout.'))
+              const AppCard(
+                child: EmptyState(
+                  icon: LucideIcons.creditCard,
+                  title: 'Nenhuma assinatura',
+                  message: 'Crie uma assinatura manual ou aguarde um checkout.',
+                ),
+              )
             else
               AppCard(
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: filtered.map((sub) {
                     return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
                       title: Text(sub.storeName ?? sub.storeId),
-                      subtitle: Text('${sub.planName ?? 'Sem plano'} · ${sub.provider} · vence ${_date(sub.currentPeriodEnd)}'),
+                      subtitle: Text(
+                        '${sub.planName ?? 'Sem plano'} · ${sub.provider} · vence ${_date(sub.currentPeriodEnd)}',
+                      ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -1517,21 +2062,36 @@ class _AdminSubscriptionsTabState extends ConsumerState<_AdminSubscriptionsTab> 
                             tone: sub.status == 'active'
                                 ? BadgeTone.success
                                 : sub.status == 'trialing'
-                                    ? BadgeTone.info
-                                    : sub.status == 'past_due'
-                                        ? BadgeTone.warning
-                                        : BadgeTone.neutral,
+                                ? BadgeTone.info
+                                : sub.status == 'past_due'
+                                ? BadgeTone.warning
+                                : BadgeTone.neutral,
                             compact: true,
                           ),
                           PopupMenuButton<String>(
                             tooltip: 'Ações da assinatura',
-                            onSelected: (value) => handleAdminSubscriptionAction(context, ref, sub, value),
+                            onSelected: (value) =>
+                                handleAdminSubscriptionAction(
+                                  context,
+                                  ref,
+                                  sub,
+                                  value,
+                                ),
                             itemBuilder: (context) => [
-                              const PopupMenuItem(value: 'edit', child: Text('Editar')),
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Editar'),
+                              ),
                               if (sub.status == 'active')
-                                const PopupMenuItem(value: 'cancel', child: Text('Cancelar')),
+                                const PopupMenuItem(
+                                  value: 'cancel',
+                                  child: Text('Cancelar'),
+                                ),
                               if (sub.status != 'active')
-                                const PopupMenuItem(value: 'activate', child: Text('Ativar')),
+                                const PopupMenuItem(
+                                  value: 'activate',
+                                  child: Text('Ativar'),
+                                ),
                             ],
                           ),
                         ],
@@ -1547,19 +2107,30 @@ class _AdminSubscriptionsTabState extends ConsumerState<_AdminSubscriptionsTab> 
   }
 }
 
-Future<void> showAdminSubscriptionDialog(BuildContext context, WidgetRef ref, {AdminSubscription? subscription}) async {
+Future<void> showAdminSubscriptionDialog(
+  BuildContext context,
+  WidgetRef ref, {
+  AdminSubscription? subscription,
+}) async {
   final stores = ref.read(adminStoresProvider).valueOrNull ?? [];
   final plans = ref.read(adminPlansProvider).valueOrNull ?? [];
-  var storeId = subscription?.storeId ?? (stores.isNotEmpty ? stores.first.id : '');
+  var storeId =
+      subscription?.storeId ?? (stores.isNotEmpty ? stores.first.id : '');
   var planId = subscription?.planId ?? (plans.isNotEmpty ? plans.first.id : '');
   var status = subscription?.status ?? 'active';
-  final dateController = TextEditingController(text: subscription?.currentPeriodEnd?.toIso8601String().substring(0, 10) ?? '');
+  final dateController = TextEditingController(
+    text:
+        subscription?.currentPeriodEnd?.toIso8601String().substring(0, 10) ??
+        '',
+  );
 
   final result = await showDialog<bool>(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
-        title: Text(subscription == null ? 'Nova assinatura' : 'Editar assinatura'),
+        title: Text(
+          subscription == null ? 'Nova assinatura' : 'Editar assinatura',
+        ),
         content: SizedBox(
           width: 520,
           child: Column(
@@ -1570,16 +2141,37 @@ Future<void> showAdminSubscriptionDialog(BuildContext context, WidgetRef ref, {A
                   initialValue: storeId.isEmpty ? null : storeId,
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Loja *'),
-                  items: stores.map((store) => DropdownMenuItem(value: store.id, child: Text(store.name, overflow: TextOverflow.ellipsis))).toList(),
-                  onChanged: (value) => setDialogState(() => storeId = value ?? storeId),
+                  items: stores
+                      .map(
+                        (store) => DropdownMenuItem(
+                          value: store.id,
+                          child: Text(
+                            store.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) =>
+                      setDialogState(() => storeId = value ?? storeId),
                 ),
               if (subscription == null) const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 initialValue: planId.isEmpty ? null : planId,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Plano *'),
-                items: plans.map((plan) => DropdownMenuItem(value: plan.id, child: Text('${plan.name} · ${Formatters.currency(plan.priceCents)}'))).toList(),
-                onChanged: (value) => setDialogState(() => planId = value ?? planId),
+                items: plans
+                    .map(
+                      (plan) => DropdownMenuItem(
+                        value: plan.id,
+                        child: Text(
+                          '${plan.name} · ${Formatters.currency(plan.priceCents)}',
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) =>
+                    setDialogState(() => planId = value ?? planId),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
@@ -1591,19 +2183,29 @@ Future<void> showAdminSubscriptionDialog(BuildContext context, WidgetRef ref, {A
                   DropdownMenuItem(value: 'past_due', child: Text('past_due')),
                   DropdownMenuItem(value: 'canceled', child: Text('canceled')),
                 ],
-                onChanged: (value) => setDialogState(() => status = value ?? status),
+                onChanged: (value) =>
+                    setDialogState(() => status = value ?? status),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: dateController,
-                decoration: const InputDecoration(labelText: 'Vencimento', hintText: '2026-12-31'),
+                decoration: const InputDecoration(
+                  labelText: 'Vencimento',
+                  hintText: '2026-12-31',
+                ),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Salvar')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Salvar'),
+          ),
         ],
       ),
     ),
@@ -1615,7 +2217,12 @@ Future<void> showAdminSubscriptionDialog(BuildContext context, WidgetRef ref, {A
     try {
       final parsedDate = DateTime.tryParse(dateController.text.trim());
       if (subscription == null) {
-        await repo.createSubscription(storeId: storeId, planId: planId, status: status, currentPeriodEnd: parsedDate);
+        await repo.createSubscription(
+          storeId: storeId,
+          planId: planId,
+          status: status,
+          currentPeriodEnd: parsedDate,
+        );
       } else {
         await repo.updateSubscription(
           subscriptionId: subscription.id,
@@ -1635,7 +2242,12 @@ Future<void> showAdminSubscriptionDialog(BuildContext context, WidgetRef ref, {A
   dateController.dispose();
 }
 
-Future<void> handleAdminSubscriptionAction(BuildContext context, WidgetRef ref, AdminSubscription sub, String action) async {
+Future<void> handleAdminSubscriptionAction(
+  BuildContext context,
+  WidgetRef ref,
+  AdminSubscription sub,
+  String action,
+) async {
   final repo = ref.read(adminRepositoryProvider);
   if (repo == null) return;
   if (action == 'edit') {
@@ -1643,7 +2255,10 @@ Future<void> handleAdminSubscriptionAction(BuildContext context, WidgetRef ref, 
     return;
   }
   try {
-    await repo.updateSubscription(subscriptionId: sub.id, status: action == 'cancel' ? 'canceled' : 'active');
+    await repo.updateSubscription(
+      subscriptionId: sub.id,
+      status: action == 'cancel' ? 'canceled' : 'active',
+    );
     ref.invalidate(adminSubscriptionsProvider);
     ref.invalidate(adminStoresProvider);
     if (context.mounted) AppSnackbar.success(context, 'Assinatura atualizada.');
@@ -1673,73 +2288,129 @@ class _AdminPaymentsTabState extends ConsumerState<_AdminPaymentsTab> {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => _AdminError('Erro ao carregar pagamentos: $error'),
       data: (payments) {
-        final filtered = payments.where((p) => _status == 'all' || p.status == _status).toList();
+        final filtered = payments
+            .where((p) => _status == 'all' || p.status == _status)
+            .toList();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-              Row(
-                children: [
-                  const Expanded(child: Text('Pagamentos e recebimentos')),
-                  _AdminCsvButton(
-                    filename: 'pagamentos.csv',
-                    rows: [
-                      ['id', 'loja', 'provedor', 'pedido', 'status', 'valor_cents', 'pago_em', 'criado_em'],
-                      ...filtered.map((payment) => [
-                            payment.id,
-                            payment.storeName ?? payment.storeId ?? '',
-                            payment.provider,
-                            payment.providerOrderId,
-                            payment.status,
-                            payment.amountCents,
-                            _date(payment.paidAt),
-                            _date(payment.createdAt),
-                          ]),
+            Row(
+              children: [
+                const Expanded(child: Text('Pagamentos e recebimentos')),
+                _AdminCsvButton(
+                  filename: 'pagamentos.csv',
+                  rows: [
+                    [
+                      'id',
+                      'loja',
+                      'provedor',
+                      'pedido',
+                      'status',
+                      'valor_cents',
+                      'pago_em',
+                      'criado_em',
                     ],
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton.icon(
-                    onPressed: () => showAdminPaymentDialog(context, ref),
-                    icon: const Icon(LucideIcons.plus, size: 16),
-                    label: const Text('Pagamento manual'),
-                  ),
-                ],
-              ),
+                    ...filtered.map(
+                      (payment) => [
+                        payment.id,
+                        payment.storeName ?? payment.storeId ?? '',
+                        payment.provider,
+                        payment.providerOrderId,
+                        payment.status,
+                        payment.amountCents,
+                        _date(payment.paidAt),
+                        _date(payment.createdAt),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: () => showAdminPaymentDialog(context, ref),
+                  icon: const Icon(LucideIcons.plus, size: 16),
+                  label: const Text('Pagamento manual'),
+                ),
+              ],
+            ),
             const SizedBox(height: AppTokens.space3),
             Wrap(
               spacing: 8,
-              children: ['all', 'paid', 'pending', 'refunded', 'chargeback'].map((status) {
-                return FilterPill(
-                  label: status == 'all' ? 'Todos' : status,
-                  selected: _status == status,
-                  onTap: () => setState(() => _status = status),
-                );
-              }).toList(),
+              children: ['all', 'paid', 'pending', 'refunded', 'chargeback']
+                  .map((status) {
+                    return FilterPill(
+                      label: status == 'all' ? 'Todos' : status,
+                      selected: _status == status,
+                      onTap: () => setState(() => _status = status),
+                    );
+                  })
+                  .toList(),
             ),
             const SizedBox(height: AppTokens.space3),
             if (filtered.isEmpty)
-              const AppCard(child: EmptyState(icon: LucideIcons.wallet, title: 'Nenhum pagamento', message: 'Nenhum registro encontrado.'))
+              const AppCard(
+                child: EmptyState(
+                  icon: LucideIcons.wallet,
+                  title: 'Nenhum pagamento',
+                  message: 'Nenhum registro encontrado.',
+                ),
+              )
             else
               AppCard(
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: filtered.map((payment) {
                     return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                      leading: const CircleAvatar(child: Icon(LucideIcons.wallet, size: 18)),
-                      title: Text(payment.storeName ?? payment.storeId ?? 'Sem loja'),
-                      subtitle: Text('${payment.provider} · ${payment.providerOrderId} · ${_date(payment.createdAt)}'),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
+                      leading: const CircleAvatar(
+                        child: Icon(LucideIcons.wallet, size: 18),
+                      ),
+                      title: Text(
+                        payment.storeName ?? payment.storeId ?? 'Sem loja',
+                      ),
+                      subtitle: Text(
+                        '${payment.provider} · ${payment.providerOrderId} · ${_date(payment.createdAt)}',
+                      ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(Formatters.currency(payment.amountCents), style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700)),
+                          Text(
+                            Formatters.currency(payment.amountCents),
+                            style: const TextStyle(
+                              fontFamily: 'Outfit',
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                           const SizedBox(width: 8),
-                          StatusBadge(label: payment.status, tone: payment.status == 'paid' ? BadgeTone.success : payment.status == 'refunded' ? BadgeTone.warning : BadgeTone.neutral, compact: true),
+                          StatusBadge(
+                            label: payment.status,
+                            tone: payment.status == 'paid'
+                                ? BadgeTone.success
+                                : payment.status == 'refunded'
+                                ? BadgeTone.warning
+                                : BadgeTone.neutral,
+                            compact: true,
+                          ),
                           PopupMenuButton<String>(
                             tooltip: 'Ações do pagamento',
-                            onSelected: (value) => handleAdminPaymentAction(context, ref, payment, value),
+                            onSelected: (value) => handleAdminPaymentAction(
+                              context,
+                              ref,
+                              payment,
+                              value,
+                            ),
                             itemBuilder: (context) => [
-                              if (payment.status == 'paid') const PopupMenuItem(value: 'refund', child: Text('Marcar reembolso')),
-                              const PopupMenuItem(value: 'payload', child: Text('Ver payload')),
+                              if (payment.status == 'paid')
+                                const PopupMenuItem(
+                                  value: 'refund',
+                                  child: Text('Marcar reembolso'),
+                                ),
+                              const PopupMenuItem(
+                                value: 'payload',
+                                child: Text('Ver payload'),
+                              ),
                             ],
                           ),
                         ],
@@ -1774,19 +2445,48 @@ Future<void> showAdminPaymentDialog(BuildContext context, WidgetRef ref) async {
                 initialValue: storeId.isEmpty ? null : storeId,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Loja *'),
-                items: stores.map((store) => DropdownMenuItem(value: store.id, child: Text(store.name, overflow: TextOverflow.ellipsis))).toList(),
-                onChanged: (value) => setDialogState(() => storeId = value ?? storeId),
+                items: stores
+                    .map(
+                      (store) => DropdownMenuItem(
+                        value: store.id,
+                        child: Text(
+                          store.name,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) =>
+                    setDialogState(() => storeId = value ?? storeId),
               ),
               const SizedBox(height: 10),
-              TextField(controller: amountController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Valor (R\$)', prefixText: 'R\$ ')),
+              TextField(
+                controller: amountController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Valor (R\$)',
+                  prefixText: 'R\$ ',
+                ),
+              ),
               const SizedBox(height: 10),
-              TextField(controller: noteController, decoration: const InputDecoration(labelText: 'Observação')),
+              TextField(
+                controller: noteController,
+                decoration: const InputDecoration(labelText: 'Observação'),
+              ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Registrar')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Registrar'),
+          ),
         ],
       ),
     ),
@@ -1802,7 +2502,9 @@ Future<void> showAdminPaymentDialog(BuildContext context, WidgetRef ref) async {
       );
       ref.invalidate(adminPaymentsProvider);
       ref.invalidate(adminOverviewProvider);
-      if (context.mounted) AppSnackbar.success(context, 'Pagamento registrado.');
+      if (context.mounted) {
+        AppSnackbar.success(context, 'Pagamento registrado.');
+      }
     } catch (error) {
       if (context.mounted) AppSnackbar.error(context, 'Erro: $error');
     }
@@ -1811,7 +2513,12 @@ Future<void> showAdminPaymentDialog(BuildContext context, WidgetRef ref) async {
   noteController.dispose();
 }
 
-Future<void> handleAdminPaymentAction(BuildContext context, WidgetRef ref, AdminPayment payment, String action) async {
+Future<void> handleAdminPaymentAction(
+  BuildContext context,
+  WidgetRef ref,
+  AdminPayment payment,
+  String action,
+) async {
   final repo = ref.read(adminRepositoryProvider);
   if (repo == null) return;
   if (action == 'payload') {
@@ -1819,8 +2526,15 @@ Future<void> handleAdminPaymentAction(BuildContext context, WidgetRef ref, Admin
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Payload do pagamento'),
-        content: SelectableText(const JsonEncoder.withIndent('  ').convert(payment.rawPayload)),
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fechar'))],
+        content: SelectableText(
+          const JsonEncoder.withIndent('  ').convert(payment.rawPayload),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Fechar'),
+          ),
+        ],
       ),
     );
     return;
@@ -1829,7 +2543,8 @@ Future<void> handleAdminPaymentAction(BuildContext context, WidgetRef ref, Admin
     final confirmed = await ConfirmDialog.show(
       context,
       title: 'Marcar como reembolsado?',
-      message: 'O pagamento ${payment.providerOrderId} será marcado como reembolsado. A assinatura não será alterada automaticamente.',
+      message:
+          'O pagamento ${payment.providerOrderId} será marcado como reembolsado. A assinatura não será alterada automaticamente.',
       confirmLabel: 'Reembolsar',
       destructive: true,
     );
@@ -1837,7 +2552,9 @@ Future<void> handleAdminPaymentAction(BuildContext context, WidgetRef ref, Admin
     try {
       await repo.refundPayment(payment.id);
       ref.invalidate(adminPaymentsProvider);
-      if (context.mounted) AppSnackbar.success(context, 'Pagamento marcado como reembolsado.');
+      if (context.mounted) {
+        AppSnackbar.success(context, 'Pagamento marcado como reembolsado.');
+      }
     } catch (error) {
       if (context.mounted) AppSnackbar.error(context, 'Erro: $error');
     }
@@ -1866,7 +2583,14 @@ class _AdminUsageTabState extends ConsumerState<_AdminUsageTab> {
       error: (error, _) => _AdminError('Erro ao carregar uso: $error'),
       data: (items) {
         final normalized = _search.trim().toLowerCase();
-        final filtered = items.where((item) => normalized.isEmpty || (item.storeName ?? '').toLowerCase().contains(normalized) || item.feature.toLowerCase().contains(normalized)).toList();
+        final filtered = items
+            .where(
+              (item) =>
+                  normalized.isEmpty ||
+                  (item.storeName ?? '').toLowerCase().contains(normalized) ||
+                  item.feature.toLowerCase().contains(normalized),
+            )
+            .toList();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1877,38 +2601,68 @@ class _AdminUsageTabState extends ConsumerState<_AdminUsageTab> {
                 filename: 'uso.csv',
                 rows: [
                   ['loja', 'feature', 'periodo', 'usado', 'limite'],
-                  ...filtered.map((item) => [
-                        item.storeName ?? item.storeId,
-                        item.feature,
-                        _date(item.periodStart),
-                        item.used,
-                        item.limitValue,
-                      ]),
+                  ...filtered.map(
+                    (item) => [
+                      item.storeName ?? item.storeId,
+                      item.feature,
+                      _date(item.periodStart),
+                      item.used,
+                      item.limitValue,
+                    ],
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: AppTokens.space3),
             if (filtered.isEmpty)
-              const AppCard(child: EmptyState(icon: LucideIcons.barChart3, title: 'Nenhum uso registrado', message: 'Ainda não há cotas consumidas.'))
+              const AppCard(
+                child: EmptyState(
+                  icon: LucideIcons.barChart3,
+                  title: 'Nenhum uso registrado',
+                  message: 'Ainda não há cotas consumidas.',
+                ),
+              )
             else
               AppCard(
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: filtered.map((item) {
                     return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
                       title: Text(item.storeName ?? item.storeId),
-                      subtitle: Text('${item.feature} · período ${_date(item.periodStart)}'),
+                      subtitle: Text(
+                        '${item.feature} · período ${_date(item.periodStart)}',
+                      ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text('${item.used}/${item.limitValue}', style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w700)),
+                          Text(
+                            '${item.used}/${item.limitValue}',
+                            style: const TextStyle(
+                              fontFamily: 'Outfit',
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                           PopupMenuButton<String>(
                             tooltip: 'Ajustar cota',
-                            onSelected: (value) => handleAdminUsageAction(context, ref, item, value),
+                            onSelected: (value) => handleAdminUsageAction(
+                              context,
+                              ref,
+                              item,
+                              value,
+                            ),
                             itemBuilder: (context) => const [
-                              PopupMenuItem(value: 'edit', child: Text('Ajustar')),
-                              PopupMenuItem(value: 'reset', child: Text('Zerar consumo')),
+                              PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Ajustar'),
+                              ),
+                              PopupMenuItem(
+                                value: 'reset',
+                                child: Text('Zerar consumo'),
+                              ),
                             ],
                           ),
                         ],
@@ -1924,7 +2678,12 @@ class _AdminUsageTabState extends ConsumerState<_AdminUsageTab> {
   }
 }
 
-Future<void> handleAdminUsageAction(BuildContext context, WidgetRef ref, AdminUsage item, String action) async {
+Future<void> handleAdminUsageAction(
+  BuildContext context,
+  WidgetRef ref,
+  AdminUsage item,
+  String action,
+) async {
   final repo = ref.read(adminRepositoryProvider);
   if (repo == null) return;
   if (action == 'reset') {
@@ -1946,14 +2705,28 @@ Future<void> handleAdminUsageAction(BuildContext context, WidgetRef ref, AdminUs
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(controller: usedController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Usado')),
+          TextField(
+            controller: usedController,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Usado'),
+          ),
           const SizedBox(height: 10),
-          TextField(controller: limitController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Limite')),
+          TextField(
+            controller: limitController,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Limite'),
+          ),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Salvar')),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Salvar'),
+        ),
       ],
     ),
   );
@@ -1999,10 +2772,17 @@ class _AdminRadarTabState extends ConsumerState<_AdminRadarTab> {
       data: (items) {
         final normalized = _search.trim().toLowerCase();
         final filtered = items.where((item) {
-          final storeName = (item['store'] is Map ? (item['store'] as Map)['name'] : '') as String? ?? '';
+          final storeName =
+              (item['store'] is Map ? (item['store'] as Map)['name'] : '')
+                  as String? ??
+              '';
           return normalized.isEmpty ||
-              (item['name'] ?? '').toString().toLowerCase().contains(normalized) ||
-              (item['term'] ?? '').toString().toLowerCase().contains(normalized) ||
+              (item['name'] ?? '').toString().toLowerCase().contains(
+                normalized,
+              ) ||
+              (item['term'] ?? '').toString().toLowerCase().contains(
+                normalized,
+              ) ||
               storeName.toLowerCase().contains(normalized);
         }).toList();
         return Column(
@@ -2014,47 +2794,92 @@ class _AdminRadarTabState extends ConsumerState<_AdminRadarTab> {
               action: _AdminCsvButton(
                 filename: 'radar.csv',
                 rows: [
-                  ['id', 'nome', 'termo', 'fonte', 'loja', 'ativa', 'ultima_execucao'],
-                  ...filtered.map((item) => [
-                        item['id'],
-                        item['name'] ?? item['term'] ?? '',
-                        item['term'] ?? '',
-                        item['source'] ?? '',
-                        (item['store'] is Map ? (item['store'] as Map)['name'] : '') ?? '',
-                        item['active'] ?? false,
-                        item['last_run_at'] ?? '',
-                      ]),
+                  [
+                    'id',
+                    'nome',
+                    'termo',
+                    'fonte',
+                    'loja',
+                    'ativa',
+                    'ultima_execucao',
+                  ],
+                  ...filtered.map(
+                    (item) => [
+                      item['id'],
+                      item['name'] ?? item['term'] ?? '',
+                      item['term'] ?? '',
+                      item['source'] ?? '',
+                      (item['store'] is Map
+                              ? (item['store'] as Map)['name']
+                              : '') ??
+                          '',
+                      item['active'] ?? false,
+                      item['last_run_at'] ?? '',
+                    ],
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: AppTokens.space3),
             if (filtered.isEmpty)
-              const AppCard(child: EmptyState(icon: LucideIcons.radar, title: 'Nenhuma busca', message: 'As buscas programadas das lojas aparecerão aqui.'))
+              const AppCard(
+                child: EmptyState(
+                  icon: LucideIcons.radar,
+                  title: 'Nenhuma busca',
+                  message: 'As buscas programadas das lojas aparecerão aqui.',
+                ),
+              )
             else
               AppCard(
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: filtered.map((item) {
-                    final store = item['store'] is Map ? item['store'] as Map : null;
+                    final store = item['store'] is Map
+                        ? item['store'] as Map
+                        : null;
                     final active = item['active'] as bool? ?? false;
                     return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
                       title: Text('${item['name'] ?? item['term'] ?? 'Busca'}'),
-                      subtitle: Text('${store?['name'] ?? item['store_id']} · ${item['source'] ?? ''} · ${_date(DateTime.tryParse(item['last_run_at'] as String? ?? ''))}'),
+                      subtitle: Text(
+                        '${store?['name'] ?? item['store_id']} · ${item['source'] ?? ''} · ${_date(DateTime.tryParse(item['last_run_at'] as String? ?? ''))}',
+                      ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Switch(
                             value: active,
-                            onChanged: (value) => handleAdminRadarAction(context, ref, item, value ? 'activate' : 'pause'),
+                            onChanged: (value) => handleAdminRadarAction(
+                              context,
+                              ref,
+                              item,
+                              value ? 'activate' : 'pause',
+                            ),
                           ),
                           PopupMenuButton<String>(
                             tooltip: 'Ações da busca',
-                            onSelected: (value) => handleAdminRadarAction(context, ref, item, value),
+                            onSelected: (value) => handleAdminRadarAction(
+                              context,
+                              ref,
+                              item,
+                              value,
+                            ),
                             itemBuilder: (context) => const [
-                              PopupMenuItem(value: 'activate', child: Text('Ativar')),
-                              PopupMenuItem(value: 'pause', child: Text('Pausar')),
-                              PopupMenuItem(value: 'delete', child: Text('Excluir')),
+                              PopupMenuItem(
+                                value: 'activate',
+                                child: Text('Ativar'),
+                              ),
+                              PopupMenuItem(
+                                value: 'pause',
+                                child: Text('Pausar'),
+                              ),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: Text('Excluir'),
+                              ),
                             ],
                           ),
                         ],
@@ -2070,7 +2895,12 @@ class _AdminRadarTabState extends ConsumerState<_AdminRadarTab> {
   }
 }
 
-Future<void> handleAdminRadarAction(BuildContext context, WidgetRef ref, Map<String, dynamic> item, String action) async {
+Future<void> handleAdminRadarAction(
+  BuildContext context,
+  WidgetRef ref,
+  Map<String, dynamic> item,
+  String action,
+) async {
   final repo = ref.read(adminRepositoryProvider);
   if (repo == null) return;
   try {
@@ -2102,7 +2932,8 @@ class _AdminMarketplaceTab extends ConsumerStatefulWidget {
   const _AdminMarketplaceTab();
 
   @override
-  ConsumerState<_AdminMarketplaceTab> createState() => _AdminMarketplaceTabState();
+  ConsumerState<_AdminMarketplaceTab> createState() =>
+      _AdminMarketplaceTabState();
 }
 
 class _AdminMarketplaceTabState extends ConsumerState<_AdminMarketplaceTab> {
@@ -2115,13 +2946,17 @@ class _AdminMarketplaceTabState extends ConsumerState<_AdminMarketplaceTab> {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => _AdminError('Erro ao carregar marketplace: $error'),
       data: (listings) {
-        final filtered = listings.where((item) => _filter == 'all' || item['status'] == _filter).toList();
+        final filtered = listings
+            .where((item) => _filter == 'all' || item['status'] == _filter)
+            .toList();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Wrap(
               spacing: 8,
-              children: ['all', 'PUBLISHED', 'PAUSED', 'REJECTED'].map((status) {
+              children: ['all', 'PUBLISHED', 'PAUSED', 'REJECTED'].map((
+                status,
+              ) {
                 return FilterPill(
                   label: status == 'all' ? 'Todos' : status,
                   selected: _filter == status,
@@ -2131,34 +2966,68 @@ class _AdminMarketplaceTabState extends ConsumerState<_AdminMarketplaceTab> {
             ),
             const SizedBox(height: AppTokens.space3),
             if (filtered.isEmpty)
-              const AppCard(child: EmptyState(icon: LucideIcons.store, title: 'Nenhum anúncio', message: 'Os anúncios do marketplace aparecerão aqui.'))
+              const AppCard(
+                child: EmptyState(
+                  icon: LucideIcons.store,
+                  title: 'Nenhum anúncio',
+                  message: 'Os anúncios do marketplace aparecerão aqui.',
+                ),
+              )
             else
               AppCard(
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: filtered.map((item) {
-                    final store = item['store'] is Map ? item['store'] as Map : null;
+                    final store = item['store'] is Map
+                        ? item['store'] as Map
+                        : null;
                     final status = item['status'] as String? ?? 'DRAFT';
                     return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
                       title: Text('${item['title'] ?? 'Anúncio'}'),
-                      subtitle: Text('${store?['name'] ?? item['store_id']} · ${Formatters.currency((item['price_cents'] as num?)?.toInt() ?? 0)}'),
+                      subtitle: Text(
+                        '${store?['name'] ?? item['store_id']} · ${Formatters.currency((item['price_cents'] as num?)?.toInt() ?? 0)}',
+                      ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           StatusBadge(
                             label: status,
-                            tone: status == 'PUBLISHED' ? BadgeTone.success : status == 'REJECTED' ? BadgeTone.danger : BadgeTone.warning,
+                            tone: status == 'PUBLISHED'
+                                ? BadgeTone.success
+                                : status == 'REJECTED'
+                                ? BadgeTone.danger
+                                : BadgeTone.warning,
                             compact: true,
                           ),
                           PopupMenuButton<String>(
                             tooltip: 'Moderar anúncio',
-                            onSelected: (value) => handleAdminMarketplaceAction(context, ref, item, value),
+                            onSelected: (value) => handleAdminMarketplaceAction(
+                              context,
+                              ref,
+                              item,
+                              value,
+                            ),
                             itemBuilder: (context) => const [
-                              PopupMenuItem(value: 'PUBLISHED', child: Text('Aprovar/publicar')),
-                              PopupMenuItem(value: 'PAUSED', child: Text('Pausar')),
-                              PopupMenuItem(value: 'REJECTED', child: Text('Rejeitar')),
-                              PopupMenuItem(value: 'delete', child: Text('Excluir')),
+                              PopupMenuItem(
+                                value: 'PUBLISHED',
+                                child: Text('Aprovar/publicar'),
+                              ),
+                              PopupMenuItem(
+                                value: 'PAUSED',
+                                child: Text('Pausar'),
+                              ),
+                              PopupMenuItem(
+                                value: 'REJECTED',
+                                child: Text('Rejeitar'),
+                              ),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: Text('Excluir'),
+                              ),
                             ],
                           ),
                         ],
@@ -2174,7 +3043,12 @@ class _AdminMarketplaceTabState extends ConsumerState<_AdminMarketplaceTab> {
   }
 }
 
-Future<void> handleAdminMarketplaceAction(BuildContext context, WidgetRef ref, Map<String, dynamic> item, String action) async {
+Future<void> handleAdminMarketplaceAction(
+  BuildContext context,
+  WidgetRef ref,
+  Map<String, dynamic> item,
+  String action,
+) async {
   final repo = ref.read(adminRepositoryProvider);
   if (repo == null) return;
   try {
@@ -2207,27 +3081,44 @@ class _AdminReferralsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ref.watch(adminReferralsProvider).when(
+    return ref
+        .watch(adminReferralsProvider)
+        .when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => _AdminError('Erro ao carregar indicações: $error'),
+          error: (error, _) =>
+              _AdminError('Erro ao carregar indicações: $error'),
           data: (items) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  const Expanded(child: Text('Códigos de indicação / "Seja sócio"')),
+                  const Expanded(
+                    child: Text('Códigos de indicação / "Seja sócio"'),
+                  ),
                   _AdminCsvButton(
                     filename: 'indicacoes.csv',
                     rows: [
-                      ['id', 'codigo', 'loja', 'status', 'recompensa_cents', 'criado_em'],
-                      ...items.map((item) => [
-                            item['id'],
-                            item['code'] ?? '',
-                            (item['store'] is Map ? (item['store'] as Map)['name'] : '') ?? '',
-                            item['status'] ?? '',
-                            item['reward_cents'] ?? 0,
-                            item['created_at'] ?? '',
-                          ]),
+                      [
+                        'id',
+                        'codigo',
+                        'loja',
+                        'status',
+                        'recompensa_cents',
+                        'criado_em',
+                      ],
+                      ...items.map(
+                        (item) => [
+                          item['id'],
+                          item['code'] ?? '',
+                          (item['store'] is Map
+                                  ? (item['store'] as Map)['name']
+                                  : '') ??
+                              '',
+                          item['status'] ?? '',
+                          item['reward_cents'] ?? 0,
+                          item['created_at'] ?? '',
+                        ],
+                      ),
                     ],
                   ),
                   const SizedBox(width: 8),
@@ -2240,29 +3131,63 @@ class _AdminReferralsTab extends ConsumerWidget {
               ),
               const SizedBox(height: AppTokens.space3),
               if (items.isEmpty)
-                const AppCard(child: EmptyState(icon: LucideIcons.users, title: 'Nenhuma indicação', message: 'Crie um código para acompanhar indicados.'))
+                const AppCard(
+                  child: EmptyState(
+                    icon: LucideIcons.users,
+                    title: 'Nenhuma indicação',
+                    message: 'Crie um código para acompanhar indicados.',
+                  ),
+                )
               else
                 AppCard(
                   padding: EdgeInsets.zero,
                   child: Column(
                     children: items.map((item) {
-                      final store = item['store'] is Map ? item['store'] as Map : null;
+                      final store = item['store'] is Map
+                          ? item['store'] as Map
+                          : null;
                       return ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
+                        ),
                         title: Text('${item['code']}'),
-                        subtitle: Text('${store?['name'] ?? item['store_id']} · ${Formatters.currency((item['reward_cents'] as num?)?.toInt() ?? 0)}'),
+                        subtitle: Text(
+                          '${store?['name'] ?? item['store_id']} · ${Formatters.currency((item['reward_cents'] as num?)?.toInt() ?? 0)}',
+                        ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            StatusBadge(label: '${item['status']}', tone: BadgeTone.info, compact: true),
+                            StatusBadge(
+                              label: '${item['status']}',
+                              tone: BadgeTone.info,
+                              compact: true,
+                            ),
                             PopupMenuButton<String>(
                               tooltip: 'Ações da indicação',
-                              onSelected: (value) => handleAdminReferralAction(context, ref, item, value),
+                              onSelected: (value) => handleAdminReferralAction(
+                                context,
+                                ref,
+                                item,
+                                value,
+                              ),
                               itemBuilder: (context) => const [
-                                PopupMenuItem(value: 'APPROVED', child: Text('Aprovar')),
-                                PopupMenuItem(value: 'PAID', child: Text('Marcar paga')),
-                                PopupMenuItem(value: 'CANCELED', child: Text('Cancelar')),
-                                PopupMenuItem(value: 'delete', child: Text('Excluir')),
+                                PopupMenuItem(
+                                  value: 'APPROVED',
+                                  child: Text('Aprovar'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'PAID',
+                                  child: Text('Marcar paga'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'CANCELED',
+                                  child: Text('Cancelar'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text('Excluir'),
+                                ),
                               ],
                             ),
                           ],
@@ -2277,7 +3202,10 @@ class _AdminReferralsTab extends ConsumerWidget {
   }
 }
 
-Future<void> showAdminReferralDialog(BuildContext context, WidgetRef ref) async {
+Future<void> showAdminReferralDialog(
+  BuildContext context,
+  WidgetRef ref,
+) async {
   final stores = ref.read(adminStoresProvider).valueOrNull ?? [];
   var storeId = stores.isNotEmpty ? stores.first.id : '';
   final codeController = TextEditingController();
@@ -2296,19 +3224,51 @@ Future<void> showAdminReferralDialog(BuildContext context, WidgetRef ref) async 
                 initialValue: storeId.isEmpty ? null : storeId,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Loja *'),
-                items: stores.map((store) => DropdownMenuItem(value: store.id, child: Text(store.name, overflow: TextOverflow.ellipsis))).toList(),
-                onChanged: (value) => setDialogState(() => storeId = value ?? storeId),
+                items: stores
+                    .map(
+                      (store) => DropdownMenuItem(
+                        value: store.id,
+                        child: Text(
+                          store.name,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) =>
+                    setDialogState(() => storeId = value ?? storeId),
               ),
               const SizedBox(height: 10),
-              TextField(controller: codeController, decoration: const InputDecoration(labelText: 'Código *', hintText: 'EXEMPLO10')),
+              TextField(
+                controller: codeController,
+                decoration: const InputDecoration(
+                  labelText: 'Código *',
+                  hintText: 'EXEMPLO10',
+                ),
+              ),
               const SizedBox(height: 10),
-              TextField(controller: rewardController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Recompensa (R\$)', prefixText: 'R\$ ')),
+              TextField(
+                controller: rewardController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Recompensa (R\$)',
+                  prefixText: 'R\$ ',
+                ),
+              ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Criar')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Criar'),
+          ),
         ],
       ),
     ),
@@ -2317,7 +3277,11 @@ Future<void> showAdminReferralDialog(BuildContext context, WidgetRef ref) async 
     final repo = ref.read(adminRepositoryProvider);
     if (repo == null) return;
     try {
-      await repo.createReferral(storeId: storeId, code: codeController.text.trim(), rewardCents: Formatters.parseCurrencyToCents(rewardController.text));
+      await repo.createReferral(
+        storeId: storeId,
+        code: codeController.text.trim(),
+        rewardCents: Formatters.parseCurrencyToCents(rewardController.text),
+      );
       ref.invalidate(adminReferralsProvider);
       if (context.mounted) AppSnackbar.success(context, 'Código criado.');
     } catch (error) {
@@ -2328,7 +3292,12 @@ Future<void> showAdminReferralDialog(BuildContext context, WidgetRef ref) async 
   rewardController.dispose();
 }
 
-Future<void> handleAdminReferralAction(BuildContext context, WidgetRef ref, Map<String, dynamic> item, String action) async {
+Future<void> handleAdminReferralAction(
+  BuildContext context,
+  WidgetRef ref,
+  Map<String, dynamic> item,
+  String action,
+) async {
   final repo = ref.read(adminRepositoryProvider);
   if (repo == null) return;
   try {
@@ -2360,10 +3329,12 @@ class _AdminNotificationsTab extends ConsumerStatefulWidget {
   const _AdminNotificationsTab();
 
   @override
-  ConsumerState<_AdminNotificationsTab> createState() => _AdminNotificationsTabState();
+  ConsumerState<_AdminNotificationsTab> createState() =>
+      _AdminNotificationsTabState();
 }
 
-class _AdminNotificationsTabState extends ConsumerState<_AdminNotificationsTab> {
+class _AdminNotificationsTabState
+    extends ConsumerState<_AdminNotificationsTab> {
   final _titleController = TextEditingController();
   final _bodyController = TextEditingController();
   String? _storeId;
@@ -2387,19 +3358,38 @@ class _AdminNotificationsTabState extends ConsumerState<_AdminNotificationsTab> 
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SectionLabel(label: 'Novo broadcast', icon: LucideIcons.send),
+              const SectionLabel(
+                label: 'Novo broadcast',
+                icon: LucideIcons.send,
+              ),
               const SizedBox(height: 10),
-              TextField(controller: _titleController, decoration: const InputDecoration(labelText: 'Título *')),
+              TextField(
+                controller: _titleController,
+                decoration: const InputDecoration(labelText: 'Título *'),
+              ),
               const SizedBox(height: 10),
-              TextField(controller: _bodyController, minLines: 3, maxLines: 5, decoration: const InputDecoration(labelText: 'Mensagem *')),
+              TextField(
+                controller: _bodyController,
+                minLines: 3,
+                maxLines: 5,
+                decoration: const InputDecoration(labelText: 'Mensagem *'),
+              ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String?>(
                 initialValue: _storeId,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Destino'),
                 items: [
-                  const DropdownMenuItem(value: null, child: Text('Todas as lojas')),
-                  ...stores.map((store) => DropdownMenuItem(value: store.id, child: Text(store.name, overflow: TextOverflow.ellipsis))),
+                  const DropdownMenuItem(
+                    value: null,
+                    child: Text('Todas as lojas'),
+                  ),
+                  ...stores.map(
+                    (store) => DropdownMenuItem(
+                      value: store.id,
+                      child: Text(store.name, overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
                 ],
                 onChanged: (value) => setState(() => _storeId = value),
               ),
@@ -2415,19 +3405,33 @@ class _AdminNotificationsTabState extends ConsumerState<_AdminNotificationsTab> 
           ),
         ),
         const SizedBox(height: AppTokens.space5),
-        const SectionLabel(label: 'Histórico de broadcasts', icon: LucideIcons.history),
+        const SectionLabel(
+          label: 'Histórico de broadcasts',
+          icon: LucideIcons.history,
+        ),
         const SizedBox(height: AppTokens.space2),
         if (history.isEmpty)
-          const AppCard(child: EmptyState(icon: LucideIcons.bell, title: 'Nenhum broadcast', message: 'As notificações enviadas aparecerão aqui.'))
+          const AppCard(
+            child: EmptyState(
+              icon: LucideIcons.bell,
+              title: 'Nenhum broadcast',
+              message: 'As notificações enviadas aparecerão aqui.',
+            ),
+          )
         else
           AppCard(
             padding: EdgeInsets.zero,
             child: Column(
               children: history.map((item) {
                 return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
                   title: Text('${item['title'] ?? ''}'),
-                  subtitle: Text('${item['body'] ?? ''} · ${_date(DateTime.tryParse(item['created_at'] as String? ?? ''))}'),
+                  subtitle: Text(
+                    '${item['body'] ?? ''} · ${_date(DateTime.tryParse(item['created_at'] as String? ?? ''))}',
+                  ),
                 );
               }).toList(),
             ),
@@ -2439,7 +3443,8 @@ class _AdminNotificationsTabState extends ConsumerState<_AdminNotificationsTab> 
   Future<void> _send() async {
     final repo = ref.read(adminRepositoryProvider);
     if (repo == null) return;
-    if (_titleController.text.trim().isEmpty || _bodyController.text.trim().isEmpty) {
+    if (_titleController.text.trim().isEmpty ||
+        _bodyController.text.trim().isEmpty) {
       AppSnackbar.error(context, 'Informe título e mensagem.');
       return;
     }
@@ -2474,30 +3479,49 @@ class _AdminWebhooksTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ref.watch(adminWebhooksProvider).when(
+    return ref
+        .watch(adminWebhooksProvider)
+        .when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => _AdminError('Erro ao carregar webhooks: $error'),
           data: (events) => events.isEmpty
-              ? const AppCard(child: EmptyState(icon: LucideIcons.webhook, title: 'Nenhum webhook', message: 'Os eventos de pagamento aparecem aqui.'))
+              ? const AppCard(
+                  child: EmptyState(
+                    icon: LucideIcons.webhook,
+                    title: 'Nenhum webhook',
+                    message: 'Os eventos de pagamento aparecem aqui.',
+                  ),
+                )
               : AppCard(
                   padding: EdgeInsets.zero,
                   child: Column(
                     children: events.map((event) {
                       return ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
+                        ),
                         leading: const Icon(LucideIcons.webhook, size: 18),
-                        title: Text('${event.provider} · ${event.eventType ?? event.eventId}'),
-                        subtitle: Text('${_date(event.createdAt)}${event.error == null ? '' : ' · ${event.error}'}'),
+                        title: Text(
+                          '${event.provider} · ${event.eventType ?? event.eventId}',
+                        ),
+                        subtitle: Text(
+                          '${_date(event.createdAt)}${event.error == null ? '' : ' · ${event.error}'}',
+                        ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             StatusBadge(
-                              label: event.processedAt != null ? 'Processado' : event.error != null ? 'Erro' : 'Pendente',
+                              label: event.processedAt != null
+                                  ? 'Processado'
+                                  : event.error != null
+                                  ? 'Erro'
+                                  : 'Pendente',
                               tone: event.processedAt != null
                                   ? BadgeTone.success
                                   : event.error != null
-                                      ? BadgeTone.danger
-                                      : BadgeTone.warning,
+                                  ? BadgeTone.danger
+                                  : BadgeTone.warning,
                               compact: true,
                             ),
                             IconButton(
@@ -2508,14 +3532,20 @@ class _AdminWebhooksTab extends ConsumerWidget {
                                 final confirmed = await ConfirmDialog.show(
                                   context,
                                   title: 'Excluir evento?',
-                                  message: 'O evento ${event.eventId} será removido permanentemente.',
+                                  message:
+                                      'O evento ${event.eventId} será removido permanentemente.',
                                   confirmLabel: 'Excluir',
                                   destructive: true,
                                 );
                                 if (!confirmed) return;
                                 await repo.deleteWebhook(event.id);
                                 ref.invalidate(adminWebhooksProvider);
-                                if (context.mounted) AppSnackbar.success(context, 'Evento excluído.');
+                                if (context.mounted) {
+                                  AppSnackbar.success(
+                                    context,
+                                    'Evento excluído.',
+                                  );
+                                }
                               },
                               icon: const Icon(LucideIcons.trash2, size: 17),
                             ),
@@ -2551,24 +3581,46 @@ class _AdminAuditTabState extends ConsumerState<_AdminAuditTab> {
       error: (error, _) => _AdminError('Erro ao carregar auditoria: $error'),
       data: (entries) {
         final normalized = _search.trim().toLowerCase();
-        final filtered = entries.where((entry) => normalized.isEmpty || entry.action.toLowerCase().contains(normalized) || entry.entity.toLowerCase().contains(normalized) || (entry.entityId ?? '-').toLowerCase().contains(normalized)).toList();
+        final filtered = entries
+            .where(
+              (entry) =>
+                  normalized.isEmpty ||
+                  entry.action.toLowerCase().contains(normalized) ||
+                  entry.entity.toLowerCase().contains(normalized) ||
+                  (entry.entityId ?? '-').toLowerCase().contains(normalized),
+            )
+            .toList();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _AdminToolbar(searchHint: 'Buscar ação, entidade ou ID...', onSearch: (value) => setState(() => _search = value)),
+            _AdminToolbar(
+              searchHint: 'Buscar ação, entidade ou ID...',
+              onSearch: (value) => setState(() => _search = value),
+            ),
             const SizedBox(height: AppTokens.space3),
             if (filtered.isEmpty)
-              const AppCard(child: EmptyState(icon: LucideIcons.scrollText, title: 'Nenhum registro', message: 'As ações administrativas aparecerão aqui.'))
+              const AppCard(
+                child: EmptyState(
+                  icon: LucideIcons.scrollText,
+                  title: 'Nenhum registro',
+                  message: 'As ações administrativas aparecerão aqui.',
+                ),
+              )
             else
               AppCard(
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: filtered.map((entry) {
                     return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
                       leading: const Icon(LucideIcons.scrollText, size: 18),
                       title: Text('${entry.action} · ${entry.entity}'),
-                      subtitle: Text('${entry.entityId ?? '-'} · ${_date(entry.createdAt)}'),
+                      subtitle: Text(
+                        '${entry.entityId ?? '-'} · ${_date(entry.createdAt)}',
+                      ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -2580,14 +3632,20 @@ class _AdminAuditTabState extends ConsumerState<_AdminAuditTab> {
                               final confirmed = await ConfirmDialog.show(
                                 context,
                                 title: 'Excluir registro de auditoria?',
-                                message: 'O registro será removido permanentemente. A exclusão será auditada.',
+                                message:
+                                    'O registro será removido permanentemente. A exclusão será auditada.',
                                 confirmLabel: 'Excluir',
                                 destructive: true,
                               );
                               if (!confirmed) return;
                               await repo.deleteAuditEntry(entry.id);
                               ref.invalidate(adminAuditProvider);
-                              if (context.mounted) AppSnackbar.success(context, 'Registro excluído.');
+                              if (context.mounted) {
+                                AppSnackbar.success(
+                                  context,
+                                  'Registro excluído.',
+                                );
+                              }
                             },
                             icon: const Icon(LucideIcons.trash2, size: 16),
                           ),
@@ -2606,7 +3664,12 @@ class _AdminAuditTabState extends ConsumerState<_AdminAuditTab> {
                               ),
                             ),
                           ),
-                          actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Fechar'))],
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(context).pop(),
+                              child: const Text('Fechar'),
+                            ),
+                          ],
                         ),
                       ),
                     );
@@ -2629,27 +3692,64 @@ class _AdminIntegrationsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ref.watch(adminIntegrationsProvider).when(
+    return ref
+        .watch(adminIntegrationsProvider)
+        .when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => _AdminError('Erro ao carregar integrações: $error'),
+          error: (error, _) =>
+              _AdminError('Erro ao carregar integrações: $error'),
           data: (status) => AppCard(
             child: Column(
               children: [
-                _IntegrationRow(name: 'Kiwify checkout', description: 'Links de checkout e ofertas', configured: status.kiwifyConfigured),
+                _IntegrationRow(
+                  name: 'Kiwify checkout',
+                  description: 'Links de checkout e ofertas',
+                  configured: status.kiwifyConfigured,
+                ),
                 const Divider(height: 20),
-                _IntegrationRow(name: 'Kiwify webhook', description: 'Assinatura HMAC do webhook', configured: status.kiwifyWebhookConfigured),
+                _IntegrationRow(
+                  name: 'Kiwify webhook',
+                  description: 'Assinatura HMAC do webhook',
+                  configured: status.kiwifyWebhookConfigured,
+                ),
                 const Divider(height: 20),
-                _IntegrationRow(name: 'Gemini / IA', description: 'Assistente e anúncios', configured: status.geminiConfigured),
+                _IntegrationRow(
+                  name: 'Gemini / IA',
+                  description: 'Assistente e anúncios',
+                  configured: status.geminiConfigured,
+                ),
                 const Divider(height: 20),
-                _IntegrationRow(name: 'Infosimples / IMEI', description: 'Consulta oficial de IMEI', configured: status.infosimplesConfigured),
+                _IntegrationRow(
+                  name: 'Infosimples / IMEI',
+                  description: 'Consulta oficial de IMEI',
+                  configured: status.infosimplesConfigured,
+                ),
                 const Divider(height: 20),
-                _IntegrationRow(name: 'Telegram', description: 'Bot de alertas', configured: status.telegramConfigured),
+                _IntegrationRow(
+                  name: 'Telegram',
+                  description: 'Bot de alertas',
+                  configured: status.telegramConfigured,
+                ),
                 const Divider(height: 20),
-                _IntegrationRow(name: 'Radar OLX (RapidAPI grátis)', description: 'RAPIDAPI_KEY + actor OLX (1.000 chamadas/mês grátis)', configured: status.olxConfigured),
+                _IntegrationRow(
+                  name: 'Radar OLX (RapidAPI grátis)',
+                  description:
+                      'RAPIDAPI_KEY + actor OLX (1.000 chamadas/mês grátis)',
+                  configured: status.olxConfigured,
+                ),
                 const Divider(height: 20),
-                _IntegrationRow(name: 'Radar Facebook (RapidAPI grátis)', description: 'RAPIDAPI_KEY + actor Facebook (200 chamadas/mês grátis)', configured: status.facebookConfigured),
+                _IntegrationRow(
+                  name: 'Radar Facebook (RapidAPI grátis)',
+                  description:
+                      'RAPIDAPI_KEY + actor Facebook (200 chamadas/mês grátis)',
+                  configured: status.facebookConfigured,
+                ),
                 const Divider(height: 20),
-                _IntegrationRow(name: 'Supabase Storage', description: 'Imagens e documentos', configured: status.supabaseStorage),
+                _IntegrationRow(
+                  name: 'Supabase Storage',
+                  description: 'Imagens e documentos',
+                  configured: status.supabaseStorage,
+                ),
                 const SizedBox(height: 12),
                 const Align(
                   alignment: Alignment.centerLeft,
@@ -2711,7 +3811,9 @@ Future<void> showAdminSecretsDialog(BuildContext context, WidgetRef ref) async {
             children: [
               const Align(
                 alignment: Alignment.centerLeft,
-                child: Text('Preencha apenas os que deseja alterar. Os valores não são exibidos depois.'),
+                child: Text(
+                  'Preencha apenas os que deseja alterar. Os valores não são exibidos depois.',
+                ),
               ),
               const SizedBox(height: 12),
               ...fields.entries.map(
@@ -2732,8 +3834,14 @@ Future<void> showAdminSecretsDialog(BuildContext context, WidgetRef ref) async {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Salvar')),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Salvar'),
+        ),
       ],
     ),
   );
@@ -2753,7 +3861,9 @@ Future<void> showAdminSecretsDialog(BuildContext context, WidgetRef ref) async {
         AppSnackbar.success(context, '$updated secret(s) atualizado(s).');
       }
     } catch (error) {
-      if (context.mounted) AppSnackbar.error(context, 'Erro ao salvar secrets: $error');
+      if (context.mounted) {
+        AppSnackbar.error(context, 'Erro ao salvar secrets: $error');
+      }
     }
   }
   for (final controller in fields.values) {
@@ -2762,7 +3872,11 @@ Future<void> showAdminSecretsDialog(BuildContext context, WidgetRef ref) async {
 }
 
 class _IntegrationRow extends StatelessWidget {
-  const _IntegrationRow({required this.name, required this.description, required this.configured});
+  const _IntegrationRow({
+    required this.name,
+    required this.description,
+    required this.configured,
+  });
 
   final String name;
   final String description;
@@ -2772,7 +3886,11 @@ class _IntegrationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(configured ? LucideIcons.checkCircle2 : LucideIcons.alertTriangle, size: 18, color: configured ? AppColors.primary : AppColors.warning),
+        Icon(
+          configured ? LucideIcons.checkCircle2 : LucideIcons.alertTriangle,
+          size: 18,
+          color: configured ? context.palette.primary : context.palette.warning,
+        ),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -2783,7 +3901,11 @@ class _IntegrationRow extends StatelessWidget {
             ],
           ),
         ),
-        StatusBadge(label: configured ? 'Configurado' : 'Pendente', tone: configured ? BadgeTone.success : BadgeTone.warning, compact: true),
+        StatusBadge(
+          label: configured ? 'Configurado' : 'Pendente',
+          tone: configured ? BadgeTone.success : BadgeTone.warning,
+          compact: true,
+        ),
       ],
     );
   }
@@ -2806,13 +3928,16 @@ class _AdminSettingsTabState extends ConsumerState<_AdminSettingsTab> {
     final settingsAsync = ref.watch(adminSettingsProvider);
     return settingsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => _AdminError('Erro ao carregar configurações: $error'),
+      error: (error, _) =>
+          _AdminError('Erro ao carregar configurações: $error'),
       data: (settings) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Expanded(child: Text('Configurações da plataforma (app_settings)')),
+              const Expanded(
+                child: Text('Configurações da plataforma (app_settings)'),
+              ),
               GradientButton(
                 label: 'Nova chave',
                 icon: LucideIcons.plus,
@@ -2822,25 +3947,44 @@ class _AdminSettingsTabState extends ConsumerState<_AdminSettingsTab> {
           ),
           const SizedBox(height: AppTokens.space3),
           if (settings.isEmpty)
-            const AppCard(child: EmptyState(icon: LucideIcons.settings, title: 'Nenhuma configuração', message: 'Adicione a primeira chave.'))
+            const AppCard(
+              child: EmptyState(
+                icon: LucideIcons.settings,
+                title: 'Nenhuma configuração',
+                message: 'Adicione a primeira chave.',
+              ),
+            )
           else
             AppCard(
               padding: EdgeInsets.zero,
               child: Column(
                 children: settings.map((setting) {
                   return ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
                     title: Text(setting.key),
-                    subtitle: Text(const JsonEncoder.withIndent('  ').convert(setting.value), maxLines: 3, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(
+                      const JsonEncoder.withIndent('  ').convert(setting.value),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     trailing: PopupMenuButton<String>(
                       tooltip: 'Ações da configuração',
-                      onSelected: (value) => handleAdminSettingAction(context, ref, setting, value),
+                      onSelected: (value) => handleAdminSettingAction(
+                        context,
+                        ref,
+                        setting,
+                        value,
+                      ),
                       itemBuilder: (context) => const [
                         PopupMenuItem(value: 'edit', child: Text('Editar')),
                         PopupMenuItem(value: 'delete', child: Text('Excluir')),
                       ],
                     ),
-                    onTap: () => showAdminSettingDialog(context, ref, setting: setting),
+                    onTap: () =>
+                        showAdminSettingDialog(context, ref, setting: setting),
                   );
                 }).toList(),
               ),
@@ -2851,27 +3995,52 @@ class _AdminSettingsTabState extends ConsumerState<_AdminSettingsTab> {
   }
 }
 
-Future<void> showAdminSettingDialog(BuildContext context, WidgetRef ref, {AdminAppSetting? setting}) async {
+Future<void> showAdminSettingDialog(
+  BuildContext context,
+  WidgetRef ref, {
+  AdminAppSetting? setting,
+}) async {
   final keyController = TextEditingController(text: setting?.key ?? '');
-  final valueController = TextEditingController(text: setting == null ? '{}' : const JsonEncoder.withIndent('  ').convert(setting.value));
+  final valueController = TextEditingController(
+    text: setting == null
+        ? '{}'
+        : const JsonEncoder.withIndent('  ').convert(setting.value),
+  );
   final result = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text(setting == null ? 'Nova configuração' : 'Editar configuração'),
+      title: Text(
+        setting == null ? 'Nova configuração' : 'Editar configuração',
+      ),
       content: SizedBox(
         width: 560,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: keyController, enabled: setting == null, decoration: const InputDecoration(labelText: 'Chave *')),
+            TextField(
+              controller: keyController,
+              enabled: setting == null,
+              decoration: const InputDecoration(labelText: 'Chave *'),
+            ),
             const SizedBox(height: 10),
-            TextField(controller: valueController, minLines: 6, maxLines: 12, decoration: const InputDecoration(labelText: 'Valor JSON *')),
+            TextField(
+              controller: valueController,
+              minLines: 6,
+              maxLines: 12,
+              decoration: const InputDecoration(labelText: 'Valor JSON *'),
+            ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Salvar')),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Salvar'),
+        ),
       ],
     ),
   );
@@ -2880,8 +4049,13 @@ Future<void> showAdminSettingDialog(BuildContext context, WidgetRef ref, {AdminA
     if (repo == null) return;
     try {
       final parsed = jsonDecode(valueController.text.trim());
-      if (parsed is! Map) throw const FormatException('O valor deve ser um objeto JSON.');
-      await repo.upsertSetting(keyController.text.trim(), Map<String, dynamic>.from(parsed));
+      if (parsed is! Map) {
+        throw const FormatException('O valor deve ser um objeto JSON.');
+      }
+      await repo.upsertSetting(
+        keyController.text.trim(),
+        Map<String, dynamic>.from(parsed),
+      );
       ref.invalidate(adminSettingsProvider);
       if (context.mounted) AppSnackbar.success(context, 'Configuração salva.');
     } catch (error) {
@@ -2892,7 +4066,12 @@ Future<void> showAdminSettingDialog(BuildContext context, WidgetRef ref, {AdminA
   valueController.dispose();
 }
 
-Future<void> handleAdminSettingAction(BuildContext context, WidgetRef ref, AdminAppSetting setting, String action) async {
+Future<void> handleAdminSettingAction(
+  BuildContext context,
+  WidgetRef ref,
+  AdminAppSetting setting,
+  String action,
+) async {
   final repo = ref.read(adminRepositoryProvider);
   if (repo == null) return;
   if (action == 'edit') {
@@ -2937,7 +4116,11 @@ class _AdminCsvButton extends StatelessWidget {
 }
 
 class _AdminToolbar extends StatelessWidget {
-  const _AdminToolbar({required this.searchHint, required this.onSearch, this.action});
+  const _AdminToolbar({
+    required this.searchHint,
+    required this.onSearch,
+    this.action,
+  });
 
   final String searchHint;
   final ValueChanged<String> onSearch;
@@ -2949,7 +4132,10 @@ class _AdminToolbar extends StatelessWidget {
       builder: (context, constraints) {
         final field = TextField(
           onChanged: onSearch,
-          decoration: InputDecoration(hintText: searchHint, prefixIcon: const Icon(LucideIcons.search, size: 18)),
+          decoration: InputDecoration(
+            hintText: searchHint,
+            prefixIcon: const Icon(LucideIcons.search, size: 18),
+          ),
         );
         if (constraints.maxWidth < 700) {
           return Column(
@@ -2983,7 +4169,7 @@ class _AdminError extends StatelessWidget {
     return AppCard(
       child: Row(
         children: [
-          const Icon(LucideIcons.alertTriangle, color: AppColors.danger),
+          Icon(LucideIcons.alertTriangle, color: context.palette.danger),
           const SizedBox(width: 10),
           Expanded(child: Text(message)),
         ],
@@ -2992,6 +4178,5 @@ class _AdminError extends StatelessWidget {
   }
 }
 
-String _date(DateTime? value) => value == null ? '-' : Formatters.dateTime(value);
-
-
+String _date(DateTime? value) =>
+    value == null ? '-' : Formatters.dateTime(value);

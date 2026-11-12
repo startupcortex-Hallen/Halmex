@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_tokens.dart';
 
 enum BadgeTone { success, warning, danger, info, neutral }
@@ -21,15 +21,13 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final (fg, bg) = switch (tone) {
-      BadgeTone.success => (AppColors.success, AppColors.successSoft),
-      BadgeTone.warning => (AppColors.warning, AppColors.warningSoft),
-      BadgeTone.danger => (AppColors.danger, AppColors.dangerSoft),
-      BadgeTone.info => (AppColors.info, AppColors.infoSoft),
-      BadgeTone.neutral => (
-          Theme.of(context).colorScheme.onSurfaceVariant,
-          Theme.of(context).colorScheme.surfaceContainerHighest,
-        ),
+      BadgeTone.success => (palette.success, palette.successSoft),
+      BadgeTone.warning => (palette.warning, palette.warningSoft),
+      BadgeTone.danger => (palette.danger, palette.dangerSoft),
+      BadgeTone.info => (palette.info, palette.infoSoft),
+      BadgeTone.neutral => (palette.textSecondary, palette.surfaceElevated),
     };
 
     return Container(
@@ -76,21 +74,22 @@ class NewBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.15),
+        color: palette.primary.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(AppTokens.radiusXs),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+        border: Border.all(color: palette.primary.withValues(alpha: 0.3)),
       ),
-      child: const Text(
+      child: Text(
         'NOVO',
         style: TextStyle(
           fontFamily: 'Sora',
           fontSize: 8,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.6,
-          color: AppColors.primary,
+          color: palette.primary,
         ),
       ),
     );

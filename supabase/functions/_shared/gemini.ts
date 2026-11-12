@@ -127,7 +127,7 @@ export function assistantPrompt(message: string, history: { role: string; conten
     .slice(-8)
     .map((item) => `${item.role === 'assistant' ? 'Assistente' : 'Usuário'}: ${item.content}`)
     .join('\n');
-  return `Você é o assistente de negociação do BriquePRO, especializado em revenda de celulares.
+  return `Você é o assistente de negociação do HALMEX, especializado em revenda de celulares.
 Seja direto, prático e ético. Não invente dados, não incentive fraude e sempre recomende conferir o IMEI.
 Histórico:
 ${context}

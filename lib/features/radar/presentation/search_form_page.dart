@@ -10,7 +10,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import '../../../core/data/brazilian_states.dart';
 import '../../../core/models/radar.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
@@ -592,12 +592,12 @@ class _Breadcrumb extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: AppColors.primarySoft,
+              color: context.palette.primarySoft,
               borderRadius: BorderRadius.circular(999),
             ),
-            child: const Row(
-              children: [
-                Icon(LucideIcons.search, size: 10, color: AppColors.primary),
+                child: Row(
+                  children: [
+                    Icon(LucideIcons.search, size: 10, color: context.palette.primary),
                 SizedBox(width: 4),
                 Text(
                   'BUSCAS',
@@ -606,7 +606,7 @@ class _Breadcrumb extends StatelessWidget {
                     fontSize: 8,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.8,
-                    color: AppColors.primary,
+                    color: context.palette.primary,
                   ),
                 ),
               ],
@@ -648,7 +648,7 @@ class _ModeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.primarySoft : Theme.of(context).colorScheme.surface,
+      color: selected ? context.palette.primarySoft : Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       child: InkWell(
         onTap: onTap,
@@ -659,7 +659,7 @@ class _ModeTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             border: Border.all(
               color: selected
-                  ? AppColors.primary.withValues(alpha: 0.45)
+                  ? context.palette.primary.withValues(alpha: 0.45)
                   : Theme.of(context).colorScheme.outlineVariant,
             ),
           ),
@@ -669,7 +669,7 @@ class _ModeTile extends StatelessWidget {
               Icon(
                 icon,
                 size: 19,
-                color: selected ? AppColors.primary : Theme.of(context).colorScheme.onSurfaceVariant,
+                color: selected ? context.palette.primary : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -682,7 +682,7 @@ class _ModeTile extends StatelessWidget {
                         fontFamily: 'Sora',
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: selected ? AppColors.primary : Theme.of(context).colorScheme.onSurface,
+                        color: selected ? context.palette.primary : Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 2),

@@ -1,6 +1,6 @@
-# Manual do Cliente — BriquePRO
+# Manual do Cliente — HALMEX
 
-Bem-vindo ao BriquePRO. Este guia cobre o acesso, a configuração das integrações e as principais rotinas do sistema.
+Bem-vindo ao HALMEX. Este guia cobre o acesso, a configuração das integrações e as principais rotinas do sistema.
 
 ## 1. Acesso ao sistema
 

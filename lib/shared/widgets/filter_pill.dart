@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_tokens.dart';
 
 class FilterPill extends StatelessWidget {
@@ -20,12 +20,13 @@ class FilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = context.palette;
     return Semantics(
       selected: selected,
       button: true,
       label: label,
       child: Material(
-        color: selected ? AppColors.primarySoft : theme.colorScheme.surface,
+        color: selected ? palette.primarySoft : theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
         child: InkWell(
           onTap: onTap,
@@ -37,7 +38,7 @@ class FilterPill extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
               border: Border.all(
                 color: selected
-                    ? AppColors.primary.withValues(alpha: 0.45)
+                    ? palette.primary.withValues(alpha: 0.45)
                     : theme.colorScheme.outlineVariant,
               ),
             ),
@@ -48,7 +49,9 @@ class FilterPill extends StatelessWidget {
                   Icon(
                     icon,
                     size: 15,
-                    color: selected ? AppColors.primary : theme.colorScheme.onSurfaceVariant,
+                    color: selected
+                        ? palette.primary
+                        : theme.colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 6),
                 ],
@@ -58,7 +61,9 @@ class FilterPill extends StatelessWidget {
                     fontFamily: 'Sora',
                     fontSize: 13,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                    color: selected ? AppColors.primary : theme.colorScheme.onSurfaceVariant,
+                    color: selected
+                        ? palette.primary
+                        : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],

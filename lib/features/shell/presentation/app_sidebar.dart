@@ -6,7 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_logo.dart';
@@ -28,16 +28,8 @@ class AppSidebar extends ConsumerWidget {
     return Container(
       width: AppTokens.sidebarWidth,
       decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? AppColors.darkSurfaceSubtle
-            : AppColors.lightSurface1,
-        border: Border(
-          right: BorderSide(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? AppColors.darkBorder
-                : AppColors.lightBorder,
-          ),
-        ),
+        color: context.palette.surfaceAlt,
+        border: Border(right: BorderSide(color: context.palette.border)),
       ),
       child: Column(
         children: [
@@ -87,6 +79,36 @@ class AppSidebar extends ConsumerWidget {
                   label: 'Otimizador de anúncios',
                   path: '/anuncios/otimizar',
                   active: _active(location, '/anuncios/otimizar'),
+                  onNavigate: onNavigate,
+                ),
+                const _Section(title: 'Cursos'),
+                _NavItem(
+                  icon: LucideIcons.graduationCap,
+                  label: 'Academy',
+                  path: '/cursos',
+                  active: location == '/cursos',
+                  badge: 'NOVO',
+                  onNavigate: onNavigate,
+                ),
+                _NavItem(
+                  icon: LucideIcons.bookOpen,
+                  label: 'Catálogo',
+                  path: '/cursos/catalogo',
+                  active: _active(location, '/cursos/catalogo'),
+                  onNavigate: onNavigate,
+                ),
+                _NavItem(
+                  icon: LucideIcons.playCircle,
+                  label: 'Meus cursos',
+                  path: '/cursos/meus',
+                  active: _active(location, '/cursos/meus'),
+                  onNavigate: onNavigate,
+                ),
+                _NavItem(
+                  icon: LucideIcons.award,
+                  label: 'Certificados',
+                  path: '/cursos/certificados',
+                  active: _active(location, '/cursos/certificados'),
                   onNavigate: onNavigate,
                 ),
                 const _Section(title: 'Meu negócio'),
@@ -161,7 +183,10 @@ class AppSidebar extends ConsumerWidget {
                   icon: LucideIcons.sparkles,
                   label: 'Melhores oportunidades',
                   path: '/monitoramento/melhores-oportunidades',
-                  active: _active(location, '/monitoramento/melhores-oportunidades'),
+                  active: _active(
+                    location,
+                    '/monitoramento/melhores-oportunidades',
+                  ),
                   onNavigate: onNavigate,
                 ),
                 _NavItem(
@@ -180,6 +205,13 @@ class AppSidebar extends ConsumerWidget {
                   onNavigate: onNavigate,
                 ),
                 const _Section(title: 'Configurações'),
+                _NavItem(
+                  icon: LucideIcons.palette,
+                  label: 'Personalizar aparência',
+                  path: '/aparencia',
+                  active: _active(location, '/aparencia'),
+                  onNavigate: onNavigate,
+                ),
                 _NavItem(
                   icon: LucideIcons.settings,
                   label: 'Configurações',
@@ -200,7 +232,14 @@ class AppSidebar extends ConsumerWidget {
                     icon: LucideIcons.shieldCheck,
                     label: 'Painel admin',
                     path: '/admin',
-                    active: _active(location, '/admin'),
+                    active: location == '/admin',
+                    onNavigate: onNavigate,
+                  ),
+                  _NavItem(
+                    icon: LucideIcons.listVideo,
+                    label: 'Administrar cursos',
+                    path: '/admin/cursos',
+                    active: _active(location, '/admin/cursos'),
                     onNavigate: onNavigate,
                   ),
                 ],
@@ -261,7 +300,9 @@ class _Section extends StatelessWidget {
           fontSize: 9,
           fontWeight: FontWeight.w800,
           letterSpacing: 1.5,
-          color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+          color: Theme.of(
+            context,
+          ).colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
         ),
       ),
     );
@@ -294,7 +335,7 @@ class _NavItem extends StatelessWidget {
         button: true,
         label: label,
         child: Material(
-          color: active ? AppColors.primarySoft : Colors.transparent,
+          color: active ? context.palette.primarySoft : Colors.transparent,
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           child: InkWell(
             borderRadius: BorderRadius.circular(AppTokens.radiusMd),
@@ -311,7 +352,7 @@ class _NavItem extends StatelessWidget {
                     icon,
                     size: 19,
                     color: active
-                        ? AppColors.primary
+                        ? context.palette.primary
                         : Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 12),
@@ -325,7 +366,7 @@ class _NavItem extends StatelessWidget {
                         fontSize: 13,
                         fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                         color: active
-                            ? AppColors.primary
+                            ? context.palette.primary
                             : Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
@@ -342,7 +383,11 @@ class _NavItem extends StatelessWidget {
 }
 
 class _NavAction extends StatelessWidget {
-  const _NavAction({required this.icon, required this.label, required this.onTap});
+  const _NavAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   final IconData icon;
   final String label;
@@ -363,7 +408,11 @@ class _NavAction extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             child: Row(
               children: [
-                Icon(icon, size: 19, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                Icon(
+                  icon,
+                  size: 19,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -386,7 +435,11 @@ class _NavAction extends StatelessWidget {
 }
 
 class _NavExternal extends StatelessWidget {
-  const _NavExternal({required this.icon, required this.label, required this.url});
+  const _NavExternal({
+    required this.icon,
+    required this.label,
+    required this.url,
+  });
 
   final IconData icon;
   final String label;
@@ -412,7 +465,11 @@ class _NavExternal extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             child: Row(
               children: [
-                Icon(icon, size: 19, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                Icon(
+                  icon,
+                  size: 19,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -450,13 +507,7 @@ class _ProfileFooter extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? AppColors.darkBorder
-                : AppColors.lightBorder,
-          ),
-        ),
+        border: Border(top: BorderSide(color: context.palette.border)),
       ),
       child: Material(
         color: Colors.transparent,
@@ -470,14 +521,14 @@ class _ProfileFooter extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 18,
-                  backgroundColor: AppColors.primarySoft,
+                  backgroundColor: context.palette.primarySoft,
                   child: Text(
                     Formatters.initials(name),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Sora',
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
+                      color: context.palette.primary,
                     ),
                   ),
                 ),
@@ -502,11 +553,11 @@ class _ProfileFooter extends StatelessWidget {
                         plan,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Sora',
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
+                          color: context.palette.primary,
                         ),
                       ),
                     ],
@@ -525,4 +576,3 @@ class _ProfileFooter extends StatelessWidget {
     );
   }
 }
-

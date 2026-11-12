@@ -6,7 +6,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/models/imei_validation.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -148,17 +148,17 @@ class _ResultCard extends StatelessWidget {
     final (icon, color, title) = switch (validation) {
       ImeiValidation(regular: true) => (
           LucideIcons.checkCircle2,
-          AppColors.success,
+          context.palette.success,
           'IMEI regular',
         ),
       ImeiValidation(regular: false) => (
           LucideIcons.xCircle,
-          AppColors.danger,
+          context.palette.danger,
           'IMEI irregular ou inválido',
         ),
       _ => (
           LucideIcons.info,
-          AppColors.warning,
+          context.palette.warning,
           'Verificação parcial',
         ),
     };
@@ -188,7 +188,7 @@ class _ResultCard extends StatelessWidget {
                   Text(
                     'Sem consulta oficial neste momento: o resultado acima não confirma restrição de roubo, perda ou furto.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.warning,
+                          color: context.palette.warning,
                         ),
                   ),
                 ],
@@ -219,16 +219,16 @@ class _Step extends StatelessWidget {
             height: 18,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.primarySoft,
+              color: context.palette.primarySoft,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
-              number,
-              style: const TextStyle(
+                  number,
+                  style: TextStyle(
                 fontFamily: 'Sora',
                 fontSize: 9,
                 fontWeight: FontWeight.w800,
-                color: AppColors.primary,
+                color: context.palette.primary,
               ),
             ),
           ),

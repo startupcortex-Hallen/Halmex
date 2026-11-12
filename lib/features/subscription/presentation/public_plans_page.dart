@@ -7,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/models/plan.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -53,13 +53,13 @@ class PublicPlansPage extends ConsumerWidget {
                     children: [
                       const SizedBox(height: 24),
                       Text(
-                        'PLANOS BRIQUEPRO',
+                        'PLANOS HALMEX',
                         style: TextStyle(
                           fontFamily: 'Sora',
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 2,
-                          color: AppColors.primary,
+                          color: context.palette.primary,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -135,7 +135,7 @@ class PublicPlansPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 40),
                       Text(
-                        '© ${DateTime.now().year} BriquePRO. Todos os direitos reservados.',
+                        '© ${DateTime.now().year} HALMEX. Todos os direitos reservados.',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 24),
@@ -176,7 +176,7 @@ class _PlanCard extends StatelessWidget {
             Formatters.currency(plan.priceCents),
             style: Theme.of(context).textTheme.displaySmall?.copyWith(
                   fontFamily: 'Outfit',
-                  color: AppColors.primary,
+                  color: context.palette.primary,
                 ),
           ),
           Text(
@@ -248,7 +248,7 @@ class _Limit extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         children: [
-          const Icon(LucideIcons.check, size: 13, color: AppColors.primary),
+          Icon(LucideIcons.check, size: 13, color: context.palette.primary),
           const SizedBox(width: 6),
           Expanded(child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
           Text(

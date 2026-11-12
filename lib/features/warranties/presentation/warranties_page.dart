@@ -5,7 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/models/warranty.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
@@ -145,7 +145,7 @@ class _WarrantiesPageState extends ConsumerState<WarrantiesPage> {
                         value: '${warranties.where((e) => e.computedStatus == WarrantyStatus.expiring).length}',
                         footer: 'Próximos 7 dias',
                         icon: LucideIcons.clock,
-                        valueColor: AppColors.warning,
+                        valueColor: context.palette.warning,
                         compact: true,
                       ),
                       StatCard(
@@ -371,20 +371,20 @@ class _WarrantyCard extends ConsumerWidget {
             height: 46,
             decoration: BoxDecoration(
               color: status == WarrantyStatus.expired
-                  ? AppColors.dangerSoft
+                  ? context.palette.dangerSoft
                   : status == WarrantyStatus.expiring
-                      ? AppColors.warningSoft
-                      : AppColors.successSoft,
+                      ? context.palette.warningSoft
+                      : context.palette.successSoft,
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             ),
             child: Icon(
               status == WarrantyStatus.expired ? LucideIcons.shieldOff : LucideIcons.shield,
               size: 21,
               color: status == WarrantyStatus.expired
-                  ? AppColors.danger
+                  ? context.palette.danger
                   : status == WarrantyStatus.expiring
-                      ? AppColors.warning
-                      : AppColors.success,
+                      ? context.palette.warning
+                      : context.palette.success,
             ),
           ),
           const SizedBox(width: 12),

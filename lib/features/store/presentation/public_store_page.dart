@@ -7,7 +7,7 @@ import '../../../core/models/product.dart';
 import '../../../core/models/store.dart';
 import '../../../core/models/store_photo.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -62,10 +62,15 @@ class _Storefront extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.sizeOf(context).width < AppTokens.mobileBreakpoint;
+    final palette = context.palette;
     final visibleProducts = store.syncProducts
         ? products.where((product) => product.stockQuantity > 0).toList()
         : products;
-    final accent = _hexColor(store.primaryColor);
+    final accent = _hexColor(store.primaryColor, palette.primary);
+    final accentForeground =
+        ThemeData.estimateBrightnessForColor(accent) == Brightness.light
+            ? Colors.black
+            : Colors.white;
     final address = [
       store.street,
       store.addressNumber,
@@ -78,33 +83,41 @@ class _Storefront extends StatelessWidget {
         SliverAppBar(
           expandedHeight: isMobile ? 220 : 300,
           pinned: true,
-          backgroundColor: AppColors.darkBg,
+          backgroundColor: palette.surfaceSubtle,
           foregroundColor: Colors.white,
           flexibleSpace: FlexibleSpaceBar(
             background: Stack(
               fit: StackFit.expand,
               children: [
                 store.coverUrl == null
-                    ? const DecoratedBox(
+                    ? DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [Color(0xFF1F1F1F), Color(0xFF111111)],
+                            colors: [
+                              context.palette.surfaceElevated,
+                              context.palette.background,
+                            ],
                           ),
                         ),
                       )
                     : Image.network(
                         store.coverUrl!,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const ColoredBox(color: AppColors.darkBg),
+                        errorBuilder: (_, __, ___) => ColoredBox(color: palette.surfaceSubtle),
                       ),
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Colors.transparent, Colors.black87],
+                      stops: [0, 0.35, 1],
+                      colors: [
+                        Colors.black54,
+                        Colors.transparent,
+                        Colors.black87,
+                      ],
                     ),
                   ),
                 ),
@@ -129,7 +142,7 @@ class _Storefront extends StatelessWidget {
                       children: [
                         CircleAvatar(
                           radius: isMobile ? 32 : 42,
-                          backgroundColor: Colors.white,
+                          backgroundColor: palette.surface,
                           child: store.logoUrl == null
                               ? const AppLogo(compact: true, height: 40)
                               : ClipOval(
@@ -199,9 +212,12 @@ class _Storefront extends StatelessWidget {
                               child: Image.network(
                                 photos[index].url,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const ColoredBox(
-                                  color: AppColors.darkSurface,
-                                  child: Icon(LucideIcons.imageOff, color: Colors.white54),
+                                errorBuilder: (_, __, ___) => ColoredBox(
+                                  color: context.palette.surface,
+                                  child: Icon(
+                                    LucideIcons.imageOff,
+                                    color: context.palette.textMuted,
+                                  ),
                                 ),
                               ),
                             ),
@@ -216,12 +232,12 @@ class _Storefront extends StatelessWidget {
                         child: FilledButton.icon(
                           style: FilledButton.styleFrom(
                             backgroundColor: accent,
-                            foregroundColor: Colors.white,
+                            foregroundColor: accentForeground,
                             minimumSize: const Size(0, AppTokens.touchButton),
                           ),
                           onPressed: () async {
                             final uri = Uri.parse(
-                              'https://wa.me/${store.whatsapp}?text=Olá! Vi sua loja no BriquePRO.',
+                              'https://wa.me/${store.whatsapp}?text=Olá! Vi sua loja no HALMEX.',
                             );
                             await launchUrl(uri, mode: LaunchMode.externalApplication);
                           },
@@ -272,7 +288,7 @@ class _Storefront extends StatelessWidget {
                     const SizedBox(height: 40),
                     Center(
                       child: Text(
-                        'Vitrine criada com BriquePRO',
+                        'Vitrine criada com HALMEX',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
@@ -427,11 +443,11 @@ class _PublicProductCardState extends State<_PublicProductCard> {
   }
 }
 
-Color _hexColor(String? value) {
+Color _hexColor(String? value, Color fallback) {
   final hex = (value ?? '').replaceAll('#', '').trim();
   if (hex.length == 6) {
     final parsed = int.tryParse(hex, radix: 16);
     if (parsed != null) return Color(0xFF000000 | parsed);
   }
-  return AppColors.primary;
+  return fallback;
 }

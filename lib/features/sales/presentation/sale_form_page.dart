@@ -8,7 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/models/product.dart';
 import '../../../core/models/sale.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
@@ -531,7 +531,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                         Text(
                           Formatters.currency(_total),
                           style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                                color: AppColors.primary,
+                                color: context.palette.primary,
                               ),
                         ),
                         Text(
@@ -596,12 +596,12 @@ class _Breadcrumb extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: AppColors.primarySoft,
+              color: context.palette.primarySoft,
               borderRadius: BorderRadius.circular(999),
             ),
-            child: const Row(
-              children: [
-                Icon(LucideIcons.shoppingCart, size: 10, color: AppColors.primary),
+                child: Row(
+                  children: [
+                    Icon(LucideIcons.shoppingCart, size: 10, color: context.palette.primary),
                 SizedBox(width: 4),
                 Text(
                   'VENDAS',
@@ -610,7 +610,7 @@ class _Breadcrumb extends StatelessWidget {
                     fontSize: 8,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.8,
-                    color: AppColors.primary,
+                    color: context.palette.primary,
                   ),
                 ),
               ],
@@ -650,7 +650,7 @@ class _ChoiceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.primarySoft : Theme.of(context).colorScheme.surface,
+      color: selected ? context.palette.primarySoft : Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       child: InkWell(
         onTap: onTap,
@@ -662,7 +662,7 @@ class _ChoiceTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             border: Border.all(
               color: selected
-                  ? AppColors.primary.withValues(alpha: 0.45)
+                  ? context.palette.primary.withValues(alpha: 0.45)
                   : Theme.of(context).colorScheme.outlineVariant,
             ),
           ),
@@ -671,7 +671,7 @@ class _ChoiceTile extends StatelessWidget {
               Icon(
                 icon,
                 size: 18,
-                color: selected ? AppColors.primary : Theme.of(context).colorScheme.onSurfaceVariant,
+                color: selected ? context.palette.primary : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -681,7 +681,7 @@ class _ChoiceTile extends StatelessWidget {
                     fontFamily: 'Sora',
                     fontSize: 12,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                    color: selected ? AppColors.primary : Theme.of(context).colorScheme.onSurface,
+                    color: selected ? context.palette.primary : Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -711,7 +711,7 @@ class _PaymentTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.primarySoft : Theme.of(context).colorScheme.surface,
+      color: selected ? context.palette.primarySoft : Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
       child: InkWell(
         onTap: onTap,
@@ -722,7 +722,7 @@ class _PaymentTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             border: Border.all(
               color: selected
-                  ? AppColors.primary.withValues(alpha: 0.45)
+                  ? context.palette.primary.withValues(alpha: 0.45)
                   : Theme.of(context).colorScheme.outlineVariant,
             ),
           ),
@@ -731,7 +731,7 @@ class _PaymentTile extends StatelessWidget {
               Icon(
                 icon,
                 size: 19,
-                color: selected ? AppColors.primary : Theme.of(context).colorScheme.onSurfaceVariant,
+                color: selected ? context.palette.primary : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -744,7 +744,7 @@ class _PaymentTile extends StatelessWidget {
                         fontFamily: 'Sora',
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: selected ? AppColors.primary : Theme.of(context).colorScheme.onSurface,
+                        color: selected ? context.palette.primary : Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
@@ -752,7 +752,7 @@ class _PaymentTile extends StatelessWidget {
                 ),
               ),
               if (selected)
-                const Icon(LucideIcons.checkCircle2, size: 18, color: AppColors.primary),
+                Icon(LucideIcons.checkCircle2, size: 18, color: context.palette.primary),
             ],
           ),
         ),

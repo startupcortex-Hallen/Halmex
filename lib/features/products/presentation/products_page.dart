@@ -5,7 +5,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/models/product.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
@@ -152,7 +152,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                         value: Formatters.currency(potentialProfit),
                         footer: 'Se vender todo o estoque',
                         icon: LucideIcons.trendingUp,
-                        valueColor: AppColors.primary,
+                        valueColor: context.palette.primary,
                         compact: isMobile,
                       ),
                       StatCard(
@@ -413,7 +413,7 @@ class _ProductRow extends ConsumerWidget {
             child: AmountText(
               product.profitCents,
               fontSize: 14,
-              color: AppColors.primary,
+              color: context.palette.primary,
             ),
           ),
           SizedBox(
@@ -425,8 +425,8 @@ class _ProductRow extends ConsumerWidget {
                   height: 36,
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primarySoft,
-                      foregroundColor: AppColors.primary,
+                      backgroundColor: context.palette.primarySoft,
+                      foregroundColor: context.palette.primary,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                     ),
                     onPressed: product.stockQuantity > 0
@@ -573,12 +573,12 @@ class _ProductMobileCard extends ConsumerWidget {
                       child: Align(
                         alignment: Alignment.centerRight,
                         child: Text(
-                          'Lucro ${Formatters.currency(product.profitCents)}',
-                          style: const TextStyle(
+                                'Lucro ${Formatters.currency(product.profitCents)}',
+                                style: TextStyle(
                             fontFamily: 'Sora',
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
+                            color: context.palette.primary,
                           ),
                         ),
                       ),

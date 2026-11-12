@@ -23,3 +23,14 @@ verify_jwt = false
 
 [functions.kiwify-webhook]
 verify_jwt = false
+
+[functions.academy-api]
+# O gateway não valida JWT porque a verificação pública de certificado é
+# anônima. Toda ação autenticada valida o usuário dentro da função.
+verify_jwt = false
+
+[functions.academy-video-webhook]
+verify_jwt = false
+
+[functions.academy-video-auth]
+verify_jwt = false

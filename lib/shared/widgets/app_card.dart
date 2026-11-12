@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_tokens.dart';
 
 class AppCard extends StatelessWidget {
@@ -21,33 +21,23 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = context.palette;
     final content = Container(
       padding: padding,
       decoration: BoxDecoration(
-        gradient: gradient
-            ? (isDark ? AppColors.cardGradientDark : AppColors.cardGradientLight)
-            : null,
-        color: gradient ? null : Theme.of(context).colorScheme.surface,
+        gradient: gradient ? palette.cardGradient : null,
+        color: gradient ? null : palette.surface,
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        border: Border.all(
-          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-        ),
-        boxShadow: isDark
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.28),
-                  blurRadius: 24,
-                  offset: const Offset(0, 14),
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: const Color(0xFF0F1410).withValues(alpha: 0.06),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+        border: Border.all(color: palette.border),
+        boxShadow: [
+          BoxShadow(
+            color: palette.shadow.withValues(
+              alpha: palette.isDark ? 0.28 : 0.06,
+            ),
+            blurRadius: palette.isDark ? 24 : 20,
+            offset: Offset(0, palette.isDark ? 14 : 8),
+          ),
+        ],
       ),
       child: child,
     );

@@ -165,7 +165,7 @@ begin
   insert into public.marketplace_listings (
     store_id, product_id, source, title, description, price_cents, status, published_at
   ) values (
-    v_product.store_id, p_product_id, 'BRIQUEPRO', v_product.name,
+    v_product.store_id, p_product_id, 'HALMEX', v_product.name,
     coalesce(nullif(p_description, ''), v_product.description),
     greatest(coalesce(p_price_cents, v_product.price_cents), 0),
     'PUBLISHED', now()

@@ -1,6 +1,6 @@
-﻿# Auditoria BriquePRO — 05/11/2026
+# Auditoria HALMEX — 05/11/2026
 
-Auditoria executada contra o projeto local e a conta autorizada do BriquePRO original.
+Auditoria executada contra o projeto local e a conta autorizada do HALMEX original.
 Nenhuma credencial ou token é registrada neste documento.
 
 ## 1. Diagnóstico inicial
@@ -187,7 +187,7 @@ Esses módulos não devem ser criados para paridade.
 - `flutter build web --release`: sucesso.
 - `flutter build apk --release`: sucesso (67,0 MB).
 - `aapt`: `INTERNET`, `POST_NOTIFICATIONS`, localização, câmera e rede.
-- `apksigner`: certificado BriquePRO, não debug.
+- `apksigner`: certificado HALMEX, não debug.
 - APK final reinstalado no Pixel_8 e app limpo na tela de login.
 
 ## 9. O que ainda falta

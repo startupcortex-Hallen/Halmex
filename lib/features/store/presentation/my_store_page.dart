@@ -13,7 +13,7 @@ import '../../../core/data/brazilian_states.dart';
 import '../../../core/models/store.dart';
 import '../../../core/models/store_photo.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/public_links.dart';
@@ -318,7 +318,7 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
               AppCard(
                 child: Row(
                   children: [
-                    const Icon(LucideIcons.store, size: 18, color: AppColors.primary),
+                    Icon(LucideIcons.store, size: 18, color: context.palette.primary),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -346,7 +346,7 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                         children: [
                           Row(
                             children: [
-                              const Icon(LucideIcons.link, size: 18, color: AppColors.primary),
+                              Icon(LucideIcons.link, size: 18, color: context.palette.primary),
                               const SizedBox(width: 8),
                               Text(
                                 'Link público da vitrine',
@@ -359,7 +359,7 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                             link ?? 'Configure PUBLIC_APP_URL no build para gerar o link.',
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                   color: link == null
-                                      ? AppColors.warning
+                                      ? context.palette.warning
                                       : Theme.of(context).colorScheme.onSurface,
                                 ),
                           ),
@@ -426,14 +426,14 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                                 child: Container(
                                   width: 88,
                                   height: 88,
-                                  color: AppColors.primarySoft,
+                                  color: context.palette.primarySoft,
                                   child: RemoteImage(
                                     url: _logoController.text,
-                                    placeholder: const Icon(
-                                      LucideIcons.store,
-                                      size: 32,
-                                      color: AppColors.primary,
-                                    ),
+                            placeholder: Icon(
+                              LucideIcons.store,
+                              size: 32,
+                              color: context.palette.primary,
+                            ),
                                   ),
                                 ),
                               ),
@@ -741,7 +741,7 @@ class _MyStorePageState extends ConsumerState<MyStorePage> {
                       initialValue: _ctaPreset,
                       decoration: const InputDecoration(labelText: 'Cor de destaque'),
                       items: const [
-                        DropdownMenuItem(value: 'briquepro', child: Text('Verde BriquePRO')),
+                        DropdownMenuItem(value: 'briquepro', child: Text('Verde HALMEX')),
                         DropdownMenuItem(value: 'azul', child: Text('Azul')),
                         DropdownMenuItem(value: 'roxo', child: Text('Roxo')),
                         DropdownMenuItem(value: 'terracota', child: Text('Terracota')),
@@ -987,6 +987,7 @@ class _StorePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1012,7 +1013,7 @@ class _StorePreview extends StatelessWidget {
               border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.25),
+                  color: palette.shadow.withValues(alpha: 0.25),
                   blurRadius: 24,
                   offset: const Offset(0, 12),
                 ),
@@ -1021,14 +1022,14 @@ class _StorePreview extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(24),
               child: Container(
-                color: const Color(0xFFF6F7F5),
+                color: palette.background,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
                       height: 96,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1F1F1F),
+                        color: palette.surfaceElevated,
                         image: store.coverUrl == null
                             ? null
                             : DecorationImage(
@@ -1044,7 +1045,7 @@ class _StorePreview extends StatelessWidget {
                           children: [
                             CircleAvatar(
                               radius: 20,
-                              backgroundColor: Colors.white,
+                              backgroundColor: palette.surface,
                               child: ClipOval(
                                 child: RemoteImage(
                                   url: store.logoUrl,
@@ -1058,11 +1059,11 @@ class _StorePreview extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 store.name,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'Sora',
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
-                                  color: Colors.white,
+                                  color: palette.textPrimary,
                                 ),
                               ),
                             ),
@@ -1079,10 +1080,10 @@ class _StorePreview extends StatelessWidget {
                             store.description.isEmpty ? 'Sua vitrine comercial' : store.description,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Sora',
                               fontSize: 10,
-                              color: Color(0xFF4A524A),
+                              color: palette.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -1091,9 +1092,9 @@ class _StorePreview extends StatelessWidget {
                                   margin: const EdgeInsets.only(bottom: 8),
                                   padding: const EdgeInsets.all(8),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: palette.surface,
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: const Color(0x1A0F1410)),
+                                    border: Border.all(color: palette.border),
                                   ),
                                   child: Row(
                                     children: [
@@ -1104,10 +1105,11 @@ class _StorePreview extends StatelessWidget {
                                           product.name,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontFamily: 'Sora',
                                             fontSize: 9,
                                             fontWeight: FontWeight.w600,
+                                            color: palette.textPrimary,
                                           ),
                                         ),
                                       ),

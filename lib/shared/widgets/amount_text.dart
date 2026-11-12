@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/utils/formatters.dart';
 
 class AmountText extends StatelessWidget {
@@ -30,7 +30,7 @@ class AmountText extends StatelessWidget {
         letterSpacing: -0.2,
         color: color ??
             (valueInCents < 0
-                ? AppColors.danger
+                ? context.palette.danger
                 : Theme.of(context).colorScheme.onSurface),
       ),
     );

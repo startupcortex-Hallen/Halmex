@@ -1,7 +1,6 @@
 ﻿import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
 import '../config/app_config.dart';
@@ -27,6 +26,8 @@ import '../repositories/app_repository.dart';
 import '../repositories/demo_repository.dart';
 import '../repositories/supabase_repository.dart';
 import 'auth_controller.dart';
+
+export 'appearance_providers.dart';
 
 final supabaseClientProvider = Provider<SupabaseClient?>((ref) {
   if (!AppConfig.isConfigured) return null;
@@ -269,35 +270,6 @@ final adGenerationsProvider = FutureProvider<List<AdGeneration>>((ref) async {
   return ref.watch(repositoryProvider).getAdGenerations();
 });
 
-
-class ThemeModeController extends StateNotifier<ThemeMode> {
-  ThemeModeController() : super(ThemeMode.dark) {
-    _load();
-  }
-
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    switch (prefs.getString('theme_mode')) {
-      case 'light':
-        state = ThemeMode.light;
-        break;
-      case 'system':
-        state = ThemeMode.system;
-        break;
-      default:
-        state = ThemeMode.dark;
-    }
-  }
-
-  Future<void> setMode(ThemeMode mode) async {
-    state = mode;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('theme_mode', mode.name);
-  }
-}
-
-final themeModeProvider =
-    StateNotifierProvider<ThemeModeController, ThemeMode>((ref) => ThemeModeController());
 
 final publicStoreProvider = FutureProvider.family<Store, String>((ref, slug) async {
   return ref.watch(repositoryProvider).getPublicStore(slug);

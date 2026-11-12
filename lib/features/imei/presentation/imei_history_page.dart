@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -56,15 +56,15 @@ class ImeiHistoryPage extends ConsumerWidget {
                   final result = item['result'] as String? ?? '';
                   final createdAt = DateTime.tryParse(item['created_at'] as String? ?? '');
                   final color = regular == true
-                      ? AppColors.success
+                      ? context.palette.success
                       : regular == false
-                          ? AppColors.danger
-                          : AppColors.warning;
+                          ? context.palette.danger
+                          : context.palette.warning;
                   final softColor = regular == true
-                      ? AppColors.successSoft
+                      ? context.palette.successSoft
                       : regular == false
-                          ? AppColors.dangerSoft
-                          : AppColors.warningSoft;
+                          ? context.palette.dangerSoft
+                          : context.palette.warningSoft;
                   final icon = regular == true
                       ? LucideIcons.checkCircle2
                       : regular == false

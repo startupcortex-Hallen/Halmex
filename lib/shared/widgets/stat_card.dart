@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_tokens.dart';
 import 'app_card.dart';
 
@@ -162,7 +162,7 @@ class ProgressStatCard extends StatelessWidget {
               value: progress.clamp(0, 1),
               minHeight: 5,
               backgroundColor: Theme.of(context).colorScheme.outlineVariant,
-              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+              valueColor: AlwaysStoppedAnimation<Color>(context.palette.primary),
             ),
           ),
         ],

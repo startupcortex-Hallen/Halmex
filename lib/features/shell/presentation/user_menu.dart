@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
@@ -29,13 +29,13 @@ Future<void> showUserMenu(BuildContext context, WidgetRef ref) async {
                 children: [
                   CircleAvatar(
                     radius: 24,
-                    backgroundColor: AppColors.primarySoft,
+                    backgroundColor: context.palette.primarySoft,
                     child: Text(
                       Formatters.initials(user?.name ?? 'Loja'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Sora',
                         fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
+                        color: context.palette.primary,
                       ),
                     ),
                   ),
@@ -55,11 +55,11 @@ Future<void> showUserMenu(BuildContext context, WidgetRef ref) async {
                         if (store != null)
                           Text(
                             '${store.planName} · ${store.name}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Sora',
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.primary,
+                              color: context.palette.primary,
                             ),
                           ),
                       ],
@@ -151,7 +151,7 @@ class _MenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = danger ? AppColors.danger : Theme.of(context).colorScheme.onSurface;
+    final color = danger ? context.palette.danger : Theme.of(context).colorScheme.onSurface;
     return ListTile(
       contentPadding: EdgeInsets.zero,
       minLeadingWidth: 22,

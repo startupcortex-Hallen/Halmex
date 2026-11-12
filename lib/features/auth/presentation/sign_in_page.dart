@@ -5,7 +5,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../shared/widgets/gradient_button.dart';
@@ -58,7 +58,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
             Semantics(
               header: true,
               child: Text(
-                'Entrar no BriquePRO',
+                'Entrar no HALMEX',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
@@ -147,17 +147,19 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.infoSoft,
+                  color: context.palette.infoSoft,
                   borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                  border: Border.all(color: AppColors.info.withValues(alpha: 0.25)),
+                  border: Border.all(
+                    color: context.palette.info.withValues(alpha: 0.25),
+                  ),
                 ),
-                child: const Text(
+                child: Text(
                   'Modo demonstração: qualquer e-mail e senha entram no ambiente local.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: 'Sora',
                     fontSize: 10,
-                    color: AppColors.info,
+                    color: context.palette.info,
                   ),
                 ),
               ),

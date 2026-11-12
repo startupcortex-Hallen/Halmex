@@ -6,7 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/models/fiado.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
@@ -254,22 +254,22 @@ class _FiadoFormPageState extends ConsumerState<FiadoFormPage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
+                      color: context.palette.primarySoft,
                       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+                      border: Border.all(color: context.palette.primary.withValues(alpha: 0.25)),
                     ),
                     child: Row(
                       children: [
-                        const Icon(LucideIcons.calculator, size: 18, color: AppColors.primary),
+                        Icon(LucideIcons.calculator, size: 18, color: context.palette.primary),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Valor financiado: ${Formatters.currency(_financed)}',
-                            style: const TextStyle(
+                        'Valor financiado: ${Formatters.currency(_financed)}',
+                        style: TextStyle(
                               fontFamily: 'Sora',
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
+                              color: context.palette.primary,
                             ),
                           ),
                         ),
@@ -328,12 +328,12 @@ class _Breadcrumb extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: AppColors.primarySoft,
+              color: context.palette.primarySoft,
               borderRadius: BorderRadius.circular(999),
             ),
-            child: const Row(
-              children: [
-                Icon(LucideIcons.coins, size: 10, color: AppColors.primary),
+                child: Row(
+                  children: [
+                    Icon(LucideIcons.coins, size: 10, color: context.palette.primary),
                 SizedBox(width: 4),
                 Text(
                   'FIADOS',
@@ -342,7 +342,7 @@ class _Breadcrumb extends StatelessWidget {
                     fontSize: 8,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.8,
-                    color: AppColors.primary,
+                    color: context.palette.primary,
                   ),
                 ),
               ],

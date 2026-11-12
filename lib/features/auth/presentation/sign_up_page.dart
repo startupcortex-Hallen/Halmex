@@ -57,7 +57,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Comece grátis no BriquePRO',
+              'Comece grátis no HALMEX',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.headlineMedium,
             ),

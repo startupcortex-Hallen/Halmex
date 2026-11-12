@@ -5,7 +5,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/models/sale.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/receipt_actions.dart';
@@ -128,7 +128,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                         value: Formatters.currency(profit),
                         footer: 'Resultado líquido',
                         icon: LucideIcons.dollarSign,
-                        valueColor: AppColors.primary,
+                        valueColor: context.palette.primary,
                         compact: isMobile,
                       ),
                       StatCard(
@@ -279,7 +279,7 @@ class _SalesTable extends ConsumerWidget {
                   width: 80,
                   child: Align(
                     alignment: Alignment.centerRight,
-                    child: AmountText(sale.profitCents, fontSize: 13, color: AppColors.primary),
+                    child: AmountText(sale.profitCents, fontSize: 13, color: context.palette.primary),
                   ),
                 ),
                 SizedBox(
@@ -336,8 +336,8 @@ class _SaleMobileCard extends ConsumerWidget {
           Row(
             children: [
               CircleAvatar(
-                backgroundColor: AppColors.primarySoft,
-                child: const Icon(LucideIcons.shoppingBag, size: 18, color: AppColors.primary),
+                backgroundColor: context.palette.primarySoft,
+                child: Icon(LucideIcons.shoppingBag, size: 18, color: context.palette.primary),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -391,12 +391,12 @@ class _SaleMobileCard extends ConsumerWidget {
                     ),
                     const Spacer(),
                     Text(
-                      'Lucro ${Formatters.currency(sale.profitCents)}',
-                      style: const TextStyle(
+                        'Lucro ${Formatters.currency(sale.profitCents)}',
+                        style: TextStyle(
                         fontFamily: 'Sora',
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
+                        color: context.palette.primary,
                       ),
                     ),
                     const SizedBox(width: 4),

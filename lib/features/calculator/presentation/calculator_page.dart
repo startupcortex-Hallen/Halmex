@@ -5,7 +5,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/models/product.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -219,7 +219,7 @@ class _CalculatorPageState extends ConsumerState<CalculatorPage> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(LucideIcons.calculator, size: 18, color: AppColors.primary),
+                      Icon(LucideIcons.calculator, size: 18, color: context.palette.primary),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -260,13 +260,13 @@ class _CalculatorPageState extends ConsumerState<CalculatorPage> {
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.warningSoft,
+                  color: context.palette.warningSoft,
                   borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+                  border: Border.all(color: context.palette.warning.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(LucideIcons.alertTriangle, size: 18, color: AppColors.warning),
+                    Icon(LucideIcons.alertTriangle, size: 18, color: context.palette.warning),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -306,21 +306,21 @@ class _CalculatorPageState extends ConsumerState<CalculatorPage> {
                         child: _ResultTile(
                           label: 'Lucro por unidade',
                           value: Formatters.currency(_unitProfit),
-                          color: _unitProfit >= 0 ? AppColors.primary : AppColors.danger,
+                          color: _unitProfit >= 0 ? context.palette.primary : context.palette.danger,
                         ),
                       ),
                       Expanded(
                         child: _ResultTile(
                           label: 'Lucro do lote',
                           value: Formatters.currency(_lotProfit),
-                          color: _lotProfit >= 0 ? AppColors.primary : AppColors.danger,
+                          color: _lotProfit >= 0 ? context.palette.primary : context.palette.danger,
                         ),
                       ),
                       Expanded(
                         child: _ResultTile(
                           label: 'Margem praticada',
                           value: Formatters.percent(_practicedMargin, decimals: 1),
-                          color: _practicedMargin >= _margin ? AppColors.primary : AppColors.warning,
+                          color: _practicedMargin >= _margin ? context.palette.primary : context.palette.warning,
                         ),
                       ),
                     ],
@@ -331,17 +331,17 @@ class _CalculatorPageState extends ConsumerState<CalculatorPage> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.dangerSoft,
+                        color: context.palette.dangerSoft,
                         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                        border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
+                        border: Border.all(color: context.palette.danger.withValues(alpha: 0.3)),
                       ),
-                      child: const Text(
-                        'O preço praticado está abaixo do mínimo sugerido para a margem desejada.',
-                        style: TextStyle(
+                child: Text(
+                  'O preço praticado está abaixo do mínimo sugerido para a margem desejada.',
+                  style: TextStyle(
                           fontFamily: 'Sora',
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.danger,
+                          color: context.palette.danger,
                         ),
                       ),
                     ),
@@ -391,7 +391,7 @@ class _ResultTile extends StatelessWidget {
             fontFamily: 'Outfit',
             fontSize: highlight ? 26 : 20,
             fontWeight: FontWeight.w700,
-            color: color ?? (highlight ? AppColors.primary : Theme.of(context).colorScheme.onSurface),
+            color: color ?? (highlight ? context.palette.primary : Theme.of(context).colorScheme.onSurface),
           ),
         ),
       ],

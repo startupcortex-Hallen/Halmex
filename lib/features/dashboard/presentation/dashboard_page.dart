@@ -8,7 +8,7 @@ import '../../../core/models/dashboard_stats.dart';
 import '../../../core/models/product.dart';
 import '../../../core/models/sale.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/amount_text.dart';
@@ -54,7 +54,7 @@ class DashboardPage extends ConsumerWidget {
             error: (error, _) => AppCard(
               child: Row(
                 children: [
-                  const Icon(LucideIcons.alertTriangle, color: AppColors.danger),
+                  Icon(LucideIcons.alertTriangle, color: context.palette.danger),
                   const SizedBox(width: 10),
                   Expanded(child: Text('Não foi possível carregar o painel: $error')),
                 ],
@@ -234,7 +234,7 @@ class _GoalCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.target, size: 18, color: AppColors.primary),
+              Icon(LucideIcons.target, size: 18, color: context.palette.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -273,7 +273,7 @@ class _GoalCard extends ConsumerWidget {
               value: progress,
               minHeight: 8,
               backgroundColor: Theme.of(context).colorScheme.outlineVariant,
-              valueColor: const AlwaysStoppedAnimation(AppColors.primary),
+              valueColor: AlwaysStoppedAnimation(context.palette.primary),
             ),
           ),
           const SizedBox(height: 14),
@@ -360,7 +360,7 @@ class _ProfitCard extends StatelessWidget {
           Text(
             Formatters.currency(profitCents),
             style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                  color: AppColors.primary,
+                  color: context.palette.primary,
                 ),
           ),
           const SizedBox(height: 2),
@@ -417,7 +417,7 @@ class _SparkLine extends StatelessWidget {
             spots: spots,
             isCurved: true,
             curveSmoothness: 0.35,
-            color: AppColors.primary,
+            color: context.palette.primary,
             barWidth: 2.4,
             isStrokeCapRound: true,
             dotData: const FlDotData(show: false),
@@ -427,8 +427,8 @@ class _SparkLine extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  AppColors.primary.withValues(alpha: 0.25),
-                  AppColors.primary.withValues(alpha: 0.0),
+                  context.palette.primary.withValues(alpha: 0.25),
+                  context.palette.primary.withValues(alpha: 0.0),
                 ],
               ),
             ),
@@ -453,7 +453,7 @@ class _QuickAction extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       child: Row(
         children: [
-          Icon(icon, size: 19, color: AppColors.primary),
+          Icon(icon, size: 19, color: context.palette.primary),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -508,8 +508,8 @@ class _RecentSales extends StatelessWidget {
                         (sale) => ListTile(
                           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                           leading: CircleAvatar(
-                            backgroundColor: AppColors.primarySoft,
-                            child: const Icon(LucideIcons.shoppingBag, size: 17, color: AppColors.primary),
+                            backgroundColor: context.palette.primarySoft,
+                            child: Icon(LucideIcons.shoppingBag, size: 17, color: context.palette.primary),
                           ),
                           title: Text(
                             sale.customerName,
@@ -585,10 +585,10 @@ class _RecentOpportunities extends StatelessWidget {
                         width: 38,
                         height: 38,
                         decoration: BoxDecoration(
-                          color: AppColors.primarySoft,
+                          color: context.palette.primarySoft,
                           borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                         ),
-                        child: const Icon(LucideIcons.smartphone, size: 18, color: AppColors.primary),
+                        child: Icon(LucideIcons.smartphone, size: 18, color: context.palette.primary),
                       ),
                       title: Text(
                         title,
@@ -604,7 +604,7 @@ class _RecentOpportunities extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
-                      trailing: AmountText(price, fontSize: 13, color: AppColors.primary),
+                      trailing: AmountText(price, fontSize: 13, color: context.palette.primary),
                       onTap: () => context.go('/monitoramento/melhores-oportunidades'),
                     );
                   }).toList(),

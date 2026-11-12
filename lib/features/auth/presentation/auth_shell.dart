@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_logo.dart';
@@ -13,21 +13,13 @@ class AuthShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = context.palette;
     return Scaffold(
       body: Stack(
         children: [
           Positioned.fill(
             child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: isDark
-                      ? const [Color(0xFF151515), Color(0xFF111111), Color(0xFF0E0E0E)]
-                      : const [Color(0xFFF0F1EE), Color(0xFFF6F7F5), Color(0xFFEEF0EC)],
-                ),
-              ),
+              decoration: BoxDecoration(gradient: palette.backgroundGradient),
             ),
           ),
           Positioned(
@@ -40,7 +32,7 @@ class AuthShell extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    AppColors.primary.withValues(alpha: isDark ? 0.12 : 0.10),
+                    palette.primary.withValues(alpha: palette.isDark ? 0.12 : 0.10),
                     Colors.transparent,
                   ],
                 ),
@@ -67,7 +59,7 @@ class AuthShell extends StatelessWidget {
                       ),
                       const SizedBox(height: AppTokens.space4),
                       Text(
-                        '© ${DateTime.now().year} BriquePRO. Todos os direitos reservados.',
+                        '© ${DateTime.now().year} HALMEX. Todos os direitos reservados.',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10),
                       ),

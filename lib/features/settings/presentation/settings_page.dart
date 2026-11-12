@@ -5,7 +5,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/models/store.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/formatters.dart';
@@ -123,7 +123,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Widget build(BuildContext context) {
     final storeAsync = ref.watch(storeProvider);
     final user = ref.watch(authStateProvider).user;
-    final themeMode = ref.watch(themeModeProvider);
+    final appearance = ref.watch(appearanceProvider);
     final prefs = ref.watch(notificationPreferencesProvider).valueOrNull;
     if (prefs != null) _loadPreferences(prefs);
     return storeAsync.when(
@@ -146,14 +146,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       children: [
                         CircleAvatar(
                           radius: 30,
-                          backgroundColor: AppColors.primarySoft,
+                          backgroundColor: context.palette.primarySoft,
                           child: Text(
                             Formatters.initials(_nameController.text.isEmpty ? 'Loja' : _nameController.text),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Sora',
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.primary,
+                              color: context.palette.primary,
                             ),
                           ),
                         ),
@@ -194,16 +194,29 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               SectionLabel(label: 'Aparência', icon: LucideIcons.sun),
               const SizedBox(height: AppTokens.space2),
               AppCard(
-                child: SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Tema escuro'),
-                  subtitle: const Text('O BriquePRO usa o tema escuro por padrão.'),
-                  value: themeMode == ThemeMode.dark,
-                  onChanged: (value) {
-                    ref.read(themeModeProvider.notifier).setMode(
-                          value ? ThemeMode.dark : ThemeMode.light,
-                        );
-                  },
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(LucideIcons.palette, size: 19),
+                      title: const Text('Personalizar aparência'),
+                      subtitle: Text('Tema atual: ${appearance.spec.name}'),
+                      trailing: const Icon(LucideIcons.chevronRight, size: 16),
+                      onTap: () => context.go('/aparencia'),
+                    ),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                      title: const Text('Tema escuro'),
+                      subtitle: const Text('Alterne entre a variante clara e escura do tema selecionado.'),
+                      value: appearance.mode == ThemeMode.dark,
+                      onChanged: (value) {
+                        ref.read(appearanceProvider.notifier).setMode(
+                              value ? ThemeMode.dark : ThemeMode.light,
+                            );
+                      },
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: AppTokens.space5),

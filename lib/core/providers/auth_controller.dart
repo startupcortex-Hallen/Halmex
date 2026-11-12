@@ -115,7 +115,7 @@ class AuthController extends StateNotifier<AppAuthState> {
         state = AppAuthState(
           user: AppUser(
             id: DemoData.userId,
-            email: email.isEmpty ? 'demo@briquepro.app' : email,
+            email: email.isEmpty ? 'demo@halmex.app' : email,
             name: 'MT Briques',
             phone: '(21) 99999-0001',
             role: 'owner',

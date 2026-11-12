@@ -85,6 +85,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                   id: const Uuid().v4(),
                   storeId: '',
                   name: draft.name,
+                  imageUrl: draft.imageUrl,
                   priceCents: draft.priceCents,
                   costCents: draft.costCents,
                   stockQuantity: draft.stockQuantity,
@@ -235,6 +236,7 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                   DropdownButtonFormField<String>(
                     key: _productFieldKey,
                     initialValue: _product?.id,
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Selecione o produto *',
                       hintText: 'Produto',
@@ -243,9 +245,21 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                       ...products.map(
                         (product) => DropdownMenuItem(
                           value: product.id,
-                          child: Text(
-                            '${product.name} · ${Formatters.currency(product.priceCents)}',
-                            overflow: TextOverflow.ellipsis,
+                          child: Row(
+                            children: [
+                              ProductImage(
+                                url: product.imageUrl,
+                                size: 28,
+                                radius: 6,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '${product.name} · ${Formatters.currency(product.priceCents)}',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -259,6 +273,32 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
                           ],
                         ),
                       ),
+                    ],
+                    selectedItemBuilder: (context) => [
+                      ...products.map(
+                        (product) => product.id == _product?.id
+                            ? Row(
+                                children: [
+                                  ProductImage(
+                                    url: product.imageUrl,
+                                    size: 28,
+                                    radius: 6,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      '${product.name} · ${Formatters.currency(product.priceCents)}',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Text(
+                                '${product.name} · ${Formatters.currency(product.priceCents)}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                      ),
+                      const Text('Adicionar produto'),
                     ],
                     onChanged: (id) {
                       if (id == _addProductValue) {
@@ -630,40 +670,56 @@ class _SaleFormPageState extends ConsumerState<SaleFormPage> {
             ),
             const SizedBox(height: AppTokens.space5),
             AppCard(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'TOTAL DA VENDA',
-                          style: Theme.of(context).textTheme.labelSmall,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final summary = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'TOTAL DA VENDA',
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
                           Formatters.currency(_total),
                           style: Theme.of(context).textTheme.displaySmall
                               ?.copyWith(color: context.palette.primary),
                         ),
-                        Text(
-                          'Lucro estimado: ${Formatters.currency(_total - _cost)}',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+                      ),
+                      Text(
+                        'Lucro estimado: ${Formatters.currency(_total - _cost)}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  );
+                  final button = GradientButton(
+                    label: 'Registrar venda',
+                    icon: LucideIcons.check,
+                    loading: _saving,
+                    expand: true,
+                    onPressed: _save,
+                  );
+                  if (constraints.maxWidth < 520) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        summary,
+                        const SizedBox(height: AppTokens.space3),
+                        button,
                       ],
-                    ),
-                  ),
-                  SizedBox(
-                    width: 200,
-                    child: GradientButton(
-                      label: 'Registrar venda',
-                      icon: LucideIcons.check,
-                      loading: _saving,
-                      expand: true,
-                      onPressed: _save,
-                    ),
-                  ),
-                ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: summary),
+                      const SizedBox(width: AppTokens.space3),
+                      SizedBox(width: 220, child: button),
+                    ],
+                  );
+                },
               ),
             ),
             const SizedBox(height: AppTokens.space4),
@@ -931,9 +987,11 @@ class _QuickProductDraft {
     required this.priceCents,
     required this.costCents,
     required this.stockQuantity,
+    this.imageUrl,
   });
 
   final String name;
+  final String? imageUrl;
   final int priceCents;
   final int costCents;
   final int stockQuantity;
@@ -954,6 +1012,7 @@ class _QuickProductDialogState extends State<_QuickProductDialog> {
   final _priceController = TextEditingController();
   final _costController = TextEditingController();
   final _stockController = TextEditingController(text: '1');
+  final _imageUrlController = TextEditingController();
   bool _saving = false;
   String? _error;
 
@@ -963,6 +1022,7 @@ class _QuickProductDialogState extends State<_QuickProductDialog> {
     _priceController.dispose();
     _costController.dispose();
     _stockController.dispose();
+    _imageUrlController.dispose();
     super.dispose();
   }
 
@@ -976,6 +1036,9 @@ class _QuickProductDialogState extends State<_QuickProductDialog> {
       final product = await widget.onSave(
         _QuickProductDraft(
           name: _nameController.text.trim(),
+          imageUrl: _imageUrlController.text.trim().isEmpty
+              ? null
+              : _imageUrlController.text.trim(),
           priceCents: Formatters.parseCurrencyToCents(_priceController.text),
           costCents: Formatters.parseCurrencyToCents(_costController.text),
           stockQuantity: int.tryParse(_stockController.text.trim()) ?? 1,
@@ -1060,6 +1123,37 @@ class _QuickProductDialogState extends State<_QuickProductDialog> {
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _imageUrlController,
+                keyboardType: TextInputType.url,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  labelText: 'URL da imagem (opcional)',
+                  hintText: 'https://...',
+                  prefixIcon: Icon(LucideIcons.image, size: 18),
+                ),
+                validator: (value) {
+                  final text = value?.trim() ?? '';
+                  if (text.isEmpty) return null;
+                  final uri = Uri.tryParse(text);
+                  if (uri == null ||
+                      (uri.scheme != 'http' && uri.scheme != 'https')) {
+                    return 'Informe uma URL válida.';
+                  }
+                  return null;
+                },
+              ),
+              if (_imageUrlController.text.trim().isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: ProductImage(
+                    url: _imageUrlController.text.trim(),
+                    size: 72,
+                  ),
+                ),
+              ],
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Text(

@@ -72,68 +72,101 @@ class _AppShellState extends ConsumerState<AppShell> {
     final store = ref.watch(storeProvider).valueOrNull;
     final (title, subtitle) = _routeMeta(location, store?.name);
 
-    return Scaffold(
-      key: _scaffoldKey,
-      drawer: isDesktop
-          ? null
-          : Drawer(
-              width: AppTokens.sidebarWidth,
-              child: SafeArea(
-                child: AppSidebar(
-                  onNavigate: () => Navigator.of(context).pop(),
-                ),
-              ),
-            ),
-      body: Stack(
-        children: [
-          Positioned.fill(child: _ShellBackground(isDesktop: isDesktop)),
-          SafeArea(
-            child: isDesktop
-                ? Row(
-                    children: [
-                      const AppSidebar(),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            const AppHeader(),
-                            Expanded(child: widget.child),
-                          ],
-                        ),
-                      ),
-                    ],
-                  )
-                : Column(
-                    children: [
-                      AppHeader(
-                        showMenu: true,
-                        onMenu: () => _scaffoldKey.currentState?.openDrawer(),
-                        title: title,
-                        subtitle: subtitle,
-                      ),
-                      Expanded(child: widget.child),
-                    ],
+    return PopScope(
+      canPop: location == '/' || location == '/dashboard',
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        final parent = _parentLocation(location);
+        if (parent != location) context.go(parent);
+      },
+      child: Scaffold(
+        key: _scaffoldKey,
+        drawer: isDesktop
+            ? null
+            : Drawer(
+                width: AppTokens.sidebarWidth,
+                child: SafeArea(
+                  child: AppSidebar(
+                    onNavigate: () => Navigator.of(context).pop(),
                   ),
-          ),
-          if (isMobile)
-            Positioned(
-              right: 16,
-              bottom: 16,
-              child: SafeArea(
-                child: _AssistantFab(
-                  compact: true,
-                  onTap: () => showAssistantSheet(context),
                 ),
               ),
-            )
-          else
-            Positioned(
-              right: 24,
-              bottom: 20,
-              child: _AssistantFab(onTap: () => showAssistantSheet(context)),
+        body: Stack(
+          children: [
+            Positioned.fill(child: _ShellBackground(isDesktop: isDesktop)),
+            SafeArea(
+              child: isDesktop
+                  ? Row(
+                      children: [
+                        const AppSidebar(),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              const AppHeader(),
+                              Expanded(child: widget.child),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      children: [
+                        AppHeader(
+                          showMenu: true,
+                          onMenu: () => _scaffoldKey.currentState?.openDrawer(),
+                          title: title,
+                          subtitle: subtitle,
+                        ),
+                        Expanded(child: widget.child),
+                      ],
+                    ),
             ),
-        ],
+            if (isMobile)
+              Positioned(
+                right: 16,
+                bottom: 16,
+                child: SafeArea(
+                  child: _AssistantFab(
+                    compact: true,
+                    onTap: () => showAssistantSheet(context),
+                  ),
+                ),
+              )
+            else
+              Positioned(
+                right: 24,
+                bottom: 20,
+                child: _AssistantFab(onTap: () => showAssistantSheet(context)),
+              ),
+          ],
+        ),
       ),
     );
+  }
+
+  static String _parentLocation(String location) {
+    if (location.startsWith('/produtos/')) return '/produtos';
+    if (location.startsWith('/vendas/')) return '/vendas';
+    if (location.startsWith('/fiado/')) return '/fiado';
+    if (location.startsWith('/ordem-de-servico/')) {
+      return '/ordem-de-servico';
+    }
+    if (location.startsWith('/garantias/')) return '/garantias';
+    if (location.startsWith('/documentos/')) return '/documentos';
+    if (location.startsWith('/relatorio/')) return '/relatorio';
+    if (location.startsWith('/ferramentas/validador-imei/historico')) {
+      return '/ferramentas/validador-imei';
+    }
+    if (location.startsWith('/anuncios/otimizar/')) {
+      return '/anuncios/otimizar';
+    }
+    if (location.startsWith('/buscas-programadas/')) {
+      return '/buscas-programadas';
+    }
+    if (location.startsWith('/monitoramento/')) return '/monitoramento';
+    if (location.startsWith('/cursos/')) return '/cursos';
+    if (location.startsWith('/admin/')) return '/admin';
+    return '/';
   }
 
   static (String, String?) _routeMeta(String location, String? storeName) {

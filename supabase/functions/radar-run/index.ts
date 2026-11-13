@@ -31,6 +31,7 @@ type RadarItem = {
   external_id: string;
   title: string;
   price_cents: number;
+  average_cents?: number;
   location: string;
   url: string;
   image_url: string | null;
@@ -164,6 +165,103 @@ function enjoeiPhotoUrl(photo: any) {
     return `https://photos.enjoei.com.br/${path}`;
   }
   return `https://photos.enjoei.com.br/public/${ENJOEI_IMAGE_SIZE}/${encodeURIComponent(publicId)}`;
+}
+
+const ACCESSORY_TERMS = [
+  'capa',
+  'capinha',
+  'case',
+  'pelicula',
+  'peliculas',
+  'flex',
+  'conector',
+  'carregador',
+  'cabo',
+  'fone',
+  'headset',
+  'bateria',
+  'tela',
+  'vidro',
+  'suporte',
+  'adaptador',
+  'chip',
+  'adesivo',
+  'skin',
+  'carcaca',
+  'modulo',
+  'placa',
+  'alto-falante',
+  'microfone',
+  'teclado',
+  'mouse',
+  'controle',
+  'joystick',
+  'lente',
+  'protetor',
+];
+
+const DEVICE_TERMS = [
+  'iphone',
+  'ipad',
+  'macbook',
+  'samsung',
+  'galaxy',
+  'xiaomi',
+  'redmi',
+  'poco',
+  'motorola',
+  'moto',
+  'realme',
+  'oneplus',
+  'notebook',
+  'playstation',
+  'xbox',
+  'nintendo',
+  'airpods',
+  'watch',
+];
+
+function isAccessoryListing(title: string, term: string) {
+  const normalizedTerm = normalize(term);
+  if (ACCESSORY_TERMS.some((word) => normalizedTerm.includes(word))) return false;
+  if (!DEVICE_TERMS.some((word) => normalizedTerm.includes(word))) return false;
+  const normalizedTitle = normalize(title);
+  return ACCESSORY_TERMS.some((word) => normalizedTitle.includes(word));
+}
+
+function modelKey(title: string) {
+  const value = normalize(title);
+  const iphone = value.match(/iphone\s+(\d{1,2})(?:\s+(pro\s+max|pro|plus|mini|max))?/);
+  if (iphone) {
+    const variant = iphone[2] ? `-${iphone[2].replace(/\s+/g, '-')}` : '';
+    return `iphone-${iphone[1]}${variant}`;
+  }
+  const galaxy = value.match(/galaxy\s+([a-z]\d{1,3}|s\d{1,2}|note\s?\d+|a\d{2,3})/);
+  if (galaxy) return `galaxy-${galaxy[1].replace(/\s+/g, '')}`;
+  const xiaomi = value.match(/(redmi|poco|xiaomi)\s+([a-z0-9]+)/);
+  if (xiaomi) return `${xiaomi[1]}-${xiaomi[2]}`;
+  const moto = value.match(/moto\s+(g|e|z)[a-z0-9]*/);
+  if (moto) return moto[0].replace(/\s+/g, '-');
+  const tokens = value
+    .split(/[^a-z0-9]+/)
+    .filter((token) => token.length >= 3 && !ACCESSORY_TERMS.includes(token))
+    .slice(0, 3);
+  return tokens.join('-') || value;
+}
+
+function withGroupedAverages(items: RadarItem[]) {
+  const groups = new Map<string, number[]>();
+  for (const item of items) {
+    const key = modelKey(item.title);
+    const prices = groups.get(key) ?? [];
+    prices.push(item.price_cents);
+    groups.set(key, prices);
+  }
+  return items.map((item) => {
+    const prices = groups.get(modelKey(item.title)) ?? [item.price_cents];
+    const average = Math.round(prices.reduce((sum, price) => sum + price, 0) / prices.length);
+    return { ...item, average_cents: average };
+  });
 }
 
 function titleMatchesTerm(title: string, term: string) {
@@ -584,6 +682,8 @@ async function loadSource(service: any, source: string, search: any): Promise<So
       throw new Error(`Fonte ${source} não suportada.`);
     }
     items = items.filter((item) => titleMatchesTerm(item.title, term));
+    items = items.filter((item) => !isAccessoryListing(item.title, term));
+    items = withGroupedAverages(items);
     const average = items.length
       ? Math.round(items.reduce((sum, item) => sum + item.price_cents, 0) / items.length)
       : 0;
@@ -629,7 +729,7 @@ function rowsFromOutcomes(outcomes: SourceOutcome[], search: any) {
         title: item.title,
         description: '',
         price_cents: item.price_cents,
-        average_price_cents: outcome.average_cents,
+        average_price_cents: item.average_cents ?? outcome.average_cents,
         location: item.location || [search.city, search.state].filter(Boolean).join(', '),
         url: item.url,
         image_url: item.image_url,

@@ -2,11 +2,11 @@ enum MarketplaceSource { olx, facebook, enjoei, all }
 
 extension MarketplaceSourceX on MarketplaceSource {
   String get label => switch (this) {
-        MarketplaceSource.olx => 'OLX',
-        MarketplaceSource.facebook => 'Facebook',
-        MarketplaceSource.enjoei => 'Enjoei',
-        MarketplaceSource.all => 'Todas',
-      };
+    MarketplaceSource.olx => 'OLX',
+    MarketplaceSource.facebook => 'Facebook',
+    MarketplaceSource.enjoei => 'Enjoei',
+    MarketplaceSource.all => 'Todas',
+  };
 
   String get value => name.toUpperCase();
 
@@ -102,40 +102,42 @@ class RadarSearch {
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'store_id': storeId,
-        'name': name,
-        'description': description,
-        'term': term,
-        'source': source.value,
-        'min_price_cents': minPriceCents,
-        'max_price_cents': maxPriceCents,
-        'state': state,
-        'city': city,
-        'frequency_minutes': frequencyMinutes,
-        'active': active,
-        'mode': mode.name.toUpperCase(),
-        'last_run_at': lastRunAt?.toIso8601String(),
-      };
+    'id': id,
+    'store_id': storeId,
+    'name': name,
+    'description': description,
+    'term': term,
+    'source': source.value,
+    'min_price_cents': minPriceCents,
+    'max_price_cents': maxPriceCents,
+    'state': state,
+    'city': city,
+    'frequency_minutes': frequencyMinutes,
+    'active': active,
+    'mode': mode.name.toUpperCase(),
+    'last_run_at': lastRunAt?.toIso8601String(),
+  };
 
   factory RadarSearch.fromMap(Map<String, dynamic> map) => RadarSearch(
-        id: map['id'] as String,
-        storeId: map['store_id'] as String,
-        name: map['name'] as String? ?? '',
-        description: map['description'] as String? ?? '',
-        term: map['term'] as String? ?? '',
-        source: MarketplaceSourceX.fromValue(map['source'] as String?),
-        minPriceCents: (map['min_price_cents'] as num?)?.toInt() ?? 0,
-        maxPriceCents: (map['max_price_cents'] as num?)?.toInt() ?? 0,
-        state: map['state'] as String? ?? '',
-        city: map['city'] as String? ?? '',
-        frequencyMinutes: (map['frequency_minutes'] as num?)?.toInt() ?? 60,
-        active: map['active'] as bool? ?? true,
-        mode: (map['mode'] as String?) == 'MANUAL' ? SearchMode.manual : SearchMode.automatic,
-        lastRunAt: DateTime.tryParse(map['last_run_at'] as String? ?? ''),
-        opportunitiesCount: (map['opportunities_count'] as num?)?.toInt() ?? 0,
-        createdAt: DateTime.tryParse(map['created_at'] as String? ?? ''),
-      );
+    id: map['id'] as String,
+    storeId: map['store_id'] as String,
+    name: map['name'] as String? ?? '',
+    description: map['description'] as String? ?? '',
+    term: map['term'] as String? ?? '',
+    source: MarketplaceSourceX.fromValue(map['source'] as String?),
+    minPriceCents: (map['min_price_cents'] as num?)?.toInt() ?? 0,
+    maxPriceCents: (map['max_price_cents'] as num?)?.toInt() ?? 0,
+    state: map['state'] as String? ?? '',
+    city: map['city'] as String? ?? '',
+    frequencyMinutes: (map['frequency_minutes'] as num?)?.toInt() ?? 60,
+    active: map['active'] as bool? ?? true,
+    mode: (map['mode'] as String?) == 'MANUAL'
+        ? SearchMode.manual
+        : SearchMode.automatic,
+    lastRunAt: DateTime.tryParse(map['last_run_at'] as String? ?? ''),
+    opportunitiesCount: (map['opportunities_count'] as num?)?.toInt() ?? 0,
+    createdAt: DateTime.tryParse(map['created_at'] as String? ?? ''),
+  );
 }
 
 enum OpportunityStatus { newItem, saved, discarded, contacted }
@@ -178,9 +180,11 @@ class Opportunity {
     return ((averagePriceCents - priceCents) / averagePriceCents) * 100;
   }
 
-  int get savingsCents => (averagePriceCents - priceCents).clamp(0, averagePriceCents);
+  int get savingsCents =>
+      (averagePriceCents - priceCents).clamp(0, averagePriceCents);
 
-  Opportunity copyWith({OpportunityStatus? status}) => Opportunity(
+  Opportunity copyWith({OpportunityStatus? status, int? averagePriceCents}) =>
+      Opportunity(
         id: id,
         searchId: searchId,
         storeId: storeId,
@@ -189,7 +193,7 @@ class Opportunity {
         title: title,
         description: description,
         priceCents: priceCents,
-        averagePriceCents: averagePriceCents,
+        averagePriceCents: averagePriceCents ?? this.averagePriceCents,
         location: location,
         url: url,
         imageUrl: imageUrl,
@@ -198,39 +202,40 @@ class Opportunity {
       );
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'search_id': searchId,
-        'store_id': storeId,
-        'source': source.value,
-        'external_id': externalId,
-        'title': title,
-        'description': description,
-        'price_cents': priceCents,
-        'average_price_cents': averagePriceCents,
-        'location': location,
-        'url': url,
-        'image_url': imageUrl,
-        'found_at': foundAt.toIso8601String(),
-        'status': status.name.toUpperCase(),
-      };
+    'id': id,
+    'search_id': searchId,
+    'store_id': storeId,
+    'source': source.value,
+    'external_id': externalId,
+    'title': title,
+    'description': description,
+    'price_cents': priceCents,
+    'average_price_cents': averagePriceCents,
+    'location': location,
+    'url': url,
+    'image_url': imageUrl,
+    'found_at': foundAt.toIso8601String(),
+    'status': status.name.toUpperCase(),
+  };
 
   factory Opportunity.fromMap(Map<String, dynamic> map) => Opportunity(
-        id: map['id'] as String,
-        searchId: map['search_id'] as String? ?? '',
-        storeId: map['store_id'] as String? ?? '',
-        source: MarketplaceSourceX.fromValue(map['source'] as String?),
-        externalId: map['external_id'] as String? ?? '',
-        title: map['title'] as String? ?? '',
-        description: map['description'] as String? ?? '',
-        priceCents: (map['price_cents'] as num?)?.toInt() ?? 0,
-        averagePriceCents: (map['average_price_cents'] as num?)?.toInt() ?? 0,
-        location: map['location'] as String? ?? '',
-        url: map['url'] as String? ?? '',
-        imageUrl: map['image_url'] as String?,
-        foundAt: DateTime.tryParse(map['found_at'] as String? ?? '') ?? DateTime.now(),
-        status: OpportunityStatus.values.firstWhere(
-          (e) => e.name.toUpperCase() == map['status'],
-          orElse: () => OpportunityStatus.newItem,
-        ),
-      );
+    id: map['id'] as String,
+    searchId: map['search_id'] as String? ?? '',
+    storeId: map['store_id'] as String? ?? '',
+    source: MarketplaceSourceX.fromValue(map['source'] as String?),
+    externalId: map['external_id'] as String? ?? '',
+    title: map['title'] as String? ?? '',
+    description: map['description'] as String? ?? '',
+    priceCents: (map['price_cents'] as num?)?.toInt() ?? 0,
+    averagePriceCents: (map['average_price_cents'] as num?)?.toInt() ?? 0,
+    location: map['location'] as String? ?? '',
+    url: map['url'] as String? ?? '',
+    imageUrl: map['image_url'] as String?,
+    foundAt:
+        DateTime.tryParse(map['found_at'] as String? ?? '') ?? DateTime.now(),
+    status: OpportunityStatus.values.firstWhere(
+      (e) => e.name.toUpperCase() == map['status'],
+      orElse: () => OpportunityStatus.newItem,
+    ),
+  );
 }

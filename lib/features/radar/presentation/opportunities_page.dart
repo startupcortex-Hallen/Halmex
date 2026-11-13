@@ -209,9 +209,10 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
 
   List<Opportunity> _filter(List<Opportunity> opportunities, String term) {
     final normalized = _normalizeSearchText(_search);
-    final filtered = opportunities.where((opportunity) {
+    final matches = opportunities.where((opportunity) {
       if (widget.searchId != null && opportunity.searchId != widget.searchId)
         return false;
+      if (_isAccessoryListing(opportunity.title, term)) return false;
       final matchesSource = _source == null || opportunity.source == _source;
       final matchesStatus = _status == null || opportunity.status == _status;
       final matchesSearch =
@@ -220,6 +221,7 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
           _normalizeSearchText(opportunity.location).contains(normalized);
       return matchesSource && matchesStatus && matchesSearch;
     }).toList();
+    final filtered = _withGroupedAverages(matches);
     switch (_sort) {
       case 'recent':
         filtered.sort((a, b) => b.foundAt.compareTo(a.foundAt));
@@ -255,6 +257,113 @@ class _OpportunitiesPageState extends ConsumerState<OpportunitiesPage> {
     score += opportunity.discountPercent.clamp(0, 30).round();
     return score;
   }
+}
+
+const _accessoryWords = [
+  'capa',
+  'capinha',
+  'case',
+  'pelicula',
+  'flex',
+  'conector',
+  'carregador',
+  'cabo',
+  'fone',
+  'headset',
+  'bateria',
+  'tela',
+  'vidro',
+  'suporte',
+  'adaptador',
+  'chip',
+  'adesivo',
+  'carcaca',
+  'modulo',
+  'placa',
+  'teclado',
+  'mouse',
+  'controle',
+  'joystick',
+  'lente',
+  'protetor',
+];
+
+const _deviceWords = [
+  'iphone',
+  'ipad',
+  'macbook',
+  'samsung',
+  'galaxy',
+  'xiaomi',
+  'redmi',
+  'poco',
+  'motorola',
+  'moto',
+  'notebook',
+  'playstation',
+  'xbox',
+  'nintendo',
+  'airpods',
+  'watch',
+];
+
+List<Opportunity> _withGroupedAverages(List<Opportunity> items) {
+  if (items.isEmpty) return items;
+  final groups = <String, List<int>>{};
+  for (final item in items) {
+    groups.putIfAbsent(_modelKey(item.title), () => []).add(item.priceCents);
+  }
+  return items.map((item) {
+    final prices = groups[_modelKey(item.title)] ?? [item.priceCents];
+    final average = (prices.reduce((a, b) => a + b) / prices.length).round();
+    return item.copyWith(averagePriceCents: average);
+  }).toList();
+}
+
+String _modelKey(String title) {
+  final value = _normalizeSearchText(title);
+  final iphone = RegExp(
+    r'iphone\s+(\d{1,2})(?:\s+(pro\s+max|pro|plus|mini|max))?',
+  ).firstMatch(value);
+  if (iphone != null) {
+    final variant = iphone.group(2);
+    final suffix = variant == null
+        ? ''
+        : '-${variant.replaceAll(RegExp(r'\s+'), '-')}';
+    return 'iphone-${iphone.group(1)}$suffix';
+  }
+  final galaxy = RegExp(
+    r'galaxy\s+([a-z]\d{1,3}|s\d{1,2}|note\s?\d+|a\d{2,3})',
+  ).firstMatch(value);
+  if (galaxy != null) {
+    return 'galaxy-${galaxy.group(1)!.replaceAll(RegExp(r'\s+'), '')}';
+  }
+  final xiaomi = RegExp(r'(redmi|poco|xiaomi)\s+([a-z0-9]+)').firstMatch(value);
+  if (xiaomi != null) return '${xiaomi.group(1)}-${xiaomi.group(2)}';
+  final moto = RegExp(r'moto\s+(?:g|e|z)[a-z0-9]*').firstMatch(value);
+  if (moto != null) {
+    return moto.group(0)!.replaceAll(RegExp(r'\s+'), '-');
+  }
+  final tokens = value
+      .split(RegExp(r'[^a-z0-9]+'))
+      .where((token) => token.length >= 3 && !_accessoryWords.contains(token))
+      .take(3)
+      .join('-');
+  return tokens.isEmpty ? value : tokens;
+}
+
+bool _isAccessoryListing(String title, String term) {
+  final normalizedTerm = _normalizeSearchText(term);
+  final normalizedTitle = _normalizeSearchText(title);
+  final searchIsAccessory = _accessoryWords.any(normalizedTerm.contains);
+  if (searchIsAccessory) return false;
+  final searchIsDevice = _deviceWords.any(normalizedTerm.contains);
+  final titleHasAccessory = _accessoryWords.any(normalizedTitle.contains);
+  if (searchIsDevice) return titleHasAccessory;
+  if (normalizedTerm.isEmpty) {
+    return titleHasAccessory && _deviceWords.any(normalizedTitle.contains);
+  }
+  return false;
 }
 
 String _normalizeSearchText(String value) {

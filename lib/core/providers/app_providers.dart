@@ -1,4 +1,4 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
@@ -20,10 +20,12 @@ import '../models/sale.dart';
 import '../models/service_order.dart';
 import '../models/store.dart';
 import '../models/store_photo.dart';
+import '../models/vip_supplier.dart';
 import '../models/warranty.dart';
 import '../repositories/admin_repository.dart';
 import '../repositories/app_repository.dart';
 import '../repositories/demo_repository.dart';
+import '../repositories/payment_repository.dart';
 import '../repositories/supabase_repository.dart';
 import 'auth_controller.dart';
 
@@ -38,12 +40,20 @@ final repositoryProvider = Provider<AppRepository>((ref) {
   if (AppConfig.isDemo) return DemoRepository();
   final client = ref.watch(supabaseClientProvider);
   if (client == null) return DemoRepository();
-  return SupabaseRepository(client, offline: ref.watch(offlineSyncServiceProvider));
+  return SupabaseRepository(
+    client,
+    offline: ref.watch(offlineSyncServiceProvider),
+  );
 });
 
 final adminRepositoryProvider = Provider<AdminRepository?>((ref) {
   final client = ref.watch(supabaseClientProvider);
   return client == null ? null : AdminRepository(client);
+});
+
+final paymentRepositoryProvider = Provider<PaymentRepository?>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  return client == null ? null : PaymentRepository(client);
 });
 
 final adminOverviewProvider = FutureProvider<AdminOverview>((ref) async {
@@ -66,10 +76,10 @@ final adminStoresProvider = FutureProvider<List<AdminStore>>((ref) async {
 
 final adminStoreDetailProvider =
     FutureProvider.family<Map<String, dynamic>, String>((ref, storeId) async {
-  final repository = ref.watch(adminRepositoryProvider);
-  if (repository == null) throw StateError('Admin requer Supabase real.');
-  return repository.getStoreDetail(storeId);
-});
+      final repository = ref.watch(adminRepositoryProvider);
+      if (repository == null) throw StateError('Admin requer Supabase real.');
+      return repository.getStoreDetail(storeId);
+    });
 
 final adminPlansProvider = FutureProvider<List<Plan>>((ref) async {
   final repository = ref.watch(adminRepositoryProvider);
@@ -77,7 +87,9 @@ final adminPlansProvider = FutureProvider<List<Plan>>((ref) async {
   return repository.listPlans();
 });
 
-final adminSubscriptionsProvider = FutureProvider<List<AdminSubscription>>((ref) async {
+final adminSubscriptionsProvider = FutureProvider<List<AdminSubscription>>((
+  ref,
+) async {
   final repository = ref.watch(adminRepositoryProvider);
   if (repository == null) throw StateError('Admin requer Supabase real.');
   return repository.listSubscriptions();
@@ -101,49 +113,65 @@ final adminAuditProvider = FutureProvider<List<AdminAuditEntry>>((ref) async {
   return repository.listAudit();
 });
 
-final adminSettingsProvider = FutureProvider<List<AdminAppSetting>>((ref) async {
+final adminSettingsProvider = FutureProvider<List<AdminAppSetting>>((
+  ref,
+) async {
   final repository = ref.watch(adminRepositoryProvider);
   if (repository == null) throw StateError('Admin requer Supabase real.');
   return repository.listSettings();
 });
 
-final adminWebhooksProvider = FutureProvider<List<AdminWebhookEvent>>((ref) async {
+final adminWebhooksProvider = FutureProvider<List<AdminWebhookEvent>>((
+  ref,
+) async {
   final repository = ref.watch(adminRepositoryProvider);
   if (repository == null) throw StateError('Admin requer Supabase real.');
   return repository.listWebhooks();
 });
 
-final adminRadarProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+final adminRadarProvider = FutureProvider<List<Map<String, dynamic>>>((
+  ref,
+) async {
   final repository = ref.watch(adminRepositoryProvider);
   if (repository == null) throw StateError('Admin requer Supabase real.');
   return repository.listRadar();
 });
 
-final adminMarketplaceProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+final adminMarketplaceProvider = FutureProvider<List<Map<String, dynamic>>>((
+  ref,
+) async {
   final repository = ref.watch(adminRepositoryProvider);
   if (repository == null) throw StateError('Admin requer Supabase real.');
   return repository.listMarketplace();
 });
 
-final adminReferralsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+final adminReferralsProvider = FutureProvider<List<Map<String, dynamic>>>((
+  ref,
+) async {
   final repository = ref.watch(adminRepositoryProvider);
   if (repository == null) throw StateError('Admin requer Supabase real.');
   return repository.listReferrals();
 });
 
-final adminBroadcastsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+final adminBroadcastsProvider = FutureProvider<List<Map<String, dynamic>>>((
+  ref,
+) async {
   final repository = ref.watch(adminRepositoryProvider);
   if (repository == null) throw StateError('Admin requer Supabase real.');
   return repository.listBroadcasts();
 });
-final adminIntegrationsProvider = FutureProvider<AdminIntegrationStatus>((ref) async {
+final adminIntegrationsProvider = FutureProvider<AdminIntegrationStatus>((
+  ref,
+) async {
   final repository = ref.watch(adminRepositoryProvider);
   if (repository == null) throw StateError('Admin requer Supabase real.');
   return repository.getIntegrationStatus();
 });
 
 final authControllerProvider =
-    StateNotifierProvider<AuthController, AppAuthState>((ref) => AuthController(ref));
+    StateNotifierProvider<AuthController, AppAuthState>(
+      (ref) => AuthController(ref),
+    );
 
 final authStateProvider = Provider<AppAuthState>((ref) {
   return ref.watch(authControllerProvider);
@@ -159,12 +187,16 @@ final productsProvider = FutureProvider<List<Product>>((ref) async {
 
 final salesProvider = FutureProvider<List<Sale>>((ref) async {
   final period = ref.watch(selectedPeriodProvider);
-  return ref.watch(repositoryProvider).getSales(from: period.start, to: period.end);
+  return ref
+      .watch(repositoryProvider)
+      .getSales(from: period.start, to: period.end);
 });
 
 final fiadosProvider = FutureProvider<List<Fiado>>((ref) async {
   final period = ref.watch(selectedPeriodProvider);
-  return ref.watch(repositoryProvider).getFiados(from: period.start, to: period.end);
+  return ref
+      .watch(repositoryProvider)
+      .getFiados(from: period.start, to: period.end);
 });
 
 final serviceOrdersProvider = FutureProvider<List<ServiceOrder>>((ref) async {
@@ -187,11 +219,28 @@ final marketplaceTermsProvider = FutureProvider<bool>((ref) async {
   return ref.watch(repositoryProvider).hasMarketplaceTerms();
 });
 
-final marketplaceFeedProvider = FutureProvider<List<MarketplaceListing>>((ref) async {
+final marketplaceFeedProvider = FutureProvider<List<MarketplaceListing>>((
+  ref,
+) async {
   return ref.watch(repositoryProvider).getMarketplaceFeed();
 });
 
-final notificationsProvider = FutureProvider<List<NotificationItem>>((ref) async {
+final vipSupplierDirectoryProvider = FutureProvider<VipSupplierDirectory>((
+  ref,
+) async {
+  return ref.watch(repositoryProvider).getVipSupplierDirectory();
+});
+
+final adminVipSupplierDirectoryProvider =
+    FutureProvider<VipSupplierDirectory>((ref) async {
+  final repository = ref.watch(adminRepositoryProvider);
+  if (repository == null) throw StateError('Admin requer Supabase real.');
+  return repository.getVipSupplierDirectory();
+});
+
+final notificationsProvider = FutureProvider<List<NotificationItem>>((
+  ref,
+) async {
   return ref.watch(repositoryProvider).getNotifications();
 });
 
@@ -203,7 +252,9 @@ final usageProvider = FutureProvider<List<UsageSummary>>((ref) async {
   return ref.watch(repositoryProvider).getUsage();
 });
 
-final notificationPreferencesProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+final notificationPreferencesProvider = FutureProvider<Map<String, dynamic>>((
+  ref,
+) async {
   return ref.watch(repositoryProvider).getNotificationPreferences();
 });
 
@@ -213,19 +264,27 @@ final subscriptionProvider = FutureProvider<Subscription?>((ref) async {
 
 final dashboardProvider = FutureProvider<DashboardStats>((ref) async {
   final period = ref.watch(selectedPeriodProvider);
-  return ref.watch(repositoryProvider).getDashboard(from: period.start, to: period.end);
+  return ref
+      .watch(repositoryProvider)
+      .getDashboard(from: period.start, to: period.end);
 });
 
 final revenueSeriesProvider = FutureProvider<List<ChartPoint>>((ref) async {
   final period = ref.watch(selectedPeriodProvider);
-  return ref.watch(repositoryProvider).getRevenueSeries(from: period.start, to: period.end);
+  return ref
+      .watch(repositoryProvider)
+      .getRevenueSeries(from: period.start, to: period.end);
 });
 
-final assistantMessagesProvider = FutureProvider<List<AssistantMessage>>((ref) async {
+final assistantMessagesProvider = FutureProvider<List<AssistantMessage>>((
+  ref,
+) async {
   return ref.watch(repositoryProvider).getAssistantMessages();
 });
 
-final imeiHistoryProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+final imeiHistoryProvider = FutureProvider<List<Map<String, dynamic>>>((
+  ref,
+) async {
   return ref.watch(repositoryProvider).getImeiHistory();
 });
 
@@ -247,7 +306,9 @@ final serviceOrderSearchProvider = StateProvider<String>((ref) => '');
 final warrantyFilterProvider = StateProvider<String>((ref) => 'all');
 final warrantySearchProvider = StateProvider<String>((ref) => '');
 final searchFilterProvider = StateProvider<String>((ref) => 'all');
-final opportunitySourceProvider = StateProvider<MarketplaceSource?>((ref) => null);
+final opportunitySourceProvider = StateProvider<MarketplaceSource?>(
+  (ref) => null,
+);
 final runningSearchesProvider = StateProvider<Set<String>>((ref) => <String>{});
 final opportunitySortProvider = StateProvider<String>((ref) => 'relevant');
 
@@ -260,26 +321,28 @@ final refreshTokenProvider = StateNotifierProvider<RefreshToken, int>((ref) {
   return RefreshToken();
 });
 
-
-
-
-
-
-
 final adGenerationsProvider = FutureProvider<List<AdGeneration>>((ref) async {
   return ref.watch(repositoryProvider).getAdGenerations();
 });
 
-
-final publicStoreProvider = FutureProvider.family<Store, String>((ref, slug) async {
+final publicStoreProvider = FutureProvider.family<Store, String>((
+  ref,
+  slug,
+) async {
   return ref.watch(repositoryProvider).getPublicStore(slug);
 });
 
-final publicProductsProvider = FutureProvider.family<List<Product>, String>((ref, slug) async {
+final publicProductsProvider = FutureProvider.family<List<Product>, String>((
+  ref,
+  slug,
+) async {
   return ref.watch(repositoryProvider).getPublicProducts(slug);
 });
 
-final storePhotosProvider = FutureProvider.family<List<StorePhoto>, String>((ref, storeId) async {
+final storePhotosProvider = FutureProvider.family<List<StorePhoto>, String>((
+  ref,
+  storeId,
+) async {
   return ref.watch(repositoryProvider).getStorePhotos(storeId);
 });
 
@@ -300,4 +363,3 @@ final pendingOutboxProvider = FutureProvider<int>((ref) async {
   if (service == null || userId == null) return 0;
   return service.pendingCount(userId);
 });
-

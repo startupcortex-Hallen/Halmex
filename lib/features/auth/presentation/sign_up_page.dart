@@ -1,11 +1,20 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
+import '../../../core/config/app_config.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/models/checkout_session.dart';
+import '../../../core/models/plan.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../core/utils/checkout_navigation.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/gradient_button.dart';
 import 'auth_shell.dart';
 
@@ -20,127 +29,590 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  bool _obscure = true;
+  String? _selectedPlanSlug;
+  bool _submitting = false;
+  String? _pendingOrderNsu;
+  String? _pendingEmail;
+
+  @override
+  void initState() {
+    super.initState();
+    final prefs = ref.read(sharedPreferencesProvider);
+    final orderNsu = prefs.getString(pendingSignupOrderKey)?.trim() ?? '';
+    final savedAt = prefs.getInt(pendingSignupAtKey) ?? 0;
+    final fresh =
+        savedAt > 0 &&
+        DateTime.now().millisecondsSinceEpoch - savedAt <
+            const Duration(hours: 24).inMilliseconds;
+    if (orderNsu.isNotEmpty && fresh) {
+      _pendingOrderNsu = orderNsu;
+      _pendingEmail = prefs.getString(pendingSignupEmailKey)?.trim();
+    }
+  }
+
+  Future<void> _rememberPending(SignupCheckout session, String email) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    await prefs.setString(pendingSignupOrderKey, session.orderNsu);
+    await prefs.setString(pendingSignupEmailKey, email);
+    await prefs.setString(pendingSignupProviderKey, session.provider);
+    await prefs.setInt(
+      pendingSignupAtKey,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+    if (mounted) {
+      setState(() {
+        _pendingOrderNsu = session.orderNsu;
+        _pendingEmail = email;
+      });
+    }
+  }
 
   @override
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
-    _passwordController.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  Future<void> _submit(Plan plan) async {
     if (!_formKey.currentState!.validate()) return;
-    final ok = await ref.read(authControllerProvider.notifier).signUp(
-          _nameController.text,
-          _emailController.text,
-          _passwordController.text,
+    if (AppConfig.isDemo || ref.read(paymentRepositoryProvider) == null) {
+      final ok = await ref
+          .read(authControllerProvider.notifier)
+          .signIn(_emailController.text, 'demo');
+      if (!mounted) return;
+      if (ok) {
+        context.go('/');
+      } else {
+        final error = ref.read(authControllerProvider).error;
+        if (error != null) AppSnackbar.error(context, error);
+      }
+      return;
+    }
+
+    setState(() => _submitting = true);
+    try {
+      final repository = ref.read(paymentRepositoryProvider)!;
+      final storeName = _nameController.text.trim();
+      final email = _emailController.text.trim();
+      final session = await repository.createSignupCheckout(
+        planSlug: plan.slug,
+        storeName: storeName,
+        email: email,
+      );
+      final uri = Uri.tryParse(session.checkoutUrl);
+      if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+        throw const AppException('Link de pagamento inválido.');
+      }
+      await _rememberPending(session, email);
+      if (kIsWeb) {
+        final opened = await openCheckoutUri(uri);
+        if (!opened) {
+          throw const AppException('Não foi possível abrir o pagamento.');
+        }
+        if (mounted) setState(() => _submitting = false);
+        return;
+      }
+      final opened = await openCheckoutUri(uri);
+      if (!opened) {
+        throw const AppException(
+          'Não foi possível abrir o navegador para o pagamento.',
         );
-    if (!mounted) return;
-    if (ok) {
-      context.go('/');
-    } else {
-      final error = ref.read(authControllerProvider).error;
-      if (error != null) AppSnackbar.error(context, error);
+      }
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      final verifyUri = Uri(
+        path: '/signup-return',
+        queryParameters: {
+          'order_nsu': session.orderNsu,
+          'email': email,
+          'provider': session.provider,
+        },
+      );
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Pagamento aberto no navegador'),
+          content: const Text(
+            'Finalize o pagamento na InfinitePay (Pix ou cartão). '
+            'Ao voltar, toque em "Já paguei — verificar" para liberar sua conta.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Fechar'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                context.go(verifyUri.toString());
+              },
+              child: const Text('Já paguei — verificar'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        setState(() => _submitting = false);
+        AppSnackbar.error(
+          context,
+          error is AppException ? error.message : friendlyError(error),
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final auth = ref.watch(authControllerProvider);
+    final plansAsync = ref.watch(plansProvider);
+    final queryPlan = GoRouterState.of(context).uri.queryParameters['plano'];
     return AuthShell(
-      child: Form(
-        key: _formKey,
-        child: Column(
+      maxWidth: 560,
+      child: plansAsync.when(
+        loading: () => const Padding(
+          padding: EdgeInsets.all(AppTokens.space8),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+        error: (error, _) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Comece grátis no HALMEX',
+              'Não foi possível carregar os planos',
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineMedium,
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
-              '3 dias grátis · sem cartão. Crie sua loja e organize suas vendas.',
+              'Tente novamente em instantes.',
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
-            const SizedBox(height: AppTokens.space6),
-            TextFormField(
-              controller: _nameController,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Nome da loja',
-                hintText: 'Ex: MT Briques',
-                prefixIcon: Icon(LucideIcons.store, size: 18),
-              ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) return 'Informe o nome da loja.';
-                return null;
-              },
-            ),
-            const SizedBox(height: AppTokens.space4),
-            TextFormField(
-              controller: _emailController,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Email',
-                hintText: 'seu@email.com',
-                prefixIcon: Icon(LucideIcons.mail, size: 18),
-              ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) return 'Informe seu e-mail.';
-                if (!value.contains('@')) return 'Informe um e-mail válido.';
-                return null;
-              },
-            ),
-            const SizedBox(height: AppTokens.space4),
-            TextFormField(
-              controller: _passwordController,
-              obscureText: _obscure,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _submit(),
-              decoration: InputDecoration(
-                labelText: 'Senha',
-                hintText: 'Mínimo de 6 caracteres',
-                prefixIcon: const Icon(LucideIcons.lock, size: 18),
-                suffixIcon: IconButton(
-                  tooltip: _obscure ? 'Mostrar senha' : 'Ocultar senha',
-                  onPressed: () => setState(() => _obscure = !_obscure),
-                  icon: Icon(_obscure ? LucideIcons.eye : LucideIcons.eyeOff, size: 18),
-                ),
-              ),
-              validator: (value) {
-                if (value == null || value.isEmpty) return 'Crie uma senha.';
-                if (value.length < 6) return 'A senha precisa ter pelo menos 6 caracteres.';
-                return null;
-              },
-            ),
-            const SizedBox(height: AppTokens.space5),
+            const SizedBox(height: 16),
             GradientButton(
-              label: 'Criar conta grátis',
-              loading: auth.loading,
+              label: 'Tentar novamente',
               expand: true,
-              onPressed: _submit,
-            ),
-            const SizedBox(height: AppTokens.space4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text('Já tem conta?', style: Theme.of(context).textTheme.bodySmall),
-                TextButton(
-                  onPressed: () => context.go('/sign-in'),
-                  child: const Text('Entrar'),
-                ),
-              ],
+              onPressed: () => ref.invalidate(plansProvider),
             ),
           ],
         ),
+        data: (plans) {
+          if (plans.isEmpty) {
+            return Text(
+              'Nenhum plano disponível no momento. Fale com o suporte.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            );
+          }
+          final selected = plans.firstWhere(
+            (plan) => plan.slug == (_selectedPlanSlug ?? queryPlan),
+            orElse: () => plans.firstWhere(
+              (plan) => plan.popular,
+              orElse: () => plans.first,
+            ),
+          );
+          _selectedPlanSlug = selected.slug;
+
+          return Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_pendingOrderNsu != null) ...[
+                  AppCard(
+                    padding: const EdgeInsets.all(AppTokens.space3),
+                    child: Row(
+                      children: [
+                        Icon(
+                          LucideIcons.clock,
+                          size: 18,
+                          color: context.palette.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Você tem um pagamento em andamento',
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Continue para confirmar e criar sua senha.',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            final uri = Uri(
+                              path: '/signup-return',
+                              queryParameters: {
+                                'order_nsu': _pendingOrderNsu!,
+                                if ((_pendingEmail ?? '').isNotEmpty)
+                                  'email': _pendingEmail!,
+                              },
+                            );
+                            context.go(uri.toString());
+                          },
+                          child: const Text('Continuar'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space4),
+                ],
+                Text(
+                  'Assine e crie sua conta',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Pague primeiro, crie sua senha na hora e entre no app. '
+                  'Sem teste grátis e sem renovação automática.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppTokens.space5),
+                Text(
+                  'Escolha seu plano',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: AppTokens.space2),
+                Column(
+                  children: plans
+                      .map(
+                        (plan) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: _PlanOption(
+                            plan: plan,
+                            selected: plan.slug == selected.slug,
+                            onTap: () => setState(
+                              () => _selectedPlanSlug = plan.slug,
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const SizedBox(height: AppTokens.space2),
+                _SelectedPlanSummary(plan: selected),
+                const SizedBox(height: AppTokens.space4),
+                TextFormField(
+                  controller: _nameController,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Nome da loja',
+                    hintText: 'Ex: MT Briques',
+                    prefixIcon: Icon(LucideIcons.store, size: 18),
+                  ),
+                  validator: (value) {
+                    final text = value?.trim() ?? '';
+                    if (text.length < 2) return 'Informe o nome da loja.';
+                    if (text.length > 80) {
+                      return 'Use no máximo 80 caracteres.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: AppTokens.space4),
+                TextFormField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.email],
+                  onFieldSubmitted: (_) => _submit(selected),
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    hintText: 'seu@email.com',
+                    prefixIcon: Icon(LucideIcons.mail, size: 18),
+                  ),
+                  validator: (value) {
+                    final email = value?.trim() ?? '';
+                    if (email.isEmpty) return 'Informe seu e-mail.';
+                    if (!email.contains('@') || !email.contains('.')) {
+                      return 'Informe um e-mail válido.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: AppTokens.space4),
+                Text(
+                  'Forma de pagamento',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: AppTokens.space2),
+                _PaymentOption(
+                  icon: LucideIcons.smartphone,
+                  title: 'InfinitePay',
+                  subtitle: 'Pix e cartão · pagamento rápido e seguro',
+                  selected: true,
+                  onTap: null,
+                ),
+                const SizedBox(height: AppTokens.space5),
+                GradientButton(
+                  label:
+                      'Pagar ${Formatters.currency(selected.priceCents)} com InfinitePay',
+                  icon: LucideIcons.creditCard,
+                  loading: _submitting,
+                  expand: true,
+                  onPressed: _submitting ? null : () => _submit(selected),
+                ),
+                const SizedBox(height: AppTokens.space3),
+                Text(
+                  kIsWeb
+                      ? 'Você será levado para o checkout seguro e volta automaticamente '
+                            'após o pagamento. Assim que confirmar, você cria sua senha e entra no app.'
+                      : 'Pagamento único do ciclo escolhido. Após a confirmação do pagamento '
+                            'você cria sua senha na hora e entra no app.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: AppTokens.space4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Já tem conta?',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    TextButton(
+                      onPressed: () => context.go('/sign-in'),
+                      child: const Text('Entrar'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _PaymentOption extends StatelessWidget {
+  const _PaymentOption({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: AppTokens.durationFast,
+        curve: AppTokens.curveStandard,
+        padding: const EdgeInsets.all(AppTokens.space4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          color: selected ? palette.primarySoft : palette.surfaceAlt,
+          border: Border.all(
+            color: selected ? palette.primary : palette.border,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: selected ? palette.primary : palette.surfaceSubtle,
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              ),
+              child: Icon(
+                icon,
+                size: 18,
+                color: selected ? Colors.white : palette.textSecondary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: Theme.of(context).textTheme.titleSmall),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              selected ? LucideIcons.checkCircle2 : LucideIcons.circle,
+              size: 18,
+              color: selected ? palette.primary : palette.textMuted,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PlanOption extends StatelessWidget {
+  const _PlanOption({
+    required this.plan,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Plan plan;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(AppTokens.space4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          color: selected ? palette.primarySoft : palette.surfaceAlt,
+          border: Border.all(
+            color: selected ? palette.primary : palette.border,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              selected ? LucideIcons.checkCircle2 : LucideIcons.circle,
+              size: 18,
+              color: selected ? palette.primary : palette.textMuted,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          plan.name,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      if (plan.popular)
+                        Text(
+                          'Mais popular',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: palette.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    plan.cycleMonths == 1
+                        ? '${Formatters.currency(plan.priceCents)} por mês'
+                        : '${Formatters.currency(plan.priceCents)} a cada ${plan.cycleMonths} meses',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SelectedPlanSummary extends StatelessWidget {
+  const _SelectedPlanSummary({required this.plan});
+
+  final Plan plan;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.all(AppTokens.space4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Incluído no plano ${plan.name}',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          _SummaryLine(
+            icon: LucideIcons.users,
+            text: 'Lista VIP de Fornecedores inclusa',
+          ),
+          _SummaryLine(
+            icon: LucideIcons.radar,
+            text:
+                '${plan.limits.searches} buscas simultâneas · varredura a cada ${plan.limits.frequencyMinutes} min',
+          ),
+          _SummaryLine(
+            icon: LucideIcons.smartphone,
+            text: 'Validador de IMEI: ${plan.limits.imeiPerMonth}/mês',
+          ),
+          _SummaryLine(
+            icon: LucideIcons.sparkles,
+            text: 'IA: ${plan.limits.aiChatPerMonth ?? plan.limits.aiPerMonth} conversas e '
+                '${plan.limits.aiAdsPerMonth ?? plan.limits.aiPerMonth} anúncios/mês',
+          ),
+          _SummaryLine(
+            icon: LucideIcons.store,
+            text: 'Anúncios no marketplace: ${plan.limits.listings} ativos',
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Cursos da Academy são vendidos à parte, em compra única, e ficam disponíveis enquanto seu plano estiver ativo.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryLine extends StatelessWidget {
+  const _SummaryLine({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 14, color: context.palette.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text, style: Theme.of(context).textTheme.bodySmall),
+          ),
+        ],
       ),
     );
   }

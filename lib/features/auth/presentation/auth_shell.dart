@@ -51,8 +51,12 @@ class AuthShell extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const AppLogo(height: 44),
-                      const SizedBox(height: AppTokens.space6),
+                      AppBrandLogo(
+                        height: MediaQuery.sizeOf(context).width < 600
+                            ? 128
+                            : 156,
+                      ),
+                      const SizedBox(height: AppTokens.space5),
                       AppCard(
                         padding: const EdgeInsets.all(AppTokens.space6),
                         child: child,

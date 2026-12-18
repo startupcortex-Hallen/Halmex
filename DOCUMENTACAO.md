@@ -19,7 +19,7 @@ O projeto entrega uma base funcional e comercializável de um sistema de gestão
 - Validador de IMEI.
 - Marketplace de revendedores.
 - Vitrine pública por loja.
-- Assinaturas com Kiwify.
+- Assinaturas com Mercado Pago (Checkout Pro) e Kiwify (legado).
 - Painel administrativo protegido.
 - App Flutter para Android, Web e estrutura para iOS.
 - Backend Supabase com RLS, funções atômicas e Edge Functions.
@@ -82,8 +82,11 @@ O layout foi reconstruído com fidelidade ao observado no original: tema escuro,
 - DeepSeek opcional, não obrigatório.
 
 ### Pagamentos
-- Kiwify (checkout + webhook HMAC-SHA1).
+- Kiwify (checkout + webhook HMAC-SHA1), mantido como legado.
+- Mercado Pago Checkout Pro (Edge Functions + webhook `x-signature`), escolhido por `plans.checkout_provider`.
 - Links de checkout do HALMEX original **não** foram reutilizados.
+- Sandbox do Mercado Pago libera acesso apenas para `MERCADOPAGO_TEST_STORE_ID`.
+- O access token do Mercado Pago fica exclusivamente nos secrets do Supabase.
 
 ---
 
@@ -180,6 +183,13 @@ KIWIFY_OFFER_MENSAL=
 KIWIFY_OFFER_TRIMESTRAL=
 KIWIFY_OFFER_ANUAL=
 
+MERCADOPAGO_ACCESS_TOKEN=
+MERCADOPAGO_WEBHOOK_SECRET=
+MERCADOPAGO_WEBHOOK_URL_TOKEN=
+MERCADOPAGO_PUBLIC_KEY=
+MERCADOPAGO_ENV=production
+MERCADOPAGO_TEST_STORE_ID=
+
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-2.0-flash
 
@@ -228,6 +238,8 @@ Arquivo:
 
 ```text
 supabase/migrations/20261104000000_initial_schema.sql
+supabase/migrations/20261122000000_subscription_expiry.sql
+supabase/migrations/20261122001000_profile_privilege_hardening.sql
 ```
 
 Opções:
@@ -241,6 +253,8 @@ npx supabase functions deploy ai-assistant --project-ref tbckigurtfwpgnuhrapr
 npx supabase functions deploy ai-ad-copy --project-ref tbckigurtfwpgnuhrapr
 npx supabase functions deploy imei-validate --project-ref tbckigurtfwpgnuhrapr
 npx supabase functions deploy kiwify-webhook --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
+npx supabase functions deploy mercadopago-checkout --project-ref tbckigurtfwpgnuhrapr
+npx supabase functions deploy mercadopago-webhook --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
 npx supabase functions deploy telegram-notify --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
 npx supabase functions deploy radar-import --project-ref tbckigurtfwpgnuhrapr
 ```
@@ -248,7 +262,7 @@ npx supabase functions deploy radar-import --project-ref tbckigurtfwpgnuhrapr
 ### 5.6 Secrets
 
 ```powershell
-npx supabase secrets set GEMINI_API_KEY=... KIWIFY_WEBHOOK_TOKEN=... INFOSIMPLES_TOKEN=... TELEGRAM_BOT_TOKEN=... TELEGRAM_INTERNAL_SECRET=... --project-ref tbckigurtfwpgnuhrapr
+npx supabase secrets set GEMINI_API_KEY=... KIWIFY_WEBHOOK_TOKEN=... MERCADOPAGO_ACCESS_TOKEN=... MERCADOPAGO_WEBHOOK_SECRET=... MERCADOPAGO_WEBHOOK_URL_TOKEN=... MERCADOPAGO_PUBLIC_KEY=... MERCADOPAGO_ENV=production PUBLIC_APP_URL=https://halmex.app.br/ BRAND_NAME=HALMEX INFOSIMPLES_TOKEN=... TELEGRAM_BOT_TOKEN=... TELEGRAM_INTERNAL_SECRET=... --project-ref tbckigurtfwpgnuhrapr
 ```
 
 ### 5.7 Promover admin
@@ -334,9 +348,22 @@ Migration principal: `supabase/migrations/20261104000000_initial_schema.sql`.
 - Valida HMAC-SHA1 do corpo bruto.
 - Deduplica por `order_id + webhook_event_type`.
 - Registra `webhook_events`.
-- Atualiza pagamento e assinatura.
+- Resolve o plano por `kiwify_offer_id` ou `metadata.plan_slug`; ignora eventos sem plano.
+- Atualiza pagamento, vincula `subscription_id` e preserva `paid_at`.
 - Ativa, renova, cancela, reembolsa e trata chargeback.
 - Eventos de teste não liberam acesso real.
+
+### `mercadopago-checkout`
+- Exige JWT do usuário.
+- Valida loja, plano, provedor e preço no servidor.
+- Cria `checkout_sessions`, preference e retorna `init_point`/`sandbox_init_point`.
+- Aplica rate limit por loja.
+
+### `mercadopago-webhook`
+- Valida `x-signature` (HMAC-SHA256) e consulta o pagamento na API do Mercado Pago.
+- Deduplica por pagamento + status + data de atualização.
+- Valida valor, moeda, ambiente (`test`/`production`) e loja de teste.
+- Ativa a assinatura, registra pagamento com `environment`/`livemode` e trata reembolso/chargeback.
 
 ### `telegram-notify`
 - Envia mensagem via Bot API.
@@ -417,8 +444,9 @@ Migration principal: `supabase/migrations/20261104000000_initial_schema.sql`.
 ### Assinatura
 - Planos trial, mensal, trimestral e anual.
 - Limites centralizados.
-- Checkout Kiwify.
-- Webhook idempotente.
+- Checkout por plano: Mercado Pago (Checkout Pro) ou Kiwify (link externo).
+- Webhook idempotente com validação de assinatura e conciliação via API.
+- Botão "Verificar pagamento" e retorno web atualizam a assinatura.
 
 ### Configurações
 - Perfil, telefone, tema, Pix, emissor de documentos.
@@ -437,6 +465,7 @@ Migration principal: `supabase/migrations/20261104000000_initial_schema.sql`.
 | Supabase Free | US$ 0 |
 | Supabase Pro | a partir de US$ 25/mês |
 | Kiwify | 8,99% + R$ 2,49 por venda |
+| Mercado Pago | Taxas vigentes por meio de pagamento (conferir painel MP) |
 | Gemini free tier | R$ 0 dentro dos limites |
 | Fallback local | R$ 0 |
 | DeepSeek | US$ 0,15–1,32 por 1M tokens (entrada) e US$ 0,60–3,96 por 1M (saída) |

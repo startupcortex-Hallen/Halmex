@@ -21,6 +21,7 @@ import '../models/sale.dart';
 import '../models/service_order.dart';
 import '../models/store.dart';
 import '../models/store_photo.dart';
+import '../models/vip_supplier.dart';
 import '../models/warranty.dart';
 import 'app_repository.dart';
 
@@ -55,14 +56,9 @@ class SupabaseRepository implements AppRepository {
       _store = Store.fromMap(existing);
       return _store!;
     }
-    final created = await _client.rpc<Map<String, dynamic>>(
-      'bootstrap_store',
-      params: {
-        'p_name': _client.auth.currentUser?.userMetadata?['name'] ?? 'Minha loja',
-      },
+    throw const AppException(
+      'Nenhuma loja ativa encontrada para esta conta. Fale com o suporte.',
     );
-    _store = Store.fromMap(Map<String, dynamic>.from(created));
-    return _store!;
   }
 
   String get _storeId => _store?.id ?? '';
@@ -679,6 +675,47 @@ class SupabaseRepository implements AppRepository {
     await _client.rpc(
       'unpublish_marketplace_listing',
       params: {'p_listing_id': listingId},
+    );
+  }
+
+  @override
+  Future<VipSupplierDirectory> getVipSupplierDirectory() async {
+    final access = await _client.rpc<dynamic>('vip_suppliers_has_access');
+    final hasAccess = access == true;
+    final settingsRow = await _client
+        .from(
+          hasAccess
+              ? 'vip_supplier_settings'
+              : 'vip_supplier_public_settings',
+        )
+        .select()
+        .limit(1)
+        .maybeSingle();
+    final purchaseRow = await _client
+        .from('vip_supplier_purchases')
+        .select('status')
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    var suppliers = <VipSupplier>[];
+    if (hasAccess) {
+      final rows = await _client
+          .from('vip_suppliers')
+          .select()
+          .eq('is_active', true)
+          .order('sort_order', ascending: true)
+          .order('name', ascending: true);
+      suppliers = rows
+          .map((row) => VipSupplier.fromMap(Map<String, dynamic>.from(row)))
+          .toList();
+    }
+    return VipSupplierDirectory(
+      settings: VipSupplierSettings.fromMap(
+        Map<String, dynamic>.from(settingsRow ?? const {}),
+      ),
+      suppliers: suppliers,
+      hasAccess: hasAccess,
+      purchaseStatus: purchaseRow?['status'] as String?,
     );
   }
 

@@ -32,25 +32,32 @@ class AdminOverview {
   final int searches;
 
   factory AdminOverview.fromMap(Map<String, dynamic> map) => AdminOverview(
-        users: (map['users'] as num?)?.toInt() ?? 0,
-        stores: (map['stores'] as num?)?.toInt() ?? 0,
-        activeSubscriptions: (map['active_subscriptions'] as num?)?.toInt() ?? 0,
-        trialingSubscriptions: (map['trialing_subscriptions'] as num?)?.toInt() ?? 0,
-        pastDueSubscriptions: (map['past_due_subscriptions'] as num?)?.toInt() ?? 0,
-        canceledSubscriptions: (map['canceled_subscriptions'] as num?)?.toInt() ?? 0,
-        mrrCents: (map['mrr_cents'] as num?)?.toInt() ?? 0,
-        revenue30dCents: (map['revenue_30d_cents'] as num?)?.toInt() ?? 0,
-        newStores30d: (map['new_stores_30d'] as num?)?.toInt() ?? 0,
-        openFiadoCents: (map['open_fiado_cents'] as num?)?.toInt() ?? 0,
-        opportunities: (map['opportunities'] as num?)?.toInt() ?? 0,
-        failedWebhooks: (map['failed_webhooks'] as num?)?.toInt() ?? 0,
-        aiUsed: (map['ai_used'] as num?)?.toInt() ?? 0,
-        searches: (map['searches'] as num?)?.toInt() ?? 0,
-      );
+    users: (map['users'] as num?)?.toInt() ?? 0,
+    stores: (map['stores'] as num?)?.toInt() ?? 0,
+    activeSubscriptions: (map['active_subscriptions'] as num?)?.toInt() ?? 0,
+    trialingSubscriptions:
+        (map['trialing_subscriptions'] as num?)?.toInt() ?? 0,
+    pastDueSubscriptions: (map['past_due_subscriptions'] as num?)?.toInt() ?? 0,
+    canceledSubscriptions:
+        (map['canceled_subscriptions'] as num?)?.toInt() ?? 0,
+    mrrCents: (map['mrr_cents'] as num?)?.toInt() ?? 0,
+    revenue30dCents: (map['revenue_30d_cents'] as num?)?.toInt() ?? 0,
+    newStores30d: (map['new_stores_30d'] as num?)?.toInt() ?? 0,
+    openFiadoCents: (map['open_fiado_cents'] as num?)?.toInt() ?? 0,
+    opportunities: (map['opportunities'] as num?)?.toInt() ?? 0,
+    failedWebhooks: (map['failed_webhooks'] as num?)?.toInt() ?? 0,
+    aiUsed: (map['ai_used'] as num?)?.toInt() ?? 0,
+    searches: (map['searches'] as num?)?.toInt() ?? 0,
+  );
 }
 
 class AdminUserStore {
-  const AdminUserStore({required this.id, required this.name, this.planName, this.deleted = false});
+  const AdminUserStore({
+    required this.id,
+    required this.name,
+    this.planName,
+    this.deleted = false,
+  });
 
   final String id;
   final String name;
@@ -58,11 +65,11 @@ class AdminUserStore {
   final bool deleted;
 
   factory AdminUserStore.fromMap(Map<String, dynamic> map) => AdminUserStore(
-        id: map['id'] as String,
-        name: map['name'] as String? ?? '',
-        planName: map['plan_name'] as String?,
-        deleted: map['deleted_at'] != null,
-      );
+    id: map['id'] as String,
+    name: map['name'] as String? ?? '',
+    planName: map['plan_name'] as String?,
+    deleted: map['deleted_at'] != null,
+  );
 }
 
 class AdminUser {
@@ -92,24 +99,27 @@ class AdminUser {
   final DateTime? emailConfirmedAt;
   final List<AdminUserStore> stores;
 
-  bool get isBanned => bannedUntil != null && bannedUntil!.isAfter(DateTime.now());
+  bool get isBanned =>
+      bannedUntil != null && bannedUntil!.isAfter(DateTime.now());
 
   factory AdminUser.fromMap(Map<String, dynamic> map) => AdminUser(
-        id: (map['id'] ?? map['user_id']) as String? ?? '',
-        email: map['email'] as String? ?? '',
-        name: map['name'] as String? ?? '',
-        phone: map['phone'] as String?,
-        role: map['role'] as String? ?? 'owner',
-        isPlatformAdmin: map['is_platform_admin'] as bool? ?? false,
-        createdAt: DateTime.tryParse(map['created_at'] as String? ?? ''),
-        lastSignInAt: DateTime.tryParse(map['last_sign_in_at'] as String? ?? ''),
-        bannedUntil: DateTime.tryParse(map['banned_until'] as String? ?? ''),
-        emailConfirmedAt: DateTime.tryParse(map['email_confirmed_at'] as String? ?? ''),
-        stores: (map['stores'] as List<dynamic>? ?? [])
-            .whereType<Map>()
-            .map((item) => AdminUserStore.fromMap(Map<String, dynamic>.from(item)))
-            .toList(),
-      );
+    id: (map['id'] ?? map['user_id']) as String? ?? '',
+    email: map['email'] as String? ?? '',
+    name: map['name'] as String? ?? '',
+    phone: map['phone'] as String?,
+    role: map['role'] as String? ?? 'owner',
+    isPlatformAdmin: map['is_platform_admin'] as bool? ?? false,
+    createdAt: DateTime.tryParse(map['created_at'] as String? ?? ''),
+    lastSignInAt: DateTime.tryParse(map['last_sign_in_at'] as String? ?? ''),
+    bannedUntil: DateTime.tryParse(map['banned_until'] as String? ?? ''),
+    emailConfirmedAt: DateTime.tryParse(
+      map['email_confirmed_at'] as String? ?? '',
+    ),
+    stores: (map['stores'] as List<dynamic>? ?? [])
+        .whereType<Map>()
+        .map((item) => AdminUserStore.fromMap(Map<String, dynamic>.from(item)))
+        .toList(),
+  );
 }
 
 class AdminStore {
@@ -171,7 +181,9 @@ class AdminStore {
       planName: map['plan_name'] as String? ?? 'Trial',
       deletedAt: DateTime.tryParse(map['deleted_at'] as String? ?? ''),
       createdAt: DateTime.tryParse(map['created_at'] as String? ?? ''),
-      owner: ownerMap is Map ? AdminUser.fromMap(Map<String, dynamic>.from(ownerMap)) : null,
+      owner: ownerMap is Map
+          ? AdminUser.fromMap(Map<String, dynamic>.from(ownerMap))
+          : null,
       subscription: map['subscription'] is Map
           ? Map<String, dynamic>.from(map['subscription'] as Map)
           : null,
@@ -217,7 +229,9 @@ class AdminSubscription {
       storeName: store is Map ? store['name'] as String? : null,
       storeSlug: store is Map ? store['slug'] as String? : null,
       status: map['status'] as String? ?? 'trialing',
-      currentPeriodEnd: DateTime.tryParse(map['current_period_end'] as String? ?? ''),
+      currentPeriodEnd: DateTime.tryParse(
+        map['current_period_end'] as String? ?? '',
+      ),
       trialEndsAt: DateTime.tryParse(map['trial_ends_at'] as String? ?? ''),
       canceledAt: DateTime.tryParse(map['canceled_at'] as String? ?? ''),
       provider: map['provider'] as String? ?? 'kiwify',
@@ -236,6 +250,10 @@ class AdminPayment {
     this.amountCents = 0,
     this.paidAt,
     this.createdAt,
+    this.environment = 'production',
+    this.paymentMethod,
+    this.externalReference,
+    this.preferenceId,
     this.rawPayload = const {},
   });
 
@@ -248,22 +266,35 @@ class AdminPayment {
   final int amountCents;
   final DateTime? paidAt;
   final DateTime? createdAt;
+  final String environment;
+  final String? paymentMethod;
+  final String? externalReference;
+  final String? preferenceId;
   final Map<String, dynamic> rawPayload;
 
+  bool get isMercadoPago => provider == 'mercadopago';
+  bool get isSandbox => environment == 'test';
+
   factory AdminPayment.fromMap(Map<String, dynamic> map) => AdminPayment(
-        id: map['id'] as String,
-        storeId: map['store_id'] as String?,
-        storeName: map['store'] is Map ? (map['store'] as Map)['name'] as String? : null,
-        provider: map['provider'] as String? ?? 'kiwify',
-        providerOrderId: map['provider_order_id'] as String? ?? '',
-        status: map['status'] as String? ?? 'pending',
-        amountCents: (map['amount_cents'] as num?)?.toInt() ?? 0,
-        paidAt: DateTime.tryParse(map['paid_at'] as String? ?? ''),
-        createdAt: DateTime.tryParse(map['created_at'] as String? ?? ''),
-        rawPayload: map['raw_payload'] is Map
-            ? Map<String, dynamic>.from(map['raw_payload'] as Map)
-            : const {},
-      );
+    id: map['id'] as String,
+    storeId: map['store_id'] as String?,
+    storeName: map['store'] is Map
+        ? (map['store'] as Map)['name'] as String?
+        : null,
+    provider: map['provider'] as String? ?? 'kiwify',
+    providerOrderId: map['provider_order_id'] as String? ?? '',
+    status: map['status'] as String? ?? 'pending',
+    amountCents: (map['amount_cents'] as num?)?.toInt() ?? 0,
+    paidAt: DateTime.tryParse(map['paid_at'] as String? ?? ''),
+    createdAt: DateTime.tryParse(map['created_at'] as String? ?? ''),
+    environment: map['environment'] as String? ?? 'production',
+    paymentMethod: map['payment_method'] as String?,
+    externalReference: map['external_reference'] as String?,
+    preferenceId: map['preference_id'] as String?,
+    rawPayload: map['raw_payload'] is Map
+        ? Map<String, dynamic>.from(map['raw_payload'] as Map)
+        : const {},
+  );
 }
 
 class AdminUsage {
@@ -286,14 +317,18 @@ class AdminUsage {
   final DateTime periodStart;
 
   factory AdminUsage.fromMap(Map<String, dynamic> map) => AdminUsage(
-        id: map['id'] as String,
-        storeId: map['store_id'] as String? ?? '',
-        storeName: map['store'] is Map ? (map['store'] as Map)['name'] as String? : null,
-        feature: map['feature'] as String? ?? '',
-        used: (map['used'] as num?)?.toInt() ?? 0,
-        limitValue: (map['limit_value'] as num?)?.toInt() ?? 0,
-        periodStart: DateTime.tryParse(map['period_start'] as String? ?? '') ?? DateTime.now(),
-      );
+    id: map['id'] as String,
+    storeId: map['store_id'] as String? ?? '',
+    storeName: map['store'] is Map
+        ? (map['store'] as Map)['name'] as String?
+        : null,
+    feature: map['feature'] as String? ?? '',
+    used: (map['used'] as num?)?.toInt() ?? 0,
+    limitValue: (map['limit_value'] as num?)?.toInt() ?? 0,
+    periodStart:
+        DateTime.tryParse(map['period_start'] as String? ?? '') ??
+        DateTime.now(),
+  );
 }
 
 class AdminAuditEntry {
@@ -324,32 +359,38 @@ class AdminAuditEntry {
   final String? userAgent;
 
   factory AdminAuditEntry.fromMap(Map<String, dynamic> map) => AdminAuditEntry(
-        id: map['id'] as String,
-        userId: map['user_id'] as String?,
-        storeId: map['store_id'] as String?,
-        action: map['action'] as String? ?? '',
-        entity: map['entity'] as String? ?? '',
-        entityId: map['entity_id'] as String?,
-        before: map['before'],
-        after: map['after'],
-        createdAt: DateTime.tryParse(map['created_at'] as String? ?? ''),
-        ip: map['ip'] as String?,
-        userAgent: map['user_agent'] as String?,
-      );
+    id: map['id'] as String,
+    userId: map['user_id'] as String?,
+    storeId: map['store_id'] as String?,
+    action: map['action'] as String? ?? '',
+    entity: map['entity'] as String? ?? '',
+    entityId: map['entity_id'] as String?,
+    before: map['before'],
+    after: map['after'],
+    createdAt: DateTime.tryParse(map['created_at'] as String? ?? ''),
+    ip: map['ip'] as String?,
+    userAgent: map['user_agent'] as String?,
+  );
 }
 
 class AdminAppSetting {
-  const AdminAppSetting({required this.key, required this.value, this.updatedAt});
+  const AdminAppSetting({
+    required this.key,
+    required this.value,
+    this.updatedAt,
+  });
 
   final String key;
   final Map<String, dynamic> value;
   final DateTime? updatedAt;
 
   factory AdminAppSetting.fromMap(Map<String, dynamic> map) => AdminAppSetting(
-        key: map['key'] as String,
-        value: map['value'] is Map ? Map<String, dynamic>.from(map['value'] as Map) : const {},
-        updatedAt: DateTime.tryParse(map['updated_at'] as String? ?? ''),
-      );
+    key: map['key'] as String,
+    value: map['value'] is Map
+        ? Map<String, dynamic>.from(map['value'] as Map)
+        : const {},
+    updatedAt: DateTime.tryParse(map['updated_at'] as String? ?? ''),
+  );
 }
 
 class AdminWebhookEvent {
@@ -371,7 +412,8 @@ class AdminWebhookEvent {
   final String? error;
   final DateTime? createdAt;
 
-  factory AdminWebhookEvent.fromMap(Map<String, dynamic> map) => AdminWebhookEvent(
+  factory AdminWebhookEvent.fromMap(Map<String, dynamic> map) =>
+      AdminWebhookEvent(
         id: map['id'] as String,
         provider: map['provider'] as String? ?? '',
         eventId: map['event_id'] as String? ?? '',
@@ -390,9 +432,14 @@ class AdminIntegrationStatus {
     this.telegramConfigured = false,
     this.telegramSecretConfigured = false,
     this.kiwifyWebhookConfigured = false,
+    this.mercadoPagoConfigured = false,
+    this.mercadoPagoWebhookConfigured = false,
+    this.mercadoPagoTestStoreConfigured = false,
+    this.mercadoPagoEnvironment = 'test',
     this.apifyConfigured = false,
     this.olxConfigured = false,
     this.facebookConfigured = false,
+    this.mercadoLivreConfigured = false,
     this.serpapiConfigured = false,
     this.supabaseStorage = true,
   });
@@ -403,22 +450,38 @@ class AdminIntegrationStatus {
   final bool telegramConfigured;
   final bool telegramSecretConfigured;
   final bool kiwifyWebhookConfigured;
+  final bool mercadoPagoConfigured;
+  final bool mercadoPagoWebhookConfigured;
+  final bool mercadoPagoTestStoreConfigured;
+  final String mercadoPagoEnvironment;
   final bool apifyConfigured;
   final bool olxConfigured;
   final bool facebookConfigured;
+  final bool mercadoLivreConfigured;
   final bool serpapiConfigured;
   final bool supabaseStorage;
 
-  factory AdminIntegrationStatus.fromMap(Map<String, dynamic> map) => AdminIntegrationStatus(
+  factory AdminIntegrationStatus.fromMap(Map<String, dynamic> map) =>
+      AdminIntegrationStatus(
         kiwifyConfigured: map['kiwify_configured'] as bool? ?? false,
         geminiConfigured: map['gemini_configured'] as bool? ?? false,
         infosimplesConfigured: map['infosimples_configured'] as bool? ?? false,
         telegramConfigured: map['telegram_configured'] as bool? ?? false,
-        telegramSecretConfigured: map['telegram_secret_configured'] as bool? ?? false,
-        kiwifyWebhookConfigured: map['kiwiify_webhook_configured'] as bool? ?? false,
+        telegramSecretConfigured:
+            map['telegram_secret_configured'] as bool? ?? false,
+        kiwifyWebhookConfigured:
+            map['kiwiify_webhook_configured'] as bool? ?? false,
+        mercadoPagoConfigured: map['mercadopago_configured'] as bool? ?? false,
+        mercadoPagoWebhookConfigured:
+            map['mercadopago_webhook_configured'] as bool? ?? false,
+        mercadoPagoTestStoreConfigured:
+            map['mercadopago_test_store_configured'] as bool? ?? false,
+        mercadoPagoEnvironment: map['mercadopago_env'] as String? ?? 'test',
         apifyConfigured: map['apify_configured'] as bool? ?? false,
         olxConfigured: map['olx_configured'] as bool? ?? false,
         facebookConfigured: map['facebook_configured'] as bool? ?? false,
+        mercadoLivreConfigured:
+            map['mercadolivre_configured'] as bool? ?? false,
         serpapiConfigured: map['serpapi_configured'] as bool? ?? false,
         supabaseStorage: map['supabase_storage'] as bool? ?? true,
       );

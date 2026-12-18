@@ -24,6 +24,22 @@ verify_jwt = false
 [functions.kiwify-webhook]
 verify_jwt = false
 
+[functions.mercadopago-checkout]
+verify_jwt = true
+
+[functions.mercadopago-webhook]
+verify_jwt = false
+
+[functions.signup-checkout]
+# Pay-first signup/renewal/course checkout: validates the user only when the
+# action requires an authenticated account; signup itself is anonymous.
+verify_jwt = false
+
+[functions.halmex-infinitepay-webhook]
+# Slug próprio do HALMEX: o projeto compartilha `infinitepay-webhook` com o
+# app BOM PA POXA, que não deve ser sobrescrito.
+verify_jwt = false
+
 [functions.academy-api]
 # O gateway não valida JWT porque a verificação pública de certificado é
 # anônima. Toda ação autenticada valida o usuário dentro da função.

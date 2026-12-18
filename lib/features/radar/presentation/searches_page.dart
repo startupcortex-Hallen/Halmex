@@ -176,7 +176,7 @@ class _SearchesPageState extends ConsumerState<SearchesPage> {
                       child: EmptyState(
                         icon: LucideIcons.radar,
                         title: 'Nenhuma busca encontrada',
-                        message: 'Crie uma busca para monitorar Enjoei, OLX e Facebook com dados reais.',
+                        message: 'Crie uma busca para monitorar Enjoei, OLX, Facebook e Mercado Livre com dados reais.',
                         actionLabel: 'Nova busca',
                         onAction: () => context.go('/buscas-programadas/nova'),
                       ),
@@ -594,6 +594,7 @@ class _SourceDot extends StatelessWidget {
     final color = switch (source) {
       MarketplaceSource.olx => const Color(0xFF7B2CBF),
       MarketplaceSource.facebook => const Color(0xFF1877F2),
+      MarketplaceSource.mercadoLivre => const Color(0xFF3483FA),
       MarketplaceSource.enjoei => const Color(0xFFE91E63),
       MarketplaceSource.all => context.palette.primary,
     };

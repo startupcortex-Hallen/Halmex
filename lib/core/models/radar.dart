@@ -1,14 +1,18 @@
-enum MarketplaceSource { olx, facebook, enjoei, all }
+enum MarketplaceSource { olx, facebook, mercadoLivre, enjoei, all }
 
 extension MarketplaceSourceX on MarketplaceSource {
   String get label => switch (this) {
     MarketplaceSource.olx => 'OLX',
     MarketplaceSource.facebook => 'Facebook',
+    MarketplaceSource.mercadoLivre => 'Mercado Livre',
     MarketplaceSource.enjoei => 'Enjoei',
     MarketplaceSource.all => 'Todas',
   };
 
-  String get value => name.toUpperCase();
+  String get value => switch (this) {
+    MarketplaceSource.mercadoLivre => 'MERCADO_LIVRE',
+    _ => name.toUpperCase(),
+  };
 
   bool get hasRealCollector => true;
 

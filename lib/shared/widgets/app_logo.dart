@@ -20,18 +20,49 @@ class AppLogo extends StatelessWidget {
           _LogoMark(size: height),
           if (!compact) ...[
             const SizedBox(width: 10),
-            Text(
-              AppConfig.brandName,
-              style: TextStyle(
-                fontFamily: 'Sora',
-                fontSize: height * 0.62,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.8,
-                color: Theme.of(context).colorScheme.onSurface,
-              ),
-            ),
+            _LogoWordmark(height: height),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class AppBrandLogo extends StatelessWidget {
+  const AppBrandLogo({super.key, this.height = 156});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final ratio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
+    final decodeWidth = (height * ratio * 1.04).round();
+    return Semantics(
+      label: AppConfig.brandName,
+      image: true,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(height * 0.14),
+          boxShadow: [
+            BoxShadow(
+              color: palette.primary.withValues(alpha: 0.22),
+              blurRadius: height * 0.28,
+              offset: Offset(0, height * 0.08),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(height * 0.14),
+          child: Image.asset(
+            'assets/brand/halmex_lockup.png',
+            height: height,
+            fit: BoxFit.contain,
+            cacheWidth: decodeWidth,
+            filterQuality: FilterQuality.medium,
+            excludeFromSemantics: true,
+          ),
+        ),
       ),
     );
   }
@@ -45,12 +76,14 @@ class _LogoMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final radius = BorderRadius.circular(size * 0.22);
+    final ratio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
+    final decodeWidth = (size * ratio).round();
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: palette.primaryGradient,
-        borderRadius: BorderRadius.circular(size * 0.26),
+        borderRadius: radius,
         boxShadow: [
           BoxShadow(
             color: palette.primary.withValues(alpha: 0.22),
@@ -59,64 +92,50 @@ class _LogoMark extends StatelessWidget {
           ),
         ],
       ),
-      child: CustomPaint(
-        painter: _LogoPainter(color: palette.onPrimary),
-        child: SizedBox.expand(),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Image.asset(
+          'assets/images/halmex_mark.png',
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          cacheWidth: decodeWidth,
+          filterQuality: FilterQuality.medium,
+          excludeFromSemantics: true,
+        ),
       ),
     );
   }
 }
 
-class _LogoPainter extends CustomPainter {
-  const _LogoPainter({required this.color});
+class _LogoWordmark extends StatelessWidget {
+  const _LogoWordmark({required this.height});
 
-  final Color color;
+  final double height;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * 0.11
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final path = Path()
-      ..moveTo(size.width * 0.30, size.height * 0.70)
-      ..cubicTo(
-        size.width * 0.12,
-        size.height * 0.56,
-        size.width * 0.20,
-        size.height * 0.24,
-        size.width * 0.48,
-        size.height * 0.28,
-      )
-      ..cubicTo(
-        size.width * 0.74,
-        size.height * 0.32,
-        size.width * 0.86,
-        size.height * 0.54,
-        size.width * 0.66,
-        size.height * 0.72,
-      )
-      ..cubicTo(
-        size.width * 0.52,
-        size.height * 0.84,
-        size.width * 0.34,
-        size.height * 0.82,
-        size.width * 0.30,
-        size.height * 0.70,
-      );
-    canvas.drawPath(path, paint);
-
-    final inner = Path()
-      ..moveTo(size.width * 0.40, size.height * 0.48)
-      ..lineTo(size.width * 0.52, size.height * 0.62)
-      ..lineTo(size.width * 0.70, size.height * 0.38);
-    canvas.drawPath(inner, paint..strokeWidth = size.width * 0.09);
+  Widget build(BuildContext context) {
+    final name = AppConfig.brandName;
+    final highlight = name.toUpperCase().endsWith('X');
+    final base = highlight ? name.substring(0, name.length - 1) : name;
+    return Text.rich(
+      TextSpan(
+        text: base,
+        children: [
+          if (highlight)
+            TextSpan(
+              text: name.substring(name.length - 1),
+              style: TextStyle(color: context.palette.primary),
+            ),
+        ],
+      ),
+      style: TextStyle(
+        fontFamily: 'Sora',
+        fontSize: height * 0.62,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.8,
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant _LogoPainter oldDelegate) =>
-      oldDelegate.color != color;
 }

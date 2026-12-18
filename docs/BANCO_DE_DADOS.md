@@ -31,9 +31,10 @@ Buckets reais: `product-images` e `store-assets` (públicos, 5 MB) e `documents`
 - `profiles`
 - `stores`
 - `store_members`
-- `plans`
+- `plans` (`checkout_provider`: kiwify, mercadopago ou manual)
 - `subscriptions`
-- `payments`
+- `payments` (`environment`, `livemode`, `external_reference`, `preference_id`)
+- `checkout_sessions` (sessão de checkout do Mercado Pago)
 - `webhook_events`
 - `usage_counters`
 - `usage_events`
@@ -103,6 +104,7 @@ Buckets reais: `product-images` e `store-assets` (públicos, 5 MB) e `documents`
 - `notification_preferences`: somente o próprio usuário.
 - `audit_logs`: somente admin.
 - `webhook_events`, `payments`, `subscriptions`, `usage_counters`: escrita via service role/funções.
+- `checkout_sessions`: leitura por membros da loja/admin; escrita somente via service role.
 - `rate_limits`: sem acesso de cliente.
 
 ## Storage

@@ -3,6 +3,10 @@ import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4
 
 import { getServiceClient, getUserClient, requireUser } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, jsonResponse } from '../_shared/cors.ts';
+import {
+  getMercadoPagoEnvironment,
+  refundPayment as refundMercadoPagoPayment,
+} from '../_shared/mercadopago.ts';
 
 const ALLOWED_ROLES = ['owner', 'manager', 'seller', 'finance'];
 
@@ -340,8 +344,17 @@ async function integrationsStatus(service: SupabaseClient) {
     telegram_configured: Boolean(Deno.env.get('TELEGRAM_BOT_TOKEN')),
     telegram_secret_configured: Boolean(Deno.env.get('TELEGRAM_INTERNAL_SECRET')),
     kiwiify_webhook_configured: Boolean(Deno.env.get('KIWIFY_WEBHOOK_TOKEN')),
+    mercadopago_configured: Boolean(Deno.env.get('MERCADOPAGO_ACCESS_TOKEN')),
+    mercadopago_webhook_configured: Boolean(
+      Deno.env.get('MERCADOPAGO_WEBHOOK_SECRET') ||
+        Deno.env.get('MERCADOPAGO_WEBHOOK_URL_TOKEN'),
+    ),
+    mercadopago_test_store_configured: Boolean(Deno.env.get('MERCADOPAGO_TEST_STORE_ID')),
+    mercadopago_env: getMercadoPagoEnvironment(),
     rapidapi_configured: Boolean(Deno.env.get('RAPIDAPI_KEY')),
     apify_configured: Boolean(Deno.env.get('APIFY_TOKEN')),
+    mercadolivre_configured: Boolean(Deno.env.get('MERCADOLIVRE_ACCESS_TOKEN')) ||
+      Boolean(Deno.env.get('MERCADOLIVRE_CLIENT_ID') && Deno.env.get('MERCADOLIVRE_CLIENT_SECRET')),
     olx_configured: Boolean(Deno.env.get('RAPIDAPI_KEY')) ||
       Boolean(Deno.env.get('APIFY_TOKEN') && Deno.env.get('OLX_ACTOR_ID')),
     facebook_configured: Boolean(Deno.env.get('RAPIDAPI_KEY')) ||
@@ -539,6 +552,7 @@ async function handleAction(req: Request, action: string, payload: Payload) {
         limits: payload.limits ?? {},
         description: String(payload.description ?? ''),
         checkout_url: payload.checkout_url ?? null,
+        checkout_provider: payload.checkout_provider ?? 'kiwify',
         kiwify_offer_id: payload.kiwify_offer_id ?? null,
         popular: Boolean(payload.popular ?? false),
         active: payload.active !== false,
@@ -551,7 +565,7 @@ async function handleAction(req: Request, action: string, payload: Payload) {
     case 'plans.update': {
       const planId = String(payload.plan_id ?? '');
       if (!planId) throw new Error('plan_id é obrigatório');
-      const allowed = ['name', 'slug', 'price_cents', 'cycle_months', 'limits', 'description', 'checkout_url', 'kiwify_offer_id', 'popular', 'active', 'sort_order'];
+      const allowed = ['name', 'slug', 'price_cents', 'cycle_months', 'limits', 'description', 'checkout_url', 'checkout_provider', 'kiwify_offer_id', 'popular', 'active', 'sort_order'];
       const update: Record<string, any> = {};
       for (const key of allowed) if (payload[key] !== undefined) update[key] = payload[key];
       if (update.slug) update.slug = slugify(String(update.slug));
@@ -641,8 +655,36 @@ async function handleAction(req: Request, action: string, payload: Payload) {
     }
     case 'payments.refund': {
       const paymentId = String(payload.payment_id ?? '');
+      if (!paymentId) throw new Error('payment_id e obrigatorio');
       const { data: before } = await service.from('payments').select('*').eq('id', paymentId).maybeSingle();
-      const { data, error } = await service.from('payments').update({ status: 'refunded' }).eq('id', paymentId).select().single();
+      if (!before) throw new Error('pagamento nao encontrado');
+
+      if (before.provider === 'mercadopago') {
+        await refundMercadoPagoPayment(String(before.provider_order_id));
+        const { data: subscription } = await service
+          .from('subscriptions')
+          .select('id')
+          .eq('provider', 'mercadopago')
+          .eq('provider_subscription_id', String(before.provider_order_id))
+          .in('status', ['active', 'trialing', 'past_due'])
+          .maybeSingle();
+        if (subscription?.id) {
+          await service
+            .from('subscriptions')
+            .update({ status: 'canceled', canceled_at: new Date().toISOString() })
+            .eq('id', subscription.id);
+        }
+      }
+
+      const { data, error } = await service
+        .from('payments')
+        .update({
+          status: 'refunded',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', paymentId)
+        .select()
+        .single();
       if (error) throw error;
       await logAction(service, req, user.id, 'refund', 'payment', paymentId, before, data, data.store_id ?? null);
       return data;
@@ -749,6 +791,12 @@ async function handleAction(req: Request, action: string, payload: Payload) {
         'KIWIFY_WEBHOOK_TOKEN',
         'KIWIFY_CLIENT_SECRET',
         'KIWIFY_ACCOUNT_ID',
+        'MERCADOPAGO_ACCESS_TOKEN',
+        'MERCADOPAGO_WEBHOOK_SECRET',
+        'MERCADOPAGO_WEBHOOK_URL_TOKEN',
+        'MERCADOPAGO_PUBLIC_KEY',
+        'MERCADOPAGO_TEST_STORE_ID',
+        'MERCADOPAGO_ENV',
         'MIXPANEL_TOKEN',
       ]);
       const name = String(payload.name ?? '');
@@ -838,6 +886,85 @@ async function handleAction(req: Request, action: string, payload: Payload) {
       if (error) throw error;
       await logAction(service, req, user.id, 'delete', 'marketplace_listing', listingId, before, null, before?.store_id ?? null);
       return { ok: true };
+    }
+    case 'suppliers.list': {
+      const { data: suppliers, error } = await service
+        .from('vip_suppliers')
+        .select('*')
+        .order('sort_order', { ascending: true })
+        .order('name', { ascending: true });
+      if (error) throw error;
+      const { data: settings, error: settingsError } = await service
+        .from('vip_supplier_settings')
+        .select('*')
+        .limit(1)
+        .maybeSingle();
+      if (settingsError) throw settingsError;
+      return { suppliers: suppliers ?? [], settings: settings ?? null };
+    }
+    case 'suppliers.save': {
+      const name = String(payload.name ?? '').trim();
+      if (!name) throw new Error('name e obrigatorio');
+      const row = {
+        name,
+        description: String(payload.description ?? ''),
+        tags: String(payload.tags ?? ''),
+        city: payload.city ?? null,
+        state: payload.state ? String(payload.state).toUpperCase() : null,
+        whatsapp: payload.whatsapp ?? null,
+        link_url: payload.link_url ?? null,
+        photo_url: payload.photo_url ?? null,
+        sort_order: Number(payload.sort_order ?? 0),
+        is_active: payload.is_active !== false,
+      };
+      const supplierId = String(payload.supplier_id ?? '').trim();
+      if (supplierId) {
+        const { data: before } = await service.from('vip_suppliers').select('*').eq('id', supplierId).maybeSingle();
+        const { data, error } = await service
+          .from('vip_suppliers')
+          .update(row)
+          .eq('id', supplierId)
+          .select()
+          .single();
+        if (error) throw error;
+        await logAction(service, req, user.id, 'update', 'vip_supplier', supplierId, before, data);
+        return data;
+      }
+      const { data, error } = await service.from('vip_suppliers').insert(row).select().single();
+      if (error) throw error;
+      await logAction(service, req, user.id, 'create', 'vip_supplier', data.id, null, data);
+      return data;
+    }
+    case 'suppliers.delete': {
+      const supplierId = String(payload.supplier_id ?? '');
+      if (!supplierId) throw new Error('supplier_id e obrigatorio');
+      const { data: before } = await service.from('vip_suppliers').select('*').eq('id', supplierId).maybeSingle();
+      const { error } = await service.from('vip_suppliers').delete().eq('id', supplierId);
+      if (error) throw error;
+      await logAction(service, req, user.id, 'delete', 'vip_supplier', supplierId, before, null);
+      return { ok: true };
+    }
+    case 'suppliers.settings.save': {
+      const row = {
+        id: true,
+        title: String(payload.title ?? '').trim() || 'Fornecedores VIP',
+        subtitle: String(payload.subtitle ?? ''),
+        group_title: String(payload.group_title ?? ''),
+        group_description: String(payload.group_description ?? ''),
+        group_url: payload.group_url ?? null,
+        group_photo_url: payload.group_photo_url ?? null,
+        price_cents: Math.max(Math.round(Number(payload.price_cents ?? 3200)), 0),
+        disclaimer: String(payload.disclaimer ?? ''),
+        updated_at: new Date().toISOString(),
+      };
+      const { data, error } = await service
+        .from('vip_supplier_settings')
+        .upsert(row, { onConflict: 'id' })
+        .select()
+        .single();
+      if (error) throw error;
+      await logAction(service, req, user.id, 'update', 'vip_supplier_settings', 'singleton', null, data);
+      return data;
     }
     case 'referrals.list': {
       const { data, error } = await service
@@ -939,7 +1066,7 @@ serve(async (req) => {
     return jsonResponse({ data });
   } catch (error) {
     console.error(error);
-    const message = String(error?.message ?? error);
+    const message = String(error instanceof Error ? error.message : error);
     if (message.includes('Unauthorized')) return errorResponse('Não autorizado', 401);
     if (message.includes('Forbidden')) return errorResponse('Acesso negado', 403);
     return errorResponse(message, 400);

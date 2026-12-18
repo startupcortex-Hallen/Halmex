@@ -20,8 +20,17 @@ String friendlyError(Object error) {
   if (text.contains('User already registered')) {
     return 'Este e-mail já está cadastrado.';
   }
+  if (text.contains('Unable to validate email address')) {
+    return 'Informe um e-mail válido.';
+  }
+  if (text.contains('Signups not allowed')) {
+    return 'O cadastro está temporariamente desativado. Fale com o suporte.';
+  }
   if (text.contains('Password should be at least')) {
     return 'A senha precisa ter pelo menos 6 caracteres.';
+  }
+  if (text.contains('Email link is invalid or has expired')) {
+    return 'O link expirou. Solicite um novo e-mail.';
   }
   if (text.contains('over_email_send_rate_limit') ||
       text.contains('email rate limit exceeded') ||

@@ -8,6 +8,7 @@ import '../models/radar.dart';
 import '../models/sale.dart';
 import '../models/service_order.dart';
 import '../models/store.dart';
+import '../models/vip_supplier.dart';
 import '../models/warranty.dart';
 
 class DemoData {
@@ -543,4 +544,37 @@ class DemoData {
       periodEnd: end,
     );
   }
+
+  static const vipSupplierSettings = VipSupplierSettings(
+    subtitle: 'Exemplo de demonstração, sem contatos reais',
+    groupDescription:
+        'No ambiente conectado, o convite do grupo VIP aparece somente após a compra aprovada.',
+  );
+
+  static const List<VipSupplier> vipSuppliers = [
+    VipSupplier(
+      id: 'demo-supplier-1',
+      name: 'Fornecedor Exemplo A',
+      description: 'Contato fictício usado apenas para demonstrar a tela.',
+      tags: 'Exemplo',
+      state: 'SP',
+      sortOrder: 1,
+    ),
+    VipSupplier(
+      id: 'demo-supplier-2',
+      name: 'Fornecedor Exemplo B',
+      description: 'Contato fictício usado apenas para demonstrar a tela.',
+      tags: 'Exemplo',
+      state: 'RJ',
+      sortOrder: 2,
+    ),
+    VipSupplier(
+      id: 'demo-supplier-3',
+      name: 'Fornecedor Exemplo C',
+      description: 'Contato fictício usado apenas para demonstrar a tela.',
+      tags: 'Exemplo',
+      state: 'MG',
+      sortOrder: 3,
+    ),
+  ];
 }

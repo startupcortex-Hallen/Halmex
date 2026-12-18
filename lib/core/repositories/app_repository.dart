@@ -14,6 +14,7 @@ import '../models/sale.dart';
 import '../models/service_order.dart';
 import '../models/store.dart';
 import '../models/store_photo.dart';
+import '../models/vip_supplier.dart';
 import '../models/warranty.dart';
 
 abstract class AppRepository {
@@ -90,6 +91,7 @@ abstract class AppRepository {
     String description = '',
   });
   Future<void> unpublishMarketplaceListing(String listingId);
+  Future<VipSupplierDirectory> getVipSupplierDirectory();
 
   Future<DashboardStats> getDashboard({DateTime? from, DateTime? to});
   Future<List<ChartPoint>> getRevenueSeries({DateTime? from, DateTime? to});

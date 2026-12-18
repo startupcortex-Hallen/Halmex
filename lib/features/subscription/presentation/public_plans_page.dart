@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/config/app_config.dart';
 import '../../../core/models/plan.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_palette.dart';
@@ -29,7 +27,10 @@ class PublicPlansPage extends ConsumerWidget {
           SliverToBoxAdapter(
             child: SafeArea(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
                 child: Row(
                   children: [
                     const AppLogo(height: 32),
@@ -73,18 +74,19 @@ class PublicPlansPage extends ConsumerWidget {
                         'Monitoramos o Enjoei em tempo real e avisamos quando surgir um achado. Negocie com IA, anuncie, controle estoque, vendas e fiado — em qualquer ciclo.',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
-                            ),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                       const SizedBox(height: 20),
                       GradientButton(
-                        label: 'Começar 3 dias grátis',
+                        label: 'Assinar agora',
                         icon: LucideIcons.rocket,
                         onPressed: () => context.go('/sign-up'),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Sem cartão · 1 busca automática durante o teste',
+                        'Pagamento único por ciclo · Pix e cartão · sem renovação automática',
+                        textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 32),
@@ -97,7 +99,8 @@ class PublicPlansPage extends ConsumerWidget {
                           child: EmptyState(
                             icon: LucideIcons.alertTriangle,
                             title: 'Não foi possível carregar os planos',
-                            message: 'Tente novamente em instantes ou fale com o suporte.',
+                            message:
+                                'Tente novamente em instantes ou fale com o suporte.',
                             actionLabel: 'Tentar novamente',
                             onAction: () => ref.invalidate(plansProvider),
                           ),
@@ -108,15 +111,19 @@ class PublicPlansPage extends ConsumerWidget {
                               child: EmptyState(
                                 icon: LucideIcons.creditCard,
                                 title: 'Nenhum plano disponível',
-                                message: 'Os planos estão em configuração. Fale com o suporte para assinar.',
+                                message:
+                                    'Os planos estão em configuração. Fale com o suporte para assinar.',
                               ),
                             );
                           }
                           return LayoutBuilder(
                             builder: (context, constraints) {
-                              final columns = constraints.maxWidth >= 900 ? 3 : 1;
+                              final columns = constraints.maxWidth >= 900
+                                  ? 3
+                                  : 1;
                               final width =
-                                  (constraints.maxWidth - (columns - 1) * 12) / columns;
+                                  (constraints.maxWidth - (columns - 1) * 12) /
+                                  columns;
                               return Wrap(
                                 spacing: 12,
                                 runSpacing: 12,
@@ -151,22 +158,30 @@ class PublicPlansPage extends ConsumerWidget {
   }
 }
 
-class _PlanCard extends StatelessWidget {
+class _PlanCard extends ConsumerWidget {
   const _PlanCard({required this.plan});
 
   final Plan plan;
 
   @override
-  Widget build(BuildContext context) {
-    final checkout = plan.checkoutUrl?.trim() ?? '';
+  Widget build(BuildContext context, WidgetRef ref) {
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(child: Text(plan.name, style: Theme.of(context).textTheme.titleLarge)),
-              if (plan.popular) const StatusBadge(label: 'Mais popular', tone: BadgeTone.success),
+              Expanded(
+                child: Text(
+                  plan.name,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              if (plan.popular)
+                const StatusBadge(
+                  label: 'Mais popular',
+                  tone: BadgeTone.success,
+                ),
             ],
           ),
           const SizedBox(height: 6),
@@ -175,61 +190,55 @@ class _PlanCard extends StatelessWidget {
           Text(
             Formatters.currency(plan.priceCents),
             style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                  fontFamily: 'Outfit',
-                  color: context.palette.primary,
-                ),
+              fontFamily: 'Outfit',
+              color: context.palette.primary,
+            ),
           ),
           Text(
-            plan.cycleMonths == 1 ? 'por mês' : 'a cada ${plan.cycleMonths} meses',
+            plan.cycleMonths == 1
+                ? 'por mês'
+                : 'a cada ${plan.cycleMonths} meses',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 14),
-          _Limit(label: 'Buscas ao mesmo tempo', value: '${plan.limits.searches}'),
-          _Limit(label: 'Varredura mínima', value: '${plan.limits.frequencyMinutes} min'),
-          _Limit(label: 'Validador de IMEI', value: '${plan.limits.imeiPerMonth}/mês'),
-          _Limit(label: 'IA de negociação e anúncio', value: '${plan.limits.aiPerMonth}/mês'),
-          _Limit(label: 'Anúncios no marketplace', value: '${plan.limits.listings} ativos'),
+          _Limit(
+            label: 'Buscas ao mesmo tempo',
+            value: '${plan.limits.searches}',
+          ),
+          _Limit(
+            label: 'Varredura mínima',
+            value: '${plan.limits.frequencyMinutes} min',
+          ),
+          _Limit(
+            label: 'Validador de IMEI',
+            value: '${plan.limits.imeiPerMonth}/mês',
+          ),
+          _Limit(
+            label: 'IA de negociação e anúncio',
+            value: '${plan.limits.aiPerMonth}/mês',
+          ),
+          _Limit(
+            label: 'Anúncios no marketplace',
+            value: '${plan.limits.listings} ativos',
+          ),
+          _Limit(
+            label: 'Lista VIP de Fornecedores',
+            value: 'Inclusa',
+          ),
           const SizedBox(height: 16),
-          if (checkout.isEmpty)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const GradientButton(
-                  label: 'Checkout em configuração',
-                  expand: true,
-                  onPressed: null,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  AppConfig.hasSupportWhatsApp
-                      ? 'Fale com o suporte para liberar sua assinatura.'
-                      : 'O checkout será liberado em breve.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                if (AppConfig.hasSupportWhatsApp) ...[
-                  const SizedBox(height: 6),
-                  TextButton.icon(
-                    onPressed: () => launchUrl(
-                      Uri.parse(
-                        'https://wa.me/${AppConfig.supportWhatsApp}?text=Quero assinar o plano ${plan.name}.',
-                      ),
-                      mode: LaunchMode.externalApplication,
-                    ),
-                    icon: const Icon(LucideIcons.messageCircle, size: 16),
-                    label: const Text('Falar no WhatsApp'),
-                  ),
-                ],
-              ],
-            )
-          else
-            GradientButton(
-              label: 'Assinar ${plan.name}',
-              expand: true,
-              onPressed: () => launchUrl(
-                Uri.parse(checkout),
-                mode: LaunchMode.externalApplication,
-              ),
-            ),
+          GradientButton(
+            label: 'Assinar ${plan.name}',
+            icon: LucideIcons.creditCard,
+            expand: true,
+            onPressed: () =>
+                context.go('/sign-up?plano=${Uri.encodeQueryComponent(plan.slug)}'),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Lista VIP inclusa. Cursos da Academy vendidos à parte, em compra única. '
+            'Pagamento via InfinitePay — Pix e cartão.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ],
       ),
     );
@@ -250,7 +259,9 @@ class _Limit extends StatelessWidget {
         children: [
           Icon(LucideIcons.check, size: 13, color: context.palette.primary),
           const SizedBox(width: 6),
-          Expanded(child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
+          Expanded(
+            child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+          ),
           Text(
             value,
             style: TextStyle(

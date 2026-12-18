@@ -23,6 +23,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscure = true;
+  bool _canResendConfirmation = false;
 
   @override
   void dispose() {
@@ -33,17 +34,39 @@ class _SignInPageState extends ConsumerState<SignInPage> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    final ok = await ref.read(authControllerProvider.notifier).signIn(
-          _emailController.text,
-          _passwordController.text,
-        );
+    setState(() => _canResendConfirmation = false);
+    final ok = await ref
+        .read(authControllerProvider.notifier)
+        .signIn(_emailController.text, _passwordController.text);
     if (!mounted) return;
     if (ok) {
       context.go('/');
     } else {
       final error = ref.read(authControllerProvider).error;
-      if (error != null) AppSnackbar.error(context, error);
+      if (error != null) {
+        AppSnackbar.error(context, error);
+        if (error == 'Confirme seu e-mail antes de entrar.') {
+          setState(() => _canResendConfirmation = true);
+        }
+      }
     }
+  }
+
+  Future<void> _resendConfirmation() async {
+    final ok = await ref
+        .read(authControllerProvider.notifier)
+        .resendConfirmation(_emailController.text);
+    if (!mounted) return;
+    if (ok) {
+      setState(() => _canResendConfirmation = false);
+      AppSnackbar.success(
+        context,
+        'E-mail de confirmação reenviado. Verifique sua caixa de entrada.',
+      );
+      return;
+    }
+    final error = ref.read(authControllerProvider).error;
+    if (error != null) AppSnackbar.error(context, error);
   }
 
   @override
@@ -68,8 +91,8 @@ class _SignInPageState extends ConsumerState<SignInPage> {
               'Use o mesmo e-mail da compra para acessar seu produto.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: AppTokens.space6),
             TextFormField(
@@ -83,8 +106,11 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                 prefixIcon: Icon(LucideIcons.mail, size: 18),
               ),
               validator: (value) {
-                if (value == null || value.trim().isEmpty) return 'Informe seu e-mail.';
-                if (!value.contains('@')) return 'Informe um e-mail válido.';
+                final email = value?.trim() ?? '';
+                if (email.isEmpty) return 'Informe seu e-mail.';
+                if (!email.contains('@') || !email.contains('.')) {
+                  return 'Informe um e-mail válido.';
+                }
                 return null;
               },
             ),
@@ -110,7 +136,9 @@ class _SignInPageState extends ConsumerState<SignInPage> {
               ),
               validator: (value) {
                 if (value == null || value.isEmpty) return 'Informe sua senha.';
-                if (value.length < 6) return 'A senha precisa ter pelo menos 6 caracteres.';
+                if (value.length < 6) {
+                  return 'A senha precisa ter pelo menos 6 caracteres.';
+                }
                 return null;
               },
             ),
@@ -128,6 +156,14 @@ class _SignInPageState extends ConsumerState<SignInPage> {
               expand: true,
               onPressed: _submit,
             ),
+            if (_canResendConfirmation) ...[
+              const SizedBox(height: AppTokens.space2),
+              TextButton.icon(
+                onPressed: auth.loading ? null : _resendConfirmation,
+                icon: const Icon(LucideIcons.mail, size: 16),
+                label: const Text('Reenviar e-mail de confirmação'),
+              ),
+            ],
             const SizedBox(height: AppTokens.space4),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,

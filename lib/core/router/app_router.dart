@@ -12,6 +12,7 @@ import '../../features/academy/presentation/course_detail_page.dart';
 import '../../features/academy/presentation/course_player_page.dart';
 import '../../features/academy/presentation/my_courses_page.dart';
 import '../../features/admin/presentation/admin_page.dart';
+import '../../features/admin/presentation/admin_suppliers_page.dart';
 import '../../features/ads/presentation/ad_optimizer_form_page.dart';
 import '../../features/appearance/presentation/appearance_page.dart';
 import '../../features/ads/presentation/ad_optimizer_page.dart';
@@ -19,6 +20,7 @@ import '../../features/auth/presentation/forgot_password_page.dart';
 import '../../features/auth/presentation/reset_password_page.dart';
 import '../../features/auth/presentation/sign_in_page.dart';
 import '../../features/auth/presentation/sign_up_page.dart';
+import '../../features/auth/presentation/signup_return_page.dart';
 import '../../features/calculator/presentation/calculator_page.dart';
 import '../../features/dashboard/presentation/dashboard_page.dart';
 import '../../features/documents/presentation/documents_page.dart';
@@ -47,17 +49,21 @@ import '../../features/store/presentation/my_store_page.dart';
 import '../../features/store/presentation/public_store_page.dart';
 import '../../features/subscription/presentation/public_plans_page.dart';
 import '../../features/subscription/presentation/subscription_page.dart';
+import '../../features/suppliers/presentation/vip_suppliers_page.dart';
 import '../../features/warranties/presentation/warranties_page.dart';
 import '../providers/app_providers.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  ref.watch(
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(
     authControllerProvider.select(
       (state) => (state.isAuthenticated, state.recoveryMode),
     ),
+    (_, __) => refresh.value++,
   );
   final router = GoRouter(
     initialLocation: '/',
+    refreshListenable: refresh,
     debugLogDiagnostics: false,
     redirect: (context, state) {
       final auth = ref.read(authControllerProvider);
@@ -68,6 +74,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           location == '/forgot-password';
       final isPublic =
           isAuthRoute ||
+          location == '/signup-return' ||
           location == '/reset-password' ||
           location == '/planos' ||
           location.startsWith('/loja/') ||
@@ -90,6 +97,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/sign-up',
         builder: (context, state) => const SignUpPage(),
+      ),
+      GoRoute(
+        path: '/signup-return',
+        builder: (context, state) => const SignupReturnPage(),
       ),
       GoRoute(
         path: '/forgot-password',
@@ -205,6 +216,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const MarketplacePage(),
           ),
           GoRoute(
+            path: '/fornecedores',
+            builder: (context, state) => const VipSuppliersPage(),
+          ),
+          GoRoute(
             path: '/buscas-programadas',
             builder: (context, state) => const SearchesPage(),
           ),
@@ -286,6 +301,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const AcademyAdminPage(),
           ),
           GoRoute(
+            path: '/admin/fornecedores',
+            builder: (context, state) => const AdminSuppliersPage(),
+          ),
+          GoRoute(
             path: '/como-usar',
             builder: (context, state) => const ComoUsarPage(),
           ),
@@ -307,7 +326,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     errorBuilder: (context, state) =>
         _NotFoundPage(location: state.uri.toString()),
   );
-  ref.onDispose(router.dispose);
+  ref.onDispose(() {
+    refresh.dispose();
+    router.dispose();
+  });
   return router;
 });
 

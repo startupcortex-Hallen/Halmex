@@ -135,70 +135,166 @@ serve(async (req) => {
     }
 
     const offerId = String(product.offer_id ?? payload.offer_id ?? '');
-    let planSlug = String(metadata.plan_slug ?? 'mensal');
+    const metadataPlanSlug = String(metadata.plan_slug ?? '').trim();
+
+    let plan: { slug: string; name: string; price_cents: number } | null = null;
     if (offerId) {
-      const { data: plan } = await service
+      const { data } = await service
         .from('plans')
-        .select('slug')
+        .select('slug,name,price_cents')
         .eq('kiwify_offer_id', offerId)
         .maybeSingle();
-      if (plan?.slug) planSlug = plan.slug;
+      plan = data ?? null;
+    }
+    if (!plan && metadataPlanSlug) {
+      const { data } = await service
+        .from('plans')
+        .select('slug,name,price_cents')
+        .eq('slug', metadataPlanSlug)
+        .maybeSingle();
+      plan = data ?? null;
+    }
+
+    if (!plan) {
+      await service
+        .from('webhook_events')
+        .update({
+          processed_at: new Date().toISOString(),
+          error: 'plan not found for event',
+        })
+        .eq('id', eventRow?.id);
+      return new Response(JSON.stringify({ ok: true, ignored: 'plan_not_found' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
     }
 
     const amountCents = Math.round(Number(payload.order_total ?? payload.amount ?? 0) * 100);
     const paymentStatus = orderStatus || eventType;
+    const isRefundEvent =
+      eventType === 'order_refunded' ||
+      eventType === 'chargeback' ||
+      eventType === 'subscription_canceled';
+    const normalizedStatus =
+      eventType === 'order_approved' || eventType === 'subscription_renewed'
+        ? 'paid'
+        : eventType === 'order_refunded' || eventType === 'chargeback'
+          ? 'refunded'
+          : eventType === 'subscription_canceled'
+            ? 'canceled'
+            : paymentStatus;
+    let note: string | null = null;
+    if (amountCents <= 0) {
+      note = 'amount missing or zero';
+    } else if (plan.price_cents > 0 && amountCents < plan.price_cents) {
+      note = `amount below plan price: paid ${amountCents}, plan ${plan.price_cents}`;
+    }
 
-    await service.from('payments').upsert(
-      {
-        store_id: storeId,
-        provider: 'kiwify',
-        provider_order_id: orderId,
-        status: paymentStatus,
-        amount_cents: amountCents,
-        paid_at: eventType === 'order_approved' ? new Date().toISOString() : null,
-        raw_payload: payload,
-      },
-      { onConflict: 'provider_order_id' },
+    const approved =
+      eventType === 'order_approved' || eventType === 'subscription_renewed';
+    const providerSubscriptionId = String(
+      subscription.id ?? payload.subscription_id ?? orderId,
     );
 
+    const { data: existingPayment } = await service
+      .from('payments')
+      .select('id, paid_at, subscription_id')
+      .eq('provider', 'kiwify')
+      .eq('provider_order_id', orderId)
+      .maybeSingle();
+
+    const paidAt = approved
+      ? new Date().toISOString()
+      : (existingPayment?.paid_at ?? null);
+
+    const { data: paymentRow, error: paymentError } = await service
+      .from('payments')
+      .upsert(
+        {
+          store_id: storeId,
+          subscription_id: existingPayment?.subscription_id ?? null,
+          provider: 'kiwify',
+          provider_order_id: orderId,
+          status: normalizedStatus,
+          amount_cents: amountCents,
+          paid_at: paidAt,
+          raw_payload: payload,
+          environment: isTest ? 'test' : 'production',
+          livemode: !isTest,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'provider,provider_order_id' },
+      )
+      .select('id')
+      .single();
+    if (paymentError) throw paymentError;
+
     if (!isTest) {
-      if (eventType === 'order_approved' || eventType === 'subscription_renewed') {
+      if (approved && amountCents > 0) {
         const nextPayment = subscription.next_payment
           ? new Date(String(subscription.next_payment))
           : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
         await service.rpc('activate_subscription', {
           p_store_id: storeId,
-          p_plan_slug: planSlug,
+          p_plan_slug: plan.slug,
           p_provider: 'kiwify',
-          p_provider_subscription_id: String(
-            subscription.id ?? payload.subscription_id ?? orderId,
-          ),
+          p_provider_subscription_id: providerSubscriptionId,
           p_period_end: nextPayment.toISOString(),
           p_status: 'active',
         });
+
+        const { data: activated } = await service
+          .from('subscriptions')
+          .select('id')
+          .eq('store_id', storeId)
+          .eq('provider', 'kiwify')
+          .eq('provider_subscription_id', providerSubscriptionId)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (activated?.id) {
+          await service
+            .from('payments')
+            .update({ subscription_id: activated.id })
+            .eq('id', paymentRow.id);
+        }
+
         await service.from('notifications').insert({
           store_id: storeId,
           kind: 'SYSTEM',
           title: 'Assinatura ativa',
-          body: `Plano ${planSlug} liberado com sucesso.`,
+          body: `Plano ${plan.name} liberado com sucesso.`,
           action_url: '/assinatura',
         });
-      } else if (
-        eventType === 'order_refunded' ||
-        eventType === 'chargeback' ||
-        eventType === 'subscription_canceled'
-      ) {
-        await service
+      } else if (isRefundEvent) {
+        const { data: linked } = await service
           .from('subscriptions')
-          .update({ status: 'canceled', canceled_at: new Date().toISOString() })
+          .select('id')
           .eq('store_id', storeId)
-          .in('status', ['active', 'trialing', 'past_due']);
+          .eq('provider', 'kiwify')
+          .eq('provider_subscription_id', providerSubscriptionId)
+          .in('status', ['active', 'trialing', 'past_due'])
+          .maybeSingle();
+
+        if (linked?.id) {
+          await service
+            .from('subscriptions')
+            .update({ status: 'canceled', canceled_at: new Date().toISOString() })
+            .eq('id', linked.id);
+        } else {
+          await service
+            .from('subscriptions')
+            .update({ status: 'canceled', canceled_at: new Date().toISOString() })
+            .eq('store_id', storeId)
+            .eq('provider', 'kiwify')
+            .in('status', ['active', 'trialing', 'past_due']);
+        }
       }
     }
 
     await service
       .from('webhook_events')
-      .update({ processed_at: new Date().toISOString(), error: null })
+      .update({ processed_at: new Date().toISOString(), error: note })
       .eq('id', eventRow?.id);
 
     return new Response(JSON.stringify({ ok: true }), {

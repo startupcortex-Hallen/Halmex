@@ -4,7 +4,7 @@ Bem-vindo ao HALMEX. Este guia cobre o acesso, a configuração das integraçõe
 
 ## 1. Acesso ao sistema
 
-- **Web:** https://startupcortex-hallen.github.io/Brique-web/
+- **Web:** https://halmex.app.br/
 - **Android:** instale o APK release fornecido pela equipe.
 - Faça login com o e-mail e a senha cadastrados.
 - No primeiro acesso, a loja é criada automaticamente ou já vem preparada pela equipe.

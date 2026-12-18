@@ -22,8 +22,11 @@ Valores de referência em 04/11/2026. Câmbio e preços podem mudar.
 | Kiwify | 8,99% + R$ 2,49 por venda aprovada |
 | Saque Kiwify | R$ 3,67 por saque (conferir na central) |
 | Mensalidade Kiwify | R$ 0 |
+| Mercado Pago | Taxas vigentes por meio de pagamento (cartão, Pix, boleto); conferir no painel MP |
 
 Exemplo: venda de R$ 29,99 → taxa de aproximadamente R$ 5,18; líquido de aproximadamente R$ 24,81 antes de impostos.
+
+O Mercado Pago não possui mensalidade no Checkout Pro; o custo varia conforme o meio de pagamento e o prazo de recebimento. O sandbox é gratuito.
 
 ## IA
 

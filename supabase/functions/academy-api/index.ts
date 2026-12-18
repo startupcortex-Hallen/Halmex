@@ -3,6 +3,7 @@ import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4
 
 import { getServiceClient, getUserClient, requireUser } from '../_shared/auth.ts';
 import { corsHeaders, errorResponse, jsonResponse } from '../_shared/cors.ts';
+import { userHasActiveSubscription } from '../_shared/subscriptions.ts';
 import {
   createVideoProvider,
   type VideoProvider,
@@ -322,6 +323,15 @@ async function getEnrollment(service: SupabaseClient, userId: string, courseId: 
   return data;
 }
 
+async function courseRequiresActivePlan(
+  service: SupabaseClient,
+  courseId: string,
+): Promise<boolean> {
+  const course = await fetchCourse(service, courseId);
+  if (!course) return false;
+  return !course.is_free && Number(course.price_cents ?? 0) > 0;
+}
+
 async function hasCourseAccess(
   service: SupabaseClient,
   userId: string,
@@ -332,7 +342,13 @@ async function hasCourseAccess(
   const enrollment = await getEnrollment(service, userId, courseId);
   if (!enrollment) return false;
   if (!['active', 'completed'].includes(enrollment.status)) return false;
-  return !enrollment.expires_at || new Date(enrollment.expires_at).getTime() > Date.now();
+  if (enrollment.expires_at && new Date(enrollment.expires_at).getTime() <= Date.now()) {
+    return false;
+  }
+  if (await courseRequiresActivePlan(service, courseId)) {
+    return userHasActiveSubscription(service, userId);
+  }
+  return true;
 }
 
 async function courseManager(service: SupabaseClient, userId: string, courseId: string): Promise<boolean> {
@@ -399,6 +415,9 @@ async function checkoutCourse(req: Request, payload: Payload) {
   let demo = false;
 
   if (!isFree) {
+    if (!(await userHasActiveSubscription(service, user.id))) {
+      throw new Error('Ative um plano para comprar cursos da Academy.');
+    }
     const mode = (Deno.env.get('PAYMENT_MODE') ?? 'disabled').trim().toLowerCase();
     const environment = (Deno.env.get('APP_ENV') ?? Deno.env.get('ENVIRONMENT') ?? 'production')
       .trim()

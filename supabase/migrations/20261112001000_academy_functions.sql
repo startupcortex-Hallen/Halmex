@@ -266,7 +266,7 @@ begin
        and lp.enrollment_id = v_enrollment_id
       where l.module_id = m.id and l.is_published
     ), '[]'::jsonb)
-  ) order by m.sort_order)
+  ) order by m.sort_order), '[]'::jsonb)
   into v_modules
   from public.academy_modules m
   where m.course_id = v_course.id;

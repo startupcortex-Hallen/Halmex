@@ -66,8 +66,8 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const AppLogo(height: 44),
-                  const SizedBox(height: 24),
+                  const AppBrandLogo(height: 128),
+                  const SizedBox(height: 20),
                   AppCard(
                     padding: const EdgeInsets.all(AppTokens.space6),
                     child: Column(

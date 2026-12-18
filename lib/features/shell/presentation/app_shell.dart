@@ -210,6 +210,9 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (location.startsWith('/repasses')) {
       return ('Marketplace de revendedores', 'Oportunidades');
     }
+    if (location.startsWith('/fornecedores')) {
+      return ('Fornecedores VIP', 'Curadoria de contatos');
+    }
     if (location.startsWith('/ferramentas/validador-imei/historico')) {
       return ('Histórico de consultas', 'Validador de IMEI');
     }
@@ -244,8 +247,11 @@ class _AppShellState extends ConsumerState<AppShell> {
       return ('Detalhes do curso', 'Academy');
     }
     if (location == '/cursos') return ('Academy', 'Cursos e certificados');
+    if (location.startsWith('/admin/fornecedores')) {
+      return ('Fornecedores VIP', 'Administração');
+    }
     if (location.startsWith('/admin/cursos')) {
-      return ('Administração de Cursos', 'Academy');
+      return ('AdministraA�A�o de Cursos', 'Academy');
     }
     if (location.startsWith('/admin')) return ('Administração', null);
     return ('HALMEX', null);

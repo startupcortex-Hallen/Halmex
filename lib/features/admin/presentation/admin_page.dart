@@ -113,6 +113,11 @@ class _AdminPageState extends ConsumerState<AdminPage> {
                 label: const Text('Atualizar'),
               ),
               FilledButton.icon(
+                onPressed: () => context.go('/admin/fornecedores'),
+                icon: const Icon(LucideIcons.users, size: 16),
+                label: const Text('Fornecedores VIP'),
+              ),
+              FilledButton.icon(
                 onPressed: () => context.go('/admin/cursos'),
                 icon: const Icon(LucideIcons.graduationCap, size: 16),
                 label: const Text('Academia'),
@@ -1635,6 +1640,18 @@ class _AdminPlansTab extends ConsumerWidget {
                                           compact: true,
                                         ),
                                       ),
+                                    Padding(
+                                      padding: const EdgeInsets.only(left: 8),
+                                      child: StatusBadge(
+                                        label: plan.usesMercadoPago
+                                            ? 'Mercado Pago'
+                                            : plan.checkoutProvider,
+                                        tone: plan.usesMercadoPago
+                                            ? BadgeTone.info
+                                            : BadgeTone.neutral,
+                                        compact: true,
+                                      ),
+                                    ),
                                   ],
                                 ),
                                 Text(
@@ -1718,6 +1735,7 @@ Future<void> showAdminPlanDialog(
   );
   var popular = plan?.popular ?? false;
   var active = plan?.active ?? true;
+  var checkoutProvider = 'infinitepay';
 
   final result = await showDialog<bool>(
     context: context,
@@ -1771,9 +1789,34 @@ Future<void> showAdminPlanDialog(
                   decoration: const InputDecoration(labelText: 'Descrição'),
                 ),
                 const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: checkoutProvider,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Provedor de pagamento',
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'infinitepay',
+                      child: Text('InfinitePay (Pix e cartão)'),
+                    ),
+                  ],
+                  onChanged: (value) => setDialogState(
+                    () => checkoutProvider = 'infinitepay',
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Pagamento exclusivo via InfinitePay (Pix e cartão). '
+                  'Checkout legado abaixo é ignorado.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 10),
                 TextField(
                   controller: checkoutController,
-                  decoration: const InputDecoration(labelText: 'Checkout URL'),
+                  decoration: const InputDecoration(
+                    labelText: 'Checkout URL (Kiwify)',
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -1862,6 +1905,7 @@ Future<void> showAdminPlanDialog(
         cycleMonths: int.tryParse(cycleController.text.trim()) ?? 1,
         limits: limits,
         description: descriptionController.text.trim(),
+        checkoutProvider: checkoutProvider,
         checkoutUrl: checkoutController.text.trim().isEmpty
             ? null
             : checkoutController.text.trim(),
@@ -2280,6 +2324,7 @@ class _AdminPaymentsTab extends ConsumerStatefulWidget {
 
 class _AdminPaymentsTabState extends ConsumerState<_AdminPaymentsTab> {
   String _status = 'all';
+  String _provider = 'all';
 
   @override
   Widget build(BuildContext context) {
@@ -2290,6 +2335,7 @@ class _AdminPaymentsTabState extends ConsumerState<_AdminPaymentsTab> {
       data: (payments) {
         final filtered = payments
             .where((p) => _status == 'all' || p.status == _status)
+            .where((p) => _provider == 'all' || p.provider == _provider)
             .toList();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2306,6 +2352,8 @@ class _AdminPaymentsTabState extends ConsumerState<_AdminPaymentsTab> {
                       'provedor',
                       'pedido',
                       'status',
+                      'ambiente',
+                      'metodo',
                       'valor_cents',
                       'pago_em',
                       'criado_em',
@@ -2317,6 +2365,8 @@ class _AdminPaymentsTabState extends ConsumerState<_AdminPaymentsTab> {
                         payment.provider,
                         payment.providerOrderId,
                         payment.status,
+                        payment.environment,
+                        payment.paymentMethod ?? '',
                         payment.amountCents,
                         _date(payment.paidAt),
                         _date(payment.createdAt),
@@ -2335,15 +2385,43 @@ class _AdminPaymentsTabState extends ConsumerState<_AdminPaymentsTab> {
             const SizedBox(height: AppTokens.space3),
             Wrap(
               spacing: 8,
-              children: ['all', 'paid', 'pending', 'refunded', 'chargeback']
-                  .map((status) {
+              runSpacing: 8,
+              children:
+                  [
+                    'all',
+                    'paid',
+                    'approved',
+                    'pending',
+                    'rejected',
+                    'refunded',
+                    'chargeback',
+                    'charged_back',
+                  ].map((status) {
                     return FilterPill(
                       label: status == 'all' ? 'Todos' : status,
                       selected: _status == status,
                       onTap: () => setState(() => _status = status),
                     );
-                  })
-                  .toList(),
+                  }).toList(),
+            ),
+            const SizedBox(height: AppTokens.space2),
+            Wrap(
+              spacing: 8,
+              children: [
+                'all',
+                'infinitepay',
+                'mercadopago',
+                'kiwify',
+                'manual',
+              ].map((
+                provider,
+              ) {
+                return FilterPill(
+                  label: provider == 'all' ? 'Todos os provedores' : provider,
+                  selected: _provider == provider,
+                  onTap: () => setState(() => _provider = provider),
+                );
+              }).toList(),
             ),
             const SizedBox(height: AppTokens.space3),
             if (filtered.isEmpty)
@@ -2384,13 +2462,18 @@ class _AdminPaymentsTabState extends ConsumerState<_AdminPaymentsTab> {
                             ),
                           ),
                           const SizedBox(width: 8),
+                          if (payment.isSandbox)
+                            const Padding(
+                              padding: EdgeInsets.only(right: 6),
+                              child: StatusBadge(
+                                label: 'TESTE',
+                                tone: BadgeTone.warning,
+                                compact: true,
+                              ),
+                            ),
                           StatusBadge(
                             label: payment.status,
-                            tone: payment.status == 'paid'
-                                ? BadgeTone.success
-                                : payment.status == 'refunded'
-                                ? BadgeTone.warning
-                                : BadgeTone.neutral,
+                            tone: _paymentTone(payment.status),
                             compact: true,
                           ),
                           PopupMenuButton<String>(
@@ -2402,10 +2485,15 @@ class _AdminPaymentsTabState extends ConsumerState<_AdminPaymentsTab> {
                               value,
                             ),
                             itemBuilder: (context) => [
-                              if (payment.status == 'paid')
-                                const PopupMenuItem(
+                              if (payment.status == 'paid' ||
+                                  payment.status == 'approved')
+                                PopupMenuItem(
                                   value: 'refund',
-                                  child: Text('Marcar reembolso'),
+                                  child: Text(
+                                    payment.isMercadoPago
+                                        ? 'Reembolsar via Mercado Pago'
+                                        : 'Marcar reembolso',
+                                  ),
                                 ),
                               const PopupMenuItem(
                                 value: 'payload',
@@ -2423,6 +2511,26 @@ class _AdminPaymentsTabState extends ConsumerState<_AdminPaymentsTab> {
         );
       },
     );
+  }
+}
+
+BadgeTone _paymentTone(String status) {
+  switch (status) {
+    case 'paid':
+    case 'approved':
+      return BadgeTone.success;
+    case 'refunded':
+    case 'charged_back':
+    case 'chargeback':
+      return BadgeTone.warning;
+    case 'rejected':
+      return BadgeTone.danger;
+    case 'pending':
+    case 'in_process':
+    case 'authorized':
+      return BadgeTone.info;
+    default:
+      return BadgeTone.neutral;
   }
 }
 
@@ -2539,6 +2647,29 @@ Future<void> handleAdminPaymentAction(
     );
     return;
   }
+  if (action == 'refund' && payment.isMercadoPago) {
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: 'Reembolsar via Mercado Pago?',
+      message:
+          'O pagamento ${payment.providerOrderId} será reembolsado na API do Mercado Pago e a assinatura vinculada será cancelada.',
+      confirmLabel: 'Reembolsar agora',
+      destructive: true,
+    );
+    if (!confirmed) return;
+    try {
+      await repo.refundPayment(payment.id);
+      ref.invalidate(adminPaymentsProvider);
+      ref.invalidate(adminOverviewProvider);
+      if (context.mounted) {
+        AppSnackbar.success(context, 'Reembolso enviado ao Mercado Pago.');
+      }
+    } catch (error) {
+      if (context.mounted) AppSnackbar.error(context, 'Erro: $error');
+    }
+    return;
+  }
+
   if (action == 'refund') {
     final confirmed = await ConfirmDialog.show(
       context,
@@ -3714,6 +3845,26 @@ class _AdminIntegrationsTab extends ConsumerWidget {
                 ),
                 const Divider(height: 20),
                 _IntegrationRow(
+                  name: 'Mercado Pago checkout',
+                  description: 'Checkout Pro via Edge Function',
+                  configured: status.mercadoPagoConfigured,
+                ),
+                const Divider(height: 20),
+                _IntegrationRow(
+                  name: 'Mercado Pago webhook',
+                  description: 'Assinatura x-signature e liberacao automatica',
+                  configured: status.mercadoPagoWebhookConfigured,
+                ),
+                const Divider(height: 20),
+                _IntegrationRow(
+                  name: 'Mercado Pago sandbox',
+                  description: status.mercadoPagoTestStoreConfigured
+                      ? 'Ambiente ${status.mercadoPagoEnvironment} com loja de teste'
+                      : 'Loja de teste nao configurada',
+                  configured: status.mercadoPagoTestStoreConfigured,
+                ),
+                const Divider(height: 20),
+                _IntegrationRow(
                   name: 'Gemini / IA',
                   description: 'Assistente e anúncios',
                   configured: status.geminiConfigured,
@@ -3739,10 +3890,17 @@ class _AdminIntegrationsTab extends ConsumerWidget {
                 ),
                 const Divider(height: 20),
                 _IntegrationRow(
-                  name: 'Radar Facebook (RapidAPI grátis)',
+                  name: 'Radar Facebook (RapidAPI grA�tis)',
                   description:
-                      'RAPIDAPI_KEY + actor Facebook (200 chamadas/mês grátis)',
+                      'RAPIDAPI_KEY + actor Facebook (200 chamadas/mA�s grA�tis)',
                   configured: status.facebookConfigured,
+                ),
+                const Divider(height: 20),
+                _IntegrationRow(
+                  name: 'Radar Mercado Livre (API oficial)',
+                  description:
+                      'MERCADOLIVRE_CLIENT_ID/SECRET ou ACCESS_TOKEN (grA�tis)',
+                  configured: status.mercadoLivreConfigured,
                 ),
                 const Divider(height: 20),
                 _IntegrationRow(
@@ -3780,9 +3938,18 @@ Future<void> showAdminSecretsDialog(BuildContext context, WidgetRef ref) async {
     'APIFY_TOKEN': TextEditingController(),
     'OLX_ACTOR_ID': TextEditingController(),
     'FACEBOOK_ACTOR_ID': TextEditingController(),
+    'MERCADOLIVRE_CLIENT_ID': TextEditingController(),
+    'MERCADOLIVRE_CLIENT_SECRET': TextEditingController(),
+    'MERCADOLIVRE_ACCESS_TOKEN': TextEditingController(),
     'KIWIFY_WEBHOOK_TOKEN': TextEditingController(),
     'KIWIFY_CLIENT_SECRET': TextEditingController(),
     'KIWIFY_ACCOUNT_ID': TextEditingController(),
+    'MERCADOPAGO_ACCESS_TOKEN': TextEditingController(),
+    'MERCADOPAGO_WEBHOOK_SECRET': TextEditingController(),
+    'MERCADOPAGO_WEBHOOK_URL_TOKEN': TextEditingController(),
+    'MERCADOPAGO_PUBLIC_KEY': TextEditingController(),
+    'MERCADOPAGO_TEST_STORE_ID': TextEditingController(),
+    'MERCADOPAGO_ENV': TextEditingController(),
     'MIXPANEL_TOKEN': TextEditingController(),
   };
   final labels = <String, String>{
@@ -3794,9 +3961,18 @@ Future<void> showAdminSecretsDialog(BuildContext context, WidgetRef ref) async {
     'APIFY_TOKEN': 'Apify token (legado)',
     'OLX_ACTOR_ID': 'Actor ID da OLX (legado Apify)',
     'FACEBOOK_ACTOR_ID': 'Actor ID do Facebook (legado Apify)',
+    'MERCADOLIVRE_CLIENT_ID': 'Mercado Livre client ID (Radar grA�tis)',
+    'MERCADOLIVRE_CLIENT_SECRET': 'Mercado Livre client secret (Radar grA�tis)',
+    'MERCADOLIVRE_ACCESS_TOKEN': 'Mercado Livre access token (opcional)',
     'KIWIFY_WEBHOOK_TOKEN': 'Kiwify webhook token',
     'KIWIFY_CLIENT_SECRET': 'Kiwify client secret',
     'KIWIFY_ACCOUNT_ID': 'Kiwify account ID',
+    'MERCADOPAGO_ACCESS_TOKEN': 'Mercado Pago access token',
+    'MERCADOPAGO_WEBHOOK_SECRET': 'Mercado Pago webhook secret',
+    'MERCADOPAGO_WEBHOOK_URL_TOKEN': 'Mercado Pago webhook URL token',
+    'MERCADOPAGO_PUBLIC_KEY': 'Mercado Pago public key',
+    'MERCADOPAGO_TEST_STORE_ID': 'Mercado Pago test store ID',
+    'MERCADOPAGO_ENV': 'Mercado Pago ambiente (test/production)',
     'MIXPANEL_TOKEN': 'Mixpanel token',
   };
   final result = await showDialog<bool>(

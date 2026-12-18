@@ -204,6 +204,14 @@ class AppSidebar extends ConsumerWidget {
                   badge: 'NOVO',
                   onNavigate: onNavigate,
                 ),
+                _NavItem(
+                  icon: LucideIcons.users,
+                  label: 'Fornecedores VIP',
+                  path: '/fornecedores',
+                  active: _active(location, '/fornecedores'),
+                  badge: 'NOVO',
+                  onNavigate: onNavigate,
+                ),
                 const _Section(title: 'Configurações'),
                 _NavItem(
                   icon: LucideIcons.palette,
@@ -240,6 +248,13 @@ class AppSidebar extends ConsumerWidget {
                     label: 'Administrar cursos',
                     path: '/admin/cursos',
                     active: _active(location, '/admin/cursos'),
+                    onNavigate: onNavigate,
+                  ),
+                  _NavItem(
+                    icon: LucideIcons.users,
+                    label: 'Administrar fornecedores',
+                    path: '/admin/fornecedores',
+                    active: _active(location, '/admin/fornecedores'),
                     onNavigate: onNavigate,
                   ),
                 ],

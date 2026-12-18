@@ -131,14 +131,14 @@ class Fiado {
   Map<String, dynamic> toMap() => {
         'id': id,
         'store_id': storeId,
-        'customer_id': customerId,
+        'customer_id': customerId.trim().isEmpty ? null : customerId,
         'customer_name': customerName,
         'customer_phone': customerPhone,
         'total_cents': totalCents,
         'paid_cents': paidCents,
         'status': status.value,
         'description': description,
-        'sale_id': saleId,
+        'sale_id': (saleId ?? '').trim().isEmpty ? null : saleId,
       };
 
   factory Fiado.fromMap(Map<String, dynamic> map, {List<FiadoInstallment>? installments}) {

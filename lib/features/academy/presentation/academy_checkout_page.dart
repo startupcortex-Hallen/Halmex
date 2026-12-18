@@ -1,13 +1,17 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
+import '../../../core/errors/app_exception.dart';
 import '../../../core/models/academy.dart';
 import '../../../core/providers/academy_providers.dart';
+import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../core/utils/checkout_navigation.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -64,6 +68,21 @@ class _AcademyCheckoutPageState extends ConsumerState<AcademyCheckoutPage> {
       );
     }
 
+    final paidCourse = !course.isFree && course.priceCents > 0;
+    if (paidCourse && !detail.hasActivePlan) {
+      return PageScaffold(
+        child: EmptyState(
+          icon: LucideIcons.lock,
+          title: 'Plano inativo',
+          message:
+              'Os cursos da Academy são compra única e não recorrente, e ficam disponíveis '
+              'enquanto seu plano HALMEX estiver ativo. Ative ou renove seu plano para continuar.',
+          actionLabel: 'Ver meu plano',
+          onAction: () => context.go('/assinatura'),
+        ),
+      );
+    }
+
     return PageScaffold(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,10 +101,15 @@ class _AcademyCheckoutPageState extends ConsumerState<AcademyCheckoutPage> {
             builder: (context, constraints) {
               final wide = constraints.maxWidth >= 860;
               final summary = _Summary(detail: detail);
+              final hasPaymentRepository =
+                  ref.watch(paymentRepositoryProvider) != null;
               final payment = _PaymentPanel(
                 course: course,
                 loading: _loading,
-                onConfirm: () => _confirm(course),
+                paidCourse: paidCourse,
+                hasPaymentRepository: hasPaymentRepository,
+                onConfirmInfinitePay: () => _startInfinitePay(course),
+                onConfirmDemo: () => _confirm(course),
               );
               if (!wide) {
                 return Column(
@@ -193,6 +217,148 @@ class _AcademyCheckoutPageState extends ConsumerState<AcademyCheckoutPage> {
       setState(() => _loading = false);
       AppSnackbar.error(context, error.toString());
     }
+  }
+
+  Future<void> _startInfinitePay(AcademyCourse course) async {
+    final repository = ref.read(paymentRepositoryProvider);
+    if (repository == null) {
+      AppSnackbar.info(context, 'Pagamento indisponível no modo demonstração.');
+      return;
+    }
+    setState(() => _loading = true);
+    var loadingOpen = true;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const _CheckoutLoadingDialog(),
+    );
+
+    try {
+      final session = await repository.createInfinitepayCourseCheckout(
+        courseId: course.id,
+      );
+      final uri = Uri.tryParse(session.checkoutUrl);
+      if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+        throw const AppException('Link de checkout indisponível.');
+      }
+      if (kIsWeb) {
+        if (loadingOpen && mounted) {
+          Navigator.of(context, rootNavigator: true).pop();
+          loadingOpen = false;
+        }
+        if (mounted) setState(() => _loading = false);
+        final opened = await openCheckoutUri(uri);
+        if (!opened) {
+          throw const AppException('Não foi possível abrir o pagamento.');
+        }
+        return;
+      }
+      final opened = await openCheckoutUri(uri);
+      if (!opened) {
+        throw const AppException(
+          'Não foi possível abrir o navegador para o pagamento.',
+        );
+      }
+
+      if (loadingOpen && mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+        loadingOpen = false;
+      }
+      if (!mounted) return;
+      setState(() => _loading = false);
+
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Pagamento aberto no navegador'),
+          content: const Text(
+            'Finalize o pagamento na InfinitePay (Pix ou cartão). Ao voltar, '
+            'toque em "Verificar pagamento" para liberar o curso.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Fechar'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                Navigator.of(dialogContext).pop();
+                await _verifyInfinitePay(course, session.orderNsu);
+              },
+              child: const Text('Verificar pagamento'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (loadingOpen && mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+        loadingOpen = false;
+      }
+      if (mounted) {
+        setState(() => _loading = false);
+        AppSnackbar.error(context, friendlyError(error));
+      }
+    } finally {
+      if (loadingOpen && mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+    }
+  }
+
+  Future<void> _verifyInfinitePay(AcademyCourse course, String orderNsu) async {
+    final repository = ref.read(paymentRepositoryProvider);
+    if (repository == null) return;
+    try {
+      AppSnackbar.info(context, 'Consultando o pagamento...');
+      final verification = await repository.verifySignupCheckout(
+        orderNsu: orderNsu,
+      );
+      academyRefreshStudentData(ref, slug: course.slug);
+      if (!mounted) return;
+      if (verification.completed) {
+        AppSnackbar.success(context, 'Pagamento aprovado! Curso liberado.');
+      } else if (verification.failed) {
+        AppSnackbar.error(
+          context,
+          'O pagamento não foi aprovado. Tente novamente com outro método.',
+        );
+      } else {
+        AppSnackbar.info(
+          context,
+          'A InfinitePay ainda não confirmou o pagamento. '
+          'Aguarde alguns instantes e verifique novamente.',
+        );
+      }
+    } catch (error) {
+      if (mounted) AppSnackbar.error(context, friendlyError(error));
+    }
+  }
+
+}
+
+class _CheckoutLoadingDialog extends StatelessWidget {
+  const _CheckoutLoadingDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    return const PopScope(
+      canPop: false,
+      child: AlertDialog(
+        content: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            ),
+            SizedBox(width: 16),
+            Expanded(child: Text('Preparando o checkout seguro...')),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -320,30 +486,53 @@ class _PaymentPanel extends StatelessWidget {
   const _PaymentPanel({
     required this.course,
     required this.loading,
-    required this.onConfirm,
+    required this.paidCourse,
+    required this.hasPaymentRepository,
+    required this.onConfirmInfinitePay,
+    required this.onConfirmDemo,
   });
 
   final AcademyCourse course;
   final bool loading;
-  final VoidCallback onConfirm;
+  final bool paidCourse;
+  final bool hasPaymentRepository;
+  final VoidCallback onConfirmInfinitePay;
+  final VoidCallback onConfirmDemo;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final onlinePayment = paidCourse && hasPaymentRepository;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AcademyDemoBadge(),
+          if (onlinePayment)
+            const StatusBadge(
+              label: 'PAGAMENTO ÚNICO',
+              tone: BadgeTone.info,
+              compact: true,
+            )
+          else
+            const AcademyDemoBadge(),
           const SizedBox(height: AppTokens.space4),
           Text(
-            'Demonstração de checkout',
+            onlinePayment
+                ? 'Pagamento'
+                : course.isFree
+                ? 'Acesso gratuito'
+                : 'Demonstração de checkout',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 6),
           Text(
-            'Esta versão usa PAYMENT_MODE=simulation. O backend cria um pedido de teste e libera a matrícula. '
-            'Nenhum dado de cartão é solicitado e nenhum valor é cobrado.',
+            onlinePayment
+                ? 'Compra única e não recorrente. Pague com Pix ou cartão pela InfinitePay. '
+                      'O curso fica disponível enquanto seu plano HALMEX estiver ativo.'
+                : course.isFree
+                ? 'Este curso é gratuito. A matrícula é criada pelo backend.'
+                : 'Esta versão usa PAYMENT_MODE=simulation. O backend cria um pedido de teste e libera a matrícula. '
+                      'Nenhum dado de cartão é solicitado e nenhum valor é cobrado.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.5),
           ),
           const SizedBox(height: AppTokens.space5),
@@ -361,12 +550,14 @@ class _PaymentPanel extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Total',
+                        paidCourse ? 'Total (compra única)' : 'Total',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        Formatters.currency(course.priceCents),
+                        course.isFree
+                            ? 'Grátis'
+                            : Formatters.currency(course.priceCents),
                         style: TextStyle(
                           fontFamily: 'Outfit',
                           fontSize: 30,
@@ -378,22 +569,46 @@ class _PaymentPanel extends StatelessWidget {
                     ],
                   ),
                 ),
-                const StatusBadge(
-                  label: 'SIMULADO',
-                  tone: BadgeTone.warning,
+                StatusBadge(
+                  label: onlinePayment
+                      ? 'NÃO RECORRENTE'
+                      : course.isFree
+                      ? 'GRÁTIS'
+                      : 'SIMULADO',
+                  tone: onlinePayment || course.isFree
+                      ? BadgeTone.info
+                      : BadgeTone.warning,
                   compact: true,
                 ),
               ],
             ),
           ),
           const SizedBox(height: AppTokens.space4),
-          GradientButton(
-            label: 'Confirmar pagamento simulado',
-            icon: LucideIcons.shieldCheck,
-            expand: true,
-            loading: loading,
-            onPressed: loading ? null : onConfirm,
-          ),
+          if (onlinePayment) ...[
+            GradientButton(
+              label: 'Pagar com InfinitePay',
+              icon: LucideIcons.creditCard,
+              expand: true,
+              loading: loading,
+              onPressed: loading ? null : onConfirmInfinitePay,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Pagamento seguro via InfinitePay — Pix e cartão.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ] else
+            GradientButton(
+              label: course.isFree
+                  ? 'Matricular grátis'
+                  : 'Confirmar pagamento simulado',
+              icon: course.isFree
+                  ? LucideIcons.graduationCap
+                  : LucideIcons.shieldCheck,
+              expand: true,
+              loading: loading,
+              onPressed: loading ? null : onConfirmDemo,
+            ),
           const SizedBox(height: AppTokens.space3),
           Row(
             children: [

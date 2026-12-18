@@ -18,6 +18,8 @@ Flutter (Android, iOS, Web/PWA)
               ├── ai-ad-copy (Gemini + fallback)
               ├── imei-validate (Infosimples + fallback)
               ├── kiwify-webhook
+              ├── mercadopago-checkout
+              ├── mercadopago-webhook
               ├── telegram-notify
               └── radar-import
 ```
@@ -66,10 +68,12 @@ Flutter (Android, iOS, Web/PWA)
 
 ## Pagamentos
 
-- Kiwify checkout + webhook.
-- Webhook valida HMAC-SHA1 do corpo bruto.
-- Idempotência por `order_id + webhook_event_type`.
-- Ativação/cancelamento via RPC `activate_subscription`.
+- Provedor por plano (`plans.checkout_provider`): Mercado Pago Checkout Pro ou Kiwify.
+- Mercado Pago: `mercadopago-checkout` cria a preference; `mercadopago-webhook` valida `x-signature`, consulta o pagamento na API e ativa a assinatura.
+- Kiwify: checkout externo + webhook HMAC-SHA1.
+- Idempotência por `provider + event_id`; valores e moeda são validados no servidor.
+- Ativação/cancelamento via RPC `activate_subscription`; pagamento fica vinculado à assinatura.
+- Sandbox do Mercado Pago restrito a `MERCADOPAGO_TEST_STORE_ID`; `payments.environment` separa teste de produção.
 - Links de checkout do original não são reutilizados.
 
 ## Offline (planejado)

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
@@ -54,12 +55,26 @@ class RemoteImage extends StatelessWidget {
         return fallback;
       }
     }
-    return Image.network(
-      resolveImageUrl(value),
+
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+    final cacheWidth = width != null && width!.isFinite && width! > 0
+        ? (width! * dpr).round()
+        : null;
+    final cacheHeight = height != null && height!.isFinite && height! > 0
+        ? (height! * dpr).round()
+        : null;
+
+    return CachedNetworkImage(
+      imageUrl: resolveImageUrl(value),
       fit: fit,
       width: width,
       height: height,
-      errorBuilder: (_, __, ___) => fallback,
+      memCacheWidth: cacheWidth,
+      memCacheHeight: cacheHeight,
+      fadeInDuration: const Duration(milliseconds: 120),
+      placeholder: (_, __) =>
+          placeholder ?? SizedBox(width: width, height: height),
+      errorWidget: (_, __, ___) => fallback,
     );
   }
 }

@@ -4,7 +4,7 @@ Reconstrução funcional do HALMEX em Flutter + Supabase, com identidade white-l
 
 ## Acesso online
 
-- **Web:** https://startupcortex-hallen.github.io/Brique-web/
+- **Web:** https://halmex.app.br/
 - **Manual do cliente:** [docs/MANUAL_CLIENTE.md](docs/MANUAL_CLIENTE.md)
 
 ## Status atual
@@ -32,7 +32,7 @@ flutter run -d chrome
 1. Copie `.env.example` para `.env`.
 2. Preencha:
    - `SUPABASE_ANON_KEY`
-   - `PUBLIC_APP_URL` (URL pública usada para gerar o link da vitrine; no GitHub Pages, `https://startupcortex-hallen.github.io/Brique-web/`)
+   - `PUBLIC_APP_URL` (URL pública usada para gerar o link da vitrine; em produção, `https://halmex.app.br/`)
    - `AUTH_REDIRECT_URL` (opcional; vazio usa a URL atual no Web e `briquepro://reset-password` no mobile)
    - `GEMINI_API_KEY` (opcional; sem ela o fallback local é usado)
    - `RAPIDAPI_KEY` (opcional; Radar OLX/Facebook no plano gratuito)
@@ -62,8 +62,10 @@ O `scripts/prepare_dart_defines.ps1` gera `.dart_tool/dart_defines.json` com ape
    npx supabase functions deploy ai-assistant --project-ref tbckigurtfwpgnuhrapr
    npx supabase functions deploy ai-ad-copy --project-ref tbckigurtfwpgnuhrapr
    npx supabase functions deploy imei-validate --project-ref tbckigurtfwpgnuhrapr
-   npx supabase functions deploy kiwify-webhook --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
-   npx supabase functions deploy telegram-notify --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
+npx supabase functions deploy kiwify-webhook --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
+npx supabase functions deploy mercadopago-checkout --project-ref tbckigurtfwpgnuhrapr
+npx supabase functions deploy mercadopago-webhook --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
+npx supabase functions deploy telegram-notify --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
    npx supabase functions deploy radar-import --project-ref tbckigurtfwpgnuhrapr
    npx supabase functions deploy radar-run --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
    npx supabase functions deploy admin-api --project-ref tbckigurtfwpgnuhrapr
@@ -84,7 +86,8 @@ O `scripts/prepare_dart_defines.ps1` gera `.dart_tool/dart_defines.json` com ape
 
 - Em **Authentication > URL Configuration**, defina o Site URL como a URL pública do app.
 - Adicione às Redirect URLs:
-  - `https://startupcortex-hallen.github.io/Brique-web/`
+  - `https://halmex.app.br/`
+  - `https://www.halmex.app.br/`
   - `briquepro://reset-password`
 - O app já registra o scheme `briquepro` no Android e no iOS e abre a tela de nova senha após o link.
 
@@ -111,8 +114,8 @@ O `scripts/prepare_dart_defines.ps1` gera `.dart_tool/dart_defines.json` com ape
 
 ### Checkout
 
-- Os planos vêm sem `checkout_url`. Até a conta Kiwify ser configurada, os botões mostram “Checkout em configuração” em vez de prometer uma compra que não existe.
-- Para liberar, cadastre `checkout_url` e `kiwify_offer_id` em cada plano pelo Painel admin e configure o webhook.
+- O HALMEX usa **exclusivamente InfinitePay Checkout Integrado** (Pix e cartão) nos fluxos de compra: cadastro pay-first, renovação/assinatura e cursos pagos da Academy.
+- Os campos legados `checkout_url`/`kiwify_offer_id` e os provedores antigos não são mais oferecidos ao cliente; veja a seção de pagamentos abaixo.
 
 ## Academy
 
@@ -138,13 +141,78 @@ O `scripts/prepare_dart_defines.ps1` gera `.dart_tool/dart_defines.json` com ape
 - Crie a chave em [rapidapi.com](https://rapidapi.com), assine os planos free e cadastre `RAPIDAPI_KEY` em **Painel admin > Integrações**.
 - Sem `RAPIDAPI_KEY`, o Radar continua funcionando com o Enjoei (grátis). Os campos `APIFY_*` permanecem como fallback legado.
 
-## Kiwify
+## Kiwify (legado — desativado para novas compras)
 
-- Os links de checkout do HALMEX original **não** foram reutilizados.
-- Cadastre seus próprios links em `plans.checkout_url` e `plans.kiwify_offer_id`.
-- Configure o webhook para `https://<project-ref>.supabase.co/functions/v1/kiwify-webhook`.
-- Use um token longo e aleatório em `KIWIFY_WEBHOOK_TOKEN`.
-- A Kiwify não tem sandbox; use “Testar Webhook” e uma loja interna de teste.
+- O webhook `kiwify-webhook` permanece apenas para conciliar eventos históricos de assinaturas antigas.
+- Nenhum botão, link ou opção de checkout Kiwify é exibido no app; novos planos usam InfinitePay.
+
+## Mercado Pago (legado — criação desativada)
+
+- Os botões de pagamento Mercado Pago foram removidos do cadastro, assinatura e Academy.
+- `mercadopago-checkout` responde `410 Pagamento disponivel exclusivamente via InfinitePay` para novas criações; apenas `action=verify` e o webhook `mercadopago-webhook` continuam para conciliar/reembolsar pagamentos históricos.
+- Secrets e funções legadas podem ser removidos quando não houver mais sessões/pagamentos antigos pendentes.
+- O ambiente é detectado pelo token: `TEST-...` = sandbox e `APP_USR-...` = produção. `MERCADOPAGO_ENV` é apenas confirmação/fallback; uma divergência gera aviso e o token define o ambiente real.
+- Configure os secrets (valores ficam apenas no servidor):
+
+```powershell
+npx supabase secrets set `
+  MERCADOPAGO_ACCESS_TOKEN=... `
+  MERCADOPAGO_WEBHOOK_SECRET=... `
+  MERCADOPAGO_WEBHOOK_URL_TOKEN=... `
+  MERCADOPAGO_PUBLIC_KEY=... `
+  MERCADOPAGO_ENV=production `
+  PUBLIC_APP_URL=https://halmex.app.br/ `
+  BRAND_NAME=HALMEX `
+  --project-ref tbckigurtfwpgnuhrapr
+```
+
+- Aplique as migrations antes do deploy:
+
+```powershell
+npx supabase db push --project-ref tbckigurtfwpgnuhrapr
+npx supabase functions deploy mercadopago-checkout --project-ref tbckigurtfwpgnuhrapr
+npx supabase functions deploy mercadopago-webhook --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
+```
+
+- Webhook no painel do Mercado Pago: `https://<project-ref>.supabase.co/functions/v1/mercadopago-webhook`.
+- Preferencial: gere o `MERCADOPAGO_WEBHOOK_SECRET` no painel de Webhooks e use o mesmo valor no Supabase (validação `x-signature`). Sem ele, use `MERCADOPAGO_WEBHOOK_URL_TOKEN`; o checkout anexa `?token=...` à `notification_url` e o webhook exige esse token.
+- Em sandbox, a liberação só ocorre para a loja definida em `MERCADOPAGO_TEST_STORE_ID`. Em produção essa variável é ignorada.
+- O `MERCADOPAGO_ACCESS_TOKEN` nunca vai para o app. A public key só é necessária se usarmos Checkout Bricks no futuro.
+- Assinaturas vencidas são encerradas pelo job `halmex-expire-subscriptions` (migration `20261122000000_subscription_expiry.sql`) e o app também respeita `current_period_end`.
+- Retorno web: `PUBLIC_APP_URL/checkout-return.html`, que redireciona para `#/assinatura?checkout=...`.
+- Teste: em sandbox use um usuário de teste do Mercado Pago como **comprador**; em produção faça uma compra real de baixo valor e reembolse para validar o ciclo.
+
+## Cadastro pago (pay-first) e InfinitePay
+
+- O cadastro agora exige pagamento antes da conta existir: `/sign-up` escolhe o plano, cria um checkout em `pending_signups` (sem usuário/loja) e só cria a conta após a confirmação do pagamento.
+- Provedor disponível em todos os fluxos de compra: **InfinitePay** (Pix e cartão). O backend rejeita novos checkouts de outros provedores e a UI não exibe outras opções.
+- Funções novas: `signup-checkout` (pública: `create`/`verify`/`set_password`) e `halmex-infinitepay-webhook` (pública). O slug evita colisão com `infinitepay-webhook` do app BOM PA POXA, que compartilha o projeto Supabase.
+- O webhook da InfinitePay não tem assinatura: todo aviso é confirmado em `POST /payment_check`, exigindo `success=true`, `paid=true` e `amount` exatamente igual ao valor do pedido (`isInfinitepayPaymentConfirmed`), usando `transaction_nsu` como idempotência. O retorno web passa por `signup-return.html` → `#/signup-return` e a senha inicial é definida uma única vez revalidando o pagamento.
+- VIP Fornecedores está incluso em qualquer plano ativo (`vip_suppliers_has_access`). Cursos pagos da Academy continuam compra única e não recorrente, mas só podem ser comprados e acessados com plano ativo.
+- Configure os secrets (nunca no app):
+
+```powershell
+npx supabase secrets set `
+  HALMEX_INFINITEPAY_API_KEY=inchk_... `
+  HALMEX_INFINITEPAY_WEBHOOK_TOKEN=... `
+  PUBLIC_APP_URL=https://halmex.app.br/ `
+  --project-ref tbckigurtfwpgnuhrapr
+```
+
+- Deploy:
+
+```powershell
+npx supabase db push --project-ref tbckigurtfwpgnuhrapr
+npx supabase functions deploy signup-checkout --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
+npx supabase functions deploy halmex-infinitepay-webhook --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
+npx supabase functions deploy mercadopago-checkout --project-ref tbckigurtfwpgnuhrapr
+npx supabase functions deploy mercadopago-webhook --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
+npx supabase functions deploy academy-api --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
+npx supabase functions deploy academy-video-auth --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
+```
+
+- A conta é criada no webhook/verify após o pagamento e a tela `signup-return` pede para o usuário criar a senha na hora (ação `set_password`, uma única vez, revalidando o pagamento no provedor) e já entra no app; se fechar a tela, pode usar "Esqueci minha senha" no login.
+- A InfinitePay não tem sandbox: valide com uma compra real de R$ 1,00 e estorne pelo app ou pela Conta Web.
 
 ## Build
 

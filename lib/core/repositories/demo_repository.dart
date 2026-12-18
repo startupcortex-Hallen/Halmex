@@ -20,6 +20,7 @@ import '../models/sale.dart';
 import '../models/service_order.dart';
 import '../models/store.dart';
 import '../models/store_photo.dart';
+import '../models/vip_supplier.dart';
 import '../models/warranty.dart';
 import 'app_repository.dart';
 
@@ -396,6 +397,15 @@ class DemoRepository implements AppRepository {
   Future<void> unpublishMarketplaceListing(String listingId) async {
     final productId = listingId.replaceFirst('demo-listing-', '');
     _publishedProductIds.remove(productId);
+  }
+
+  @override
+  Future<VipSupplierDirectory> getVipSupplierDirectory() async {
+    return VipSupplierDirectory(
+      settings: DemoData.vipSupplierSettings,
+      suppliers: DemoData.vipSuppliers.where((item) => item.isActive).toList()
+        ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder)),
+    );
   }
 
   @override

@@ -1,15 +1,21 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../errors/app_exception.dart';
 import '../models/admin_models.dart';
 import '../models/plan.dart';
+import '../models/vip_supplier.dart';
 
 class AdminRepository {
   AdminRepository(this._client);
 
   final SupabaseClient _client;
 
-  Future<dynamic> _call(String action, [Map<String, dynamic> payload = const {}]) async {
+  Future<dynamic> _call(
+    String action, [
+    Map<String, dynamic> payload = const {},
+  ]) async {
     try {
       final response = await _client.functions.invoke(
         'admin-api',
@@ -23,7 +29,9 @@ class AdminRepository {
       if (details is Map && details['error'] != null) {
         throw AppException(details['error'].toString());
       }
-      throw AppException(details?.toString() ?? 'Falha na operação administrativa.');
+      throw AppException(
+        details?.toString() ?? 'Falha na operação administrativa.',
+      );
     }
   }
 
@@ -35,7 +43,11 @@ class AdminRepository {
   Future<List<AdminUser>> listUsers() async {
     final data = await _call('users.list', {'page': 1, 'per_page': 200});
     final users = (data as Map)['users'] as List<dynamic>? ?? [];
-    return users.map((item) => AdminUser.fromMap(Map<String, dynamic>.from(item as Map))).toList();
+    return users
+        .map(
+          (item) => AdminUser.fromMap(Map<String, dynamic>.from(item as Map)),
+        )
+        .toList();
   }
 
   Future<Map<String, dynamic>> createUser({
@@ -93,7 +105,9 @@ class AdminRepository {
   Future<List<AdminStore>> listStores() async {
     final data = await _call('stores.list');
     return (data as List<dynamic>)
-        .map((item) => AdminStore.fromMap(Map<String, dynamic>.from(item as Map)))
+        .map(
+          (item) => AdminStore.fromMap(Map<String, dynamic>.from(item as Map)),
+        )
         .toList();
   }
 
@@ -171,6 +185,7 @@ class AdminRepository {
     required Map<String, dynamic> limits,
     String description = '',
     String? checkoutUrl,
+    String checkoutProvider = 'kiwify',
     String? kiwifyOfferId,
     bool popular = false,
     bool active = true,
@@ -184,6 +199,7 @@ class AdminRepository {
       'limits': limits,
       'description': description,
       'checkout_url': checkoutUrl,
+      'checkout_provider': checkoutProvider,
       'kiwify_offer_id': kiwifyOfferId,
       'popular': popular,
       'active': active,
@@ -204,7 +220,10 @@ class AdminRepository {
   Future<List<AdminSubscription>> listSubscriptions() async {
     final data = await _call('subscriptions.list');
     return (data as List<dynamic>)
-        .map((item) => AdminSubscription.fromMap(Map<String, dynamic>.from(item as Map)))
+        .map(
+          (item) =>
+              AdminSubscription.fromMap(Map<String, dynamic>.from(item as Map)),
+        )
         .toList();
   }
 
@@ -240,7 +259,10 @@ class AdminRepository {
   Future<List<AdminPayment>> listPayments() async {
     final data = await _call('payments.list');
     return (data as List<dynamic>)
-        .map((item) => AdminPayment.fromMap(Map<String, dynamic>.from(item as Map)))
+        .map(
+          (item) =>
+              AdminPayment.fromMap(Map<String, dynamic>.from(item as Map)),
+        )
         .toList();
   }
 
@@ -263,7 +285,9 @@ class AdminRepository {
   Future<List<AdminUsage>> listUsage() async {
     final data = await _call('usage.list');
     return (data as List<dynamic>)
-        .map((item) => AdminUsage.fromMap(Map<String, dynamic>.from(item as Map)))
+        .map(
+          (item) => AdminUsage.fromMap(Map<String, dynamic>.from(item as Map)),
+        )
         .toList();
   }
 
@@ -283,21 +307,30 @@ class AdminRepository {
     });
   }
 
-  Future<void> resetUsage({required String storeId, required String feature}) async {
+  Future<void> resetUsage({
+    required String storeId,
+    required String feature,
+  }) async {
     await _call('usage.reset', {'store_id': storeId, 'feature': feature});
   }
 
   Future<List<AdminAuditEntry>> listAudit() async {
     final data = await _call('audit.list');
     return (data as List<dynamic>)
-        .map((item) => AdminAuditEntry.fromMap(Map<String, dynamic>.from(item as Map)))
+        .map(
+          (item) =>
+              AdminAuditEntry.fromMap(Map<String, dynamic>.from(item as Map)),
+        )
         .toList();
   }
 
   Future<List<AdminAppSetting>> listSettings() async {
     final data = await _call('settings.list');
     return (data as List<dynamic>)
-        .map((item) => AdminAppSetting.fromMap(Map<String, dynamic>.from(item as Map)))
+        .map(
+          (item) =>
+              AdminAppSetting.fromMap(Map<String, dynamic>.from(item as Map)),
+        )
         .toList();
   }
 
@@ -324,7 +357,10 @@ class AdminRepository {
   Future<List<AdminWebhookEvent>> listWebhooks() async {
     final data = await _call('webhooks.list');
     return (data as List<dynamic>)
-        .map((item) => AdminWebhookEvent.fromMap(Map<String, dynamic>.from(item as Map)))
+        .map(
+          (item) =>
+              AdminWebhookEvent.fromMap(Map<String, dynamic>.from(item as Map)),
+        )
         .toList();
   }
 
@@ -351,11 +387,67 @@ class AdminRepository {
   }
 
   Future<void> setMarketplaceStatus(String listingId, String status) async {
-    await _call('marketplace.status', {'listing_id': listingId, 'status': status});
+    await _call('marketplace.status', {
+      'listing_id': listingId,
+      'status': status,
+    });
   }
 
   Future<void> deleteMarketplaceListing(String listingId) async {
     await _call('marketplace.delete', {'listing_id': listingId});
+  }
+
+  Future<VipSupplierDirectory> getVipSupplierDirectory() async {
+    final data = await _call('suppliers.list');
+    final map = Map<String, dynamic>.from(data as Map);
+    final settings = Map<String, dynamic>.from(
+      (map['settings'] as Map?) ?? const <String, dynamic>{},
+    );
+    final suppliers = (map['suppliers'] as List<dynamic>? ?? [])
+        .map(
+          (item) => VipSupplier.fromMap(Map<String, dynamic>.from(item as Map)),
+        )
+        .toList();
+    return VipSupplierDirectory(
+      settings: VipSupplierSettings.fromMap(settings),
+      suppliers: suppliers,
+    );
+  }
+
+  Future<void> saveVipSupplier(VipSupplier supplier) async {
+    await _call('suppliers.save', {
+      if (supplier.id.isNotEmpty) 'supplier_id': supplier.id,
+      ...supplier.toMap(),
+    });
+  }
+
+  Future<void> deleteVipSupplier(String supplierId) async {
+    await _call('suppliers.delete', {'supplier_id': supplierId});
+  }
+
+  Future<void> saveVipSupplierSettings(VipSupplierSettings settings) async {
+    await _call('suppliers.settings.save', settings.toMap());
+  }
+
+  Future<String> uploadVipSupplierPhoto({
+    required Uint8List bytes,
+    required String filename,
+  }) async {
+    final extension = filename.split('.').last.toLowerCase();
+    final contentType = switch (extension) {
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      'gif' => 'image/gif',
+      _ => 'image/jpeg',
+    };
+    final path =
+        'suppliers/${DateTime.now().millisecondsSinceEpoch}-${bytes.length}.$extension';
+    await _client.storage.from('supplier-assets').uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(contentType: contentType, upsert: true),
+        );
+    return _client.storage.from('supplier-assets').getPublicUrl(path);
   }
 
   Future<List<Map<String, dynamic>>> listReferrals() async {
@@ -378,7 +470,11 @@ class AdminRepository {
     });
   }
 
-  Future<void> updateReferral(String referralId, {String? status, int? rewardCents}) async {
+  Future<void> updateReferral(
+    String referralId, {
+    String? status,
+    int? rewardCents,
+  }) async {
     await _call('referrals.update', {
       'referral_id': referralId,
       if (status != null) 'status': status,
@@ -411,9 +507,11 @@ class AdminRepository {
         .map((item) => Map<String, dynamic>.from(item as Map))
         .toList();
   }
+
   Future<AdminIntegrationStatus> getIntegrationStatus() async {
     final data = await _call('integrations.status');
-    return AdminIntegrationStatus.fromMap(Map<String, dynamic>.from(data as Map));
+    return AdminIntegrationStatus.fromMap(
+      Map<String, dynamic>.from(data as Map),
+    );
   }
 }
-

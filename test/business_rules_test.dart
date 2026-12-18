@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:halmex/core/ai/local_ai.dart';
+import 'package:halmex/core/models/checkout_session.dart';
 import 'package:halmex/core/models/fiado.dart';
 import 'package:halmex/core/models/plan.dart';
 import 'package:halmex/core/models/product.dart';
@@ -31,9 +32,7 @@ void main() {
         costCents: 175000,
         extraCostCents: 5000,
         priceCents: 215000,
-        expenses: [
-          ProductExpense(description: 'Frete', amountCents: 5000),
-        ],
+        expenses: [ProductExpense(description: 'Frete', amountCents: 5000)],
       );
       expect(product.totalCostCents, 180000);
       expect(product.profitCents, 35000);
@@ -74,6 +73,24 @@ void main() {
       );
       expect(fiado.remainingCents, 73333);
       expect(fiado.progress, closeTo(1 / 3, 0.001));
+    });
+
+    test('envia UUIDs opcionais vazios como null para o banco', () {
+      final fiado = Fiado(
+        id: 'f2',
+        storeId: 's1',
+        customerId: '',
+        customerName: 'Cliente',
+        totalCents: 10000,
+        paidCents: 0,
+        status: FiadoStatus.open,
+        createdAt: DateTime(2026, 11, 1),
+        installments: const [],
+        saleId: '',
+      );
+      final map = fiado.toMap();
+      expect(map['customer_id'], isNull);
+      expect(map['sale_id'], isNull);
     });
   });
 
@@ -137,6 +154,98 @@ void main() {
       expect(limits.aiChatPerMonth, 30);
       expect(limits.aiAdsPerMonth, 30);
       expect(limits.toMap()['ai_chat_per_month'], 30);
+    });
+
+    test('interpreta o provedor de checkout do plano', () {
+      final mercadoPago = Plan.fromMap({
+        'id': 'p1',
+        'slug': 'mensal',
+        'name': 'Mensal',
+        'price_cents': 2999,
+        'cycle_months': 1,
+        'limits': const {},
+        'checkout_provider': 'mercadopago',
+      });
+      expect(mercadoPago.usesMercadoPago, isTrue);
+      expect(mercadoPago.hasLegacyCheckout, isFalse);
+      expect(mercadoPago.toMap()['checkout_provider'], 'mercadopago');
+
+      final legacy = Plan.fromMap({
+        'id': 'p2',
+        'slug': 'anual',
+        'name': 'Anual',
+        'price_cents': 23990,
+        'cycle_months': 12,
+        'limits': const {},
+        'checkout_url': 'https://pay.example.com/checkout',
+      });
+      expect(legacy.usesMercadoPago, isFalse);
+      expect(legacy.hasLegacyCheckout, isTrue);
+    });
+
+    test('escolhe a URL de checkout conforme o ambiente', () {
+      const sandbox = CheckoutSession(
+        sessionId: 's1',
+        preferenceId: 'pref',
+        externalReference: 's1',
+        initPoint: 'https://prod.example.com',
+        sandboxInitPoint: 'https://sandbox.example.com',
+        environment: 'test',
+      );
+      expect(sandbox.isTest, isTrue);
+      expect(sandbox.checkoutUrl, 'https://sandbox.example.com');
+
+      const production = CheckoutSession(
+        sessionId: 's2',
+        preferenceId: 'pref',
+        externalReference: 's2',
+        initPoint: 'https://prod.example.com',
+        sandboxInitPoint: 'https://sandbox.example.com',
+        environment: 'production',
+      );
+      expect(production.isTest, isFalse);
+      expect(production.checkoutUrl, 'https://prod.example.com');
+
+      const fallback = CheckoutSession(
+        sessionId: 's3',
+        preferenceId: 'pref',
+        externalReference: 's3',
+        sandboxInitPoint: 'https://sandbox.example.com',
+        environment: 'test',
+      );
+      expect(fallback.checkoutUrl, 'https://sandbox.example.com');
+    });
+
+    test('assinatura vencida nao conta como ativa', () {
+      final future = DateTime.now().add(const Duration(days: 10));
+      final past = DateTime.now().subtract(const Duration(days: 1));
+
+      final active = Subscription.fromMap({
+        'id': 'sub-1',
+        'store_id': 'store-1',
+        'plan_id': 'plan-1',
+        'status': 'active',
+        'current_period_end': future.toIso8601String(),
+      });
+      expect(active.isActive, isTrue);
+
+      final expired = Subscription.fromMap({
+        'id': 'sub-2',
+        'store_id': 'store-1',
+        'plan_id': 'plan-1',
+        'status': 'active',
+        'current_period_end': past.toIso8601String(),
+      });
+      expect(expired.isActive, isFalse);
+
+      final canceled = Subscription.fromMap({
+        'id': 'sub-3',
+        'store_id': 'store-1',
+        'plan_id': 'plan-1',
+        'status': 'canceled',
+        'current_period_end': future.toIso8601String(),
+      });
+      expect(canceled.isActive, isFalse);
     });
   });
 

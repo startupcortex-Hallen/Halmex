@@ -18,6 +18,7 @@ import '../../../shared/widgets/page_scaffold.dart';
 import '../../../shared/widgets/responsive.dart';
 import '../../../shared/widgets/section_label.dart';
 import '../../../shared/widgets/status_badge.dart';
+import 'plan_checkout.dart';
 
 class SubscriptionPage extends ConsumerWidget {
   const SubscriptionPage({super.key});
@@ -28,6 +29,10 @@ class SubscriptionPage extends ConsumerWidget {
     final plansAsync = ref.watch(plansProvider);
     final usageAsync = ref.watch(usageProvider);
     final store = ref.watch(storeProvider).valueOrNull;
+    final activeSubscription = subscriptionAsync.valueOrNull;
+    final activePlanId = (activeSubscription?.isActive ?? false)
+        ? activeSubscription!.planId
+        : null;
 
     return PageScaffold(
       child: Column(
@@ -37,7 +42,8 @@ class SubscriptionPage extends ConsumerWidget {
           const SizedBox(height: AppTokens.space5),
           subscriptionAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) => AppCard(child: Text('Erro ao carregar assinatura: $error')),
+            error: (error, _) =>
+                AppCard(child: Text('Erro ao carregar assinatura: $error')),
             data: (subscription) {
               final isActive = subscription?.isActive ?? false;
               final plan = plansAsync.valueOrNull
@@ -53,7 +59,9 @@ class SubscriptionPage extends ConsumerWidget {
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.6,
-                        color: isActive ? context.palette.primary : context.palette.warning,
+                        color: isActive
+                            ? context.palette.primary
+                            : context.palette.warning,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -69,8 +77,8 @@ class SubscriptionPage extends ConsumerWidget {
                           : 'Escolha um plano para liberar buscas automáticas, IA, IMEI e a vitrine pública.',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     if (isActive && subscription != null) ...[
                       const SizedBox(height: 14),
@@ -81,23 +89,48 @@ class SubscriptionPage extends ConsumerWidget {
                         children: [
                           StatusBadge(
                             label: subscription.isTrial ? 'Trial' : 'Ativa',
-                            tone: subscription.isTrial ? BadgeTone.warning : BadgeTone.success,
+                            tone: subscription.isTrial
+                                ? BadgeTone.warning
+                                : BadgeTone.success,
                           ),
-                          if (subscription.currentPeriodEnd.isAfter(DateTime.now()))
+                          if (subscription.currentPeriodEnd.isAfter(
+                            DateTime.now(),
+                          ))
                             StatusBadge(
-                              label: 'Vence em ${Formatters.date(subscription.currentPeriodEnd)}',
+                              label:
+                                  'Vence em ${Formatters.date(subscription.currentPeriodEnd)}',
                               tone: BadgeTone.info,
                             ),
                         ],
                       ),
                     ],
                     const SizedBox(height: 16),
-                    if (AppConfig.hasSupportWhatsApp)
-                      TextButton.icon(
-                        onPressed: () => _openWhatsApp(context),
-                        icon: const Icon(LucideIcons.messageCircle, size: 16),
-                        label: const Text('Pagou e não liberou? Falar no WhatsApp'),
-                      ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        TextButton.icon(
+                          onPressed: () {
+                            refreshCheckoutStatus(ref);
+                            AppSnackbar.info(context, 'Assinatura atualizada.');
+                          },
+                          icon: const Icon(LucideIcons.refreshCw, size: 16),
+                          label: const Text('Atualizar status'),
+                        ),
+                        if (AppConfig.hasSupportWhatsApp)
+                          TextButton.icon(
+                            onPressed: () => _openWhatsApp(context),
+                            icon: const Icon(
+                              LucideIcons.messageCircle,
+                              size: 16,
+                            ),
+                            label: const Text(
+                              'Pagou e não liberou? Falar no WhatsApp',
+                            ),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               );
@@ -108,7 +141,8 @@ class SubscriptionPage extends ConsumerWidget {
           const SizedBox(height: AppTokens.space2),
           usageAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) => AppCard(child: Text('Erro ao carregar uso: $error')),
+            error: (error, _) =>
+                AppCard(child: Text('Erro ao carregar uso: $error')),
             data: (usage) => AppCard(
               child: Column(
                 children: usage
@@ -123,7 +157,9 @@ class SubscriptionPage extends ConsumerWidget {
                                 Expanded(
                                   child: Text(
                                     item.feature,
-                                    style: Theme.of(context).textTheme.titleSmall,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleSmall,
                                   ),
                                 ),
                                 Text(
@@ -138,9 +174,13 @@ class SubscriptionPage extends ConsumerWidget {
                               child: LinearProgressIndicator(
                                 value: item.progress.clamp(0, 1),
                                 minHeight: 6,
-                                backgroundColor: Theme.of(context).colorScheme.outlineVariant,
+                                backgroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.outlineVariant,
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  item.progress >= 0.9 ? context.palette.warning : context.palette.primary,
+                                  item.progress >= 0.9
+                                      ? context.palette.warning
+                                      : context.palette.primary,
                                 ),
                               ),
                             ),
@@ -153,16 +193,27 @@ class SubscriptionPage extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space5),
-          SectionLabel(label: 'Planos disponíveis', icon: LucideIcons.creditCard),
+          SectionLabel(
+            label: 'Planos disponíveis',
+            icon: LucideIcons.creditCard,
+          ),
           const SizedBox(height: AppTokens.space2),
           plansAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) => AppCard(child: Text('Erro ao carregar planos: $error')),
+            error: (error, _) =>
+                AppCard(child: Text('Erro ao carregar planos: $error')),
             data: (plans) => ResponsiveGrid(
               mobile: 1,
               tablet: 2,
               desktop: 3,
-              children: plans.map((plan) => _PlanCard(plan: plan)).toList(),
+              children: plans
+                  .map(
+                    (plan) => _PlanCard(
+                      plan: plan,
+                      isCurrent: plan.id == activePlanId,
+                    ),
+                  )
+                  .toList(),
             ),
           ),
           const SizedBox(height: AppTokens.space4),
@@ -183,13 +234,14 @@ class SubscriptionPage extends ConsumerWidget {
   }
 }
 
-class _PlanCard extends StatelessWidget {
-  const _PlanCard({required this.plan});
+class _PlanCard extends ConsumerWidget {
+  const _PlanCard({required this.plan, this.isCurrent = false});
 
   final Plan plan;
+  final bool isCurrent;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,36 +249,79 @@ class _PlanCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(plan.name, style: Theme.of(context).textTheme.titleLarge),
+                child: Text(
+                  plan.name,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
               ),
-              if (plan.popular) const StatusBadge(label: 'Mais popular', tone: BadgeTone.success),
+              if (isCurrent)
+                const StatusBadge(label: 'Seu plano', tone: BadgeTone.info)
+              else if (plan.popular)
+                const StatusBadge(
+                  label: 'Mais popular',
+                  tone: BadgeTone.success,
+                ),
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            plan.description,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          Text(plan.description, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 12),
           Text(
             Formatters.currency(plan.priceCents),
             style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                  fontFamily: 'Outfit',
-                  color: context.palette.primary,
-                ),
+              fontFamily: 'Outfit',
+              color: context.palette.primary,
+            ),
           ),
           Text(
-            plan.cycleMonths == 1 ? 'por mês' : 'a cada ${plan.cycleMonths} meses',
+            plan.cycleMonths == 1
+                ? 'por mês'
+                : 'a cada ${plan.cycleMonths} meses',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
-          _PlanLimit(label: 'Buscas simultâneas', value: '${plan.limits.searches}'),
-          _PlanLimit(label: 'Varredura mínima', value: '${plan.limits.frequencyMinutes} min'),
-          _PlanLimit(label: 'Validador de IMEI', value: '${plan.limits.imeiPerMonth}/mês'),
-          _PlanLimit(label: 'IA de negociação e anúncio', value: '${plan.limits.aiPerMonth}/mês'),
-          _PlanLimit(label: 'Anúncios no marketplace', value: '${plan.limits.listings} ativos'),
+          _PlanLimit(
+            label: 'Buscas simultâneas',
+            value: '${plan.limits.searches}',
+          ),
+          _PlanLimit(
+            label: 'Varredura mínima',
+            value: '${plan.limits.frequencyMinutes} min',
+          ),
+          _PlanLimit(
+            label: 'Validador de IMEI',
+            value: '${plan.limits.imeiPerMonth}/mês',
+          ),
+          _PlanLimit(
+            label: 'IA de negociação e anúncio',
+            value: '${plan.limits.aiPerMonth}/mês',
+          ),
+          _PlanLimit(
+            label: 'Anúncios no marketplace',
+            value: '${plan.limits.listings} ativos',
+          ),
           const SizedBox(height: 14),
-          if (plan.checkoutUrl == null || plan.checkoutUrl!.trim().isEmpty)
+          if (ref.watch(paymentRepositoryProvider) != null) ...[
+            GradientButton(
+              label: isCurrent
+                  ? 'Renovar ${plan.name} com InfinitePay'
+                  : 'Pagar com InfinitePay',
+              icon: LucideIcons.creditCard,
+              expand: true,
+              onPressed: () => startInfinitePayPlanCheckout(
+                context: context,
+                ref: ref,
+                plan: plan,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              isCurrent
+                  ? 'A renovação soma o período ao vencimento atual.'
+                  : 'Pagamento único por ciclo via InfinitePay (Pix ou cartão).',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ] else
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -237,21 +332,10 @@ class _PlanCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'O administrador ainda não configurou o link deste plano.',
+                  'O pagamento está disponível apenas no aplicativo conectado ao servidor.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
-            )
-          else
-            GradientButton(
-              label: 'Assinar ${plan.name}',
-              expand: true,
-              onPressed: () async {
-                await launchUrl(
-                  Uri.parse(plan.checkoutUrl!.trim()),
-                  mode: LaunchMode.externalApplication,
-                );
-              },
             ),
         ],
       ),
@@ -273,7 +357,9 @@ class _PlanLimit extends StatelessWidget {
         children: [
           Icon(LucideIcons.check, size: 13, color: context.palette.primary),
           const SizedBox(width: 6),
-          Expanded(child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
+          Expanded(
+            child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+          ),
           Text(
             value,
             style: TextStyle(

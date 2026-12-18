@@ -57,7 +57,7 @@
 
 ## Testes de pagamento
 
-- Assinatura HMAC-SHA1 válida/ inválida.
+- Assinatura HMAC-SHA1 válida/ inválida (Kiwify).
 - Evento duplicado.
 - Compra aprovada.
 - Renovação.
@@ -65,6 +65,16 @@
 - Chargeback.
 - Cancelamento.
 - Evento de teste sem liberar acesso.
+- Mercado Pago: `x-signature` válida/inválida, `data.id` ausente e payload adulterado.
+- Mercado Pago: preference criada no sandbox, pagamento aprovado ativa a assinatura e grava `payments.environment=test`.
+- Mercado Pago: pendente/recusado não ativa; duplicidade não duplica; valor/moeda divergentes são ignorados.
+- Mercado Pago: sandbox libera somente `MERCADOPAGO_TEST_STORE_ID`; live mode em teste e sandbox em produção são ignorados.
+- Mercado Pago: reembolso via admin chama a API e cancela a assinatura vinculada.
+- Mercado Pago: retorno web em `checkout-return.html` e botão “Verificar pagamento” atualizam a assinatura.
+- Mercado Pago: usar credenciais de **teste** (`Credenciais de teste` no painel). Credenciais live recusam cartões de teste com `Unauthorized use of live credentials`.
+- Mercado Pago: card token de teste via `POST /v1/card_tokens` com `Authorization: Bearer TEST-...`; cartão Mastercard `5031 4332 1540 6351` (CVV 123, 11/30, APRO) aprovado.
+- Mercado Pago: o cartão Visa `4235 6477 2802 0553` retorna `luhn_validation=false` e não deve ser usado.
+- Mercado Pago: após um reembolso sandbox, novas cobranças podem retornar `error_pricing` (limite do test user); usar um novo test user ou resetar o saldo.
 
 ## Testes offline
 

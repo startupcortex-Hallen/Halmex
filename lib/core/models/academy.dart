@@ -598,6 +598,7 @@ class AcademyCourseDetail {
     this.enrollment,
     this.certificate,
     this.hasAccess = false,
+    this.hasActivePlan = true,
   });
 
   final AcademyCourse course;
@@ -609,6 +610,7 @@ class AcademyCourseDetail {
   final AcademyEnrollment? enrollment;
   final AcademyCertificate? certificate;
   final bool hasAccess;
+  final bool hasActivePlan;
 
   List<AcademyLesson> get lessons =>
       modules.expand((module) => module.lessons).toList();
@@ -651,6 +653,9 @@ class AcademyCourseDetail {
           ? AcademyCertificate.fromMap(_map(map['certificate']))
           : null,
       hasAccess: _bool(map['has_access']),
+      hasActivePlan: map['has_active_plan'] is bool
+          ? map['has_active_plan'] as bool
+          : true,
     );
   }
 }

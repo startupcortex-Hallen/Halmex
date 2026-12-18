@@ -3,6 +3,7 @@ import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4
 
 import { getServiceClient } from '../_shared/auth.ts';
 import { corsHeaders } from '../_shared/cors.ts';
+import { userHasActiveSubscription } from '../_shared/subscriptions.ts';
 
 function base64UrlDecode(value: string): Uint8Array {
   const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
@@ -99,7 +100,19 @@ async function canWatch(
     .maybeSingle();
 
   if (!enrollment) return false;
-  return !enrollment.expires_at || new Date(enrollment.expires_at).getTime() > Date.now();
+  if (enrollment.expires_at && new Date(enrollment.expires_at).getTime() <= Date.now()) {
+    return false;
+  }
+
+  const { data: course } = await service
+    .from('academy_courses')
+    .select('is_free,price_cents')
+    .eq('id', asset.course_id)
+    .maybeSingle();
+  if (course && !course.is_free && Number(course.price_cents ?? 0) > 0) {
+    return userHasActiveSubscription(service, userId);
+  }
+  return true;
 }
 
 serve(async (req) => {

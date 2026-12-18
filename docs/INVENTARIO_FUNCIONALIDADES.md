@@ -132,11 +132,13 @@
 - Planos mensal, trimestral, anual e trial.
 - Limites centralizados em `plans.limits`.
 - Consumo atômico de cotas.
-- Checkout Kiwify.
-- Webhook idempotente com HMAC-SHA1.
+- Checkout Mercado Pago (Checkout Pro) ou Kiwify, por plano.
+- Webhook idempotente com HMAC-SHA1 (Kiwify) e `x-signature` (Mercado Pago).
+- Validação server-side de plano, valor, moeda e ambiente.
 - Ativação, renovação, cancelamento, reembolso e chargeback.
-- Histórico de pagamentos.
-- Página pública de planos.
+- Reembolso Mercado Pago via API e cancelamento da assinatura vinculada.
+- Histórico de pagamentos com provedor, ambiente e método.
+- Página pública de planos e botão "Verificar pagamento".
 
 ## Notificações
 - Painel no app.

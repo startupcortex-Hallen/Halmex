@@ -7,6 +7,8 @@ const ENJOEI_QUERY_ID = 'c5faa5f85fb47bf0beaa97b67d8a9189';
 const ENJOEI_IMAGE_SIZE = '800x800';
 const DEFAULT_OLX_RAPIDAPI_HOST = 'best-olx-brazil-scraper-free-1000-calls.p.rapidapi.com';
 const DEFAULT_FACEBOOK_RAPIDAPI_HOST = 'best-facebook-scraper-free-200-calls.p.rapidapi.com';
+const MERCADO_LIVRE_SEARCH_URL = 'https://api.mercadolibre.com/sites/MLB/search';
+const MERCADO_LIVRE_OAUTH_URL = 'https://api.mercadolibre.com/oauth/token';
 
 const TERM_SYNONYMS: Record<string, string[]> = {
   bicicleta: ['bicicleta', 'bicicletas', 'bike', 'bikes'],
@@ -306,10 +308,18 @@ function hasApifySource(actorEnv: string) {
   return Boolean(Deno.env.get('APIFY_TOKEN') && Deno.env.get(actorEnv));
 }
 
+function hasMercadoLivreSource() {
+  const token = Deno.env.get('MERCADOLIVRE_ACCESS_TOKEN')?.trim() ?? '';
+  const clientId = Deno.env.get('MERCADOLIVRE_CLIENT_ID')?.trim() ?? '';
+  const clientSecret = Deno.env.get('MERCADOLIVRE_CLIENT_SECRET')?.trim() ?? '';
+  return Boolean(token || (clientId && clientSecret));
+}
+
 function configuredSources() {
   const sources = new Set<string>(['ENJOEI']);
   if (rapidApiKey() || hasApifySource('OLX_ACTOR_ID')) sources.add('OLX');
   if (rapidApiKey() || hasApifySource('FACEBOOK_ACTOR_ID')) sources.add('FACEBOOK');
+  if (hasMercadoLivreSource()) sources.add('MERCADO_LIVRE');
   return sources;
 }
 
@@ -392,6 +402,121 @@ async function apifyRequest(actorId: string, input: Record<string, unknown>, lim
   } finally {
     clearTimeout(timeout);
   }
+}
+
+let mercadoLivreTokenCache: { token: string; expiresAt: number } | null = null;
+
+async function mercadoLivreToken(): Promise<string> {
+  const direct = Deno.env.get('MERCADOLIVRE_ACCESS_TOKEN')?.trim() ?? '';
+  if (direct) return direct;
+
+  const clientId = Deno.env.get('MERCADOLIVRE_CLIENT_ID')?.trim() ?? '';
+  const clientSecret = Deno.env.get('MERCADOLIVRE_CLIENT_SECRET')?.trim() ?? '';
+  if (!clientId || !clientSecret) {
+    throw new Error(
+      'Configure MERCADOLIVRE_ACCESS_TOKEN ou MERCADOLIVRE_CLIENT_ID/SECRET no servidor.',
+    );
+  }
+
+  const now = Date.now();
+  if (mercadoLivreTokenCache && mercadoLivreTokenCache.expiresAt > now + 30_000) {
+    return mercadoLivreTokenCache.token;
+  }
+
+  const body = new URLSearchParams({
+    grant_type: 'client_credentials',
+    client_id: clientId,
+    client_secret: clientSecret,
+  });
+  const response = await fetch(MERCADO_LIVRE_OAUTH_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Accept: 'application/json',
+    },
+    body: body.toString(),
+  });
+  const data = await response.json().catch(() => null);
+  const token = text(data?.access_token);
+  if (!response.ok || !token) {
+    throw new Error(`Mercado Livre OAuth HTTP ${response.status}`);
+  }
+  const expiresIn = Number(data?.expires_in ?? 3600);
+  mercadoLivreTokenCache = {
+    token,
+    expiresAt: now + (Number.isFinite(expiresIn) ? expiresIn : 3600) * 1000,
+  };
+  log('mercadolivre_token', { expires_in: expiresIn });
+  return token;
+}
+
+async function fetchMercadoLivre(
+  term: string,
+  state: string,
+  city: string,
+  minPrice: number,
+  maxPrice: number,
+): Promise<RadarItem[]> {
+  const token = await mercadoLivreToken();
+  const endpoint = new URL(MERCADO_LIVRE_SEARCH_URL);
+  endpoint.searchParams.set('q', term);
+  endpoint.searchParams.set(
+    'limit',
+    String(Math.min(Math.max(maxPerSource() * 3, 20), 50)),
+  );
+
+  log('mercadolivre_request', { term, state, city });
+  const json = await fetchJson(
+    endpoint,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+      },
+    },
+    20_000,
+  );
+  log('mercadolivre_response', {
+    ok: true,
+    results: Array.isArray(json?.results) ? json.results.length : 0,
+  });
+
+  const rows = Array.isArray(json?.results) ? json.results : [];
+  const wantedState = state.trim().toUpperCase();
+  const wantedCity = normalize(city);
+  const items: RadarItem[] = [];
+
+  for (const row of rows) {
+    const price = priceCents(row?.price);
+    if (minPrice > 0 && price < minPrice) continue;
+    if (maxPrice > 0 && price > maxPrice) continue;
+
+    const address = row?.address ?? {};
+    const uf = text(address.state_id).replace(/^BR-/, '').toUpperCase();
+    const cityName = text(address.city_name);
+    if (wantedState && uf && uf !== wantedState) continue;
+    if (wantedCity && cityName && !normalize(cityName).includes(wantedCity)) {
+      continue;
+    }
+
+    const itemUrl = text(row?.permalink);
+    const title = text(row?.title);
+    if (!itemUrl || !title) continue;
+
+    items.push({
+      external_id: text(row?.id) || itemUrl,
+      title,
+      price_cents: price,
+      url: itemUrl,
+      image_url: imageUrl(row?.thumbnail ?? row?.pictures?.[0]?.secure_url),
+      location: [cityName, uf || text(address.state_name)]
+        .filter(Boolean)
+        .join(' · '),
+    });
+    if (items.length >= maxPerSource()) break;
+  }
+
+  return items;
 }
 
 async function fetchEnjoei(term: string, state: string, city: string): Promise<RadarItem[]> {
@@ -672,6 +797,14 @@ async function loadSource(service: any, source: string, search: any): Promise<So
     } else if (source === 'FACEBOOK') {
       items = await fetchFacebook(
         service,
+        term,
+        String(search.state ?? ''),
+        String(search.city ?? ''),
+        Number(search.min_price_cents) || 0,
+        Number(search.max_price_cents) || 0,
+      );
+    } else if (source === 'MERCADO_LIVRE') {
+      items = await fetchMercadoLivre(
         term,
         String(search.state ?? ''),
         String(search.city ?? ''),

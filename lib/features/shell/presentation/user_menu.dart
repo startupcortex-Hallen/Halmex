@@ -21,114 +21,117 @@ Future<void> showUserMenu(BuildContext context, WidgetRef ref) async {
       return SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundColor: context.palette.primarySoft,
-                    child: Text(
-                      Formatters.initials(user?.name ?? 'Loja'),
-                      style: TextStyle(
-                        fontFamily: 'Sora',
-                        fontWeight: FontWeight.w800,
-                        color: context.palette.primary,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 24,
+                      backgroundColor: sheetContext.palette.primarySoft,
+                      child: Text(
+                        Formatters.initials(user?.name ?? 'Loja'),
+                        style: TextStyle(
+                          fontFamily: 'Sora',
+                          fontWeight: FontWeight.w800,
+                          color: sheetContext.palette.primary,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user?.name ?? 'Minha loja',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        Text(
-                          user?.email ?? '',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        if (store != null)
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            '${store.planName} · ${store.name}',
-                            style: TextStyle(
-                              fontFamily: 'Sora',
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: context.palette.primary,
-                            ),
+                            user?.name ?? 'Minha loja',
+                            style: Theme.of(sheetContext).textTheme.titleMedium,
                           ),
-                      ],
+                          Text(
+                            user?.email ?? '',
+                            style: Theme.of(sheetContext).textTheme.bodySmall,
+                          ),
+                          if (store != null)
+                            Text(
+                              '${store.planName} · ${store.name}',
+                              style: TextStyle(
+                                fontFamily: 'Sora',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: sheetContext.palette.primary,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              const Divider(),
-              _MenuTile(
-                icon: LucideIcons.settings,
-                label: 'Configurações',
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  context.go('/configuracoes');
-                },
-              ),
-              _MenuTile(
-                icon: LucideIcons.creditCard,
-                label: 'Minha assinatura',
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  context.go('/assinatura');
-                },
-              ),
-              _MenuTile(
-                icon: LucideIcons.helpCircle,
-                label: 'Como usar',
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  context.go('/como-usar');
-                },
-              ),
-              _MenuTile(
-                icon: LucideIcons.fileText,
-                label: 'Termos de uso',
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  context.go('/termos');
-                },
-              ),
-              _MenuTile(
-                icon: LucideIcons.shield,
-                label: 'Privacidade',
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  context.go('/politica-de-privacidade');
-                },
-              ),
-              const Divider(),
-              _MenuTile(
-                icon: LucideIcons.logOut,
-                label: 'Sair da conta',
-                danger: true,
-                onTap: () async {
-                  Navigator.of(sheetContext).pop();
-                  final confirmed = await ConfirmDialog.show(
-                    context,
-                    title: 'Sair da conta?',
-                    message: 'Você precisará entrar novamente para acessar sua loja.',
-                    confirmLabel: 'Sair',
-                    destructive: true,
-                  );
-                  if (!confirmed || !context.mounted) return;
-                  await ref.read(authControllerProvider.notifier).signOut();
-                  if (context.mounted) context.go('/sign-in');
-                },
-              ),
-            ],
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Divider(),
+                _MenuTile(
+                  icon: LucideIcons.settings,
+                  label: 'Configurações',
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    context.go('/configuracoes');
+                  },
+                ),
+                _MenuTile(
+                  icon: LucideIcons.creditCard,
+                  label: 'Minha assinatura',
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    context.go('/assinatura');
+                  },
+                ),
+                _MenuTile(
+                  icon: LucideIcons.helpCircle,
+                  label: 'Como usar',
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    context.go('/como-usar');
+                  },
+                ),
+                _MenuTile(
+                  icon: LucideIcons.fileText,
+                  label: 'Termos de uso',
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    context.go('/termos');
+                  },
+                ),
+                _MenuTile(
+                  icon: LucideIcons.shield,
+                  label: 'Privacidade',
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    context.go('/politica-de-privacidade');
+                  },
+                ),
+                const Divider(),
+                _MenuTile(
+                  icon: LucideIcons.logOut,
+                  label: 'Sair da conta',
+                  danger: true,
+                  onTap: () async {
+                    Navigator.of(sheetContext).pop();
+                    final confirmed = await ConfirmDialog.show(
+                      context,
+                      title: 'Sair da conta?',
+                      message:
+                          'Você precisará entrar novamente para acessar sua loja.',
+                      confirmLabel: 'Sair',
+                      destructive: true,
+                    );
+                    if (!confirmed || !context.mounted) return;
+                    await ref.read(authControllerProvider.notifier).signOut();
+                    if (context.mounted) context.go('/sign-in');
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -151,7 +154,9 @@ class _MenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = danger ? context.palette.danger : Theme.of(context).colorScheme.onSurface;
+    final color = danger
+        ? context.palette.danger
+        : Theme.of(context).colorScheme.onSurface;
     return ListTile(
       contentPadding: EdgeInsets.zero,
       minLeadingWidth: 22,
@@ -173,8 +178,9 @@ class _MenuTile extends StatelessWidget {
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
       onTap: onTap,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTokens.radiusSm)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+      ),
     );
   }
 }
-

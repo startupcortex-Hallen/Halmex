@@ -80,12 +80,15 @@
 
 ## 9. Assinaturas e pagamentos
 
-- Provedor: Kiwify.
-- Eventos: compra aprovada, reembolso, chargeback, cancelamento, renovação.
-- Webhook valida HMAC-SHA1 do corpo bruto.
-- Eventos são idempotentes por `order_id + webhook_event_type`.
-- Compra aprovada ativa a assinatura e atualiza o plano da loja.
-- Reembolso/chargeback/cancelamento remove o acesso.
+- Provedores: Kiwify (legado) e Mercado Pago (Checkout Pro), escolhidos por `plans.checkout_provider`.
+- Eventos Kiwify: compra aprovada, reembolso, chargeback, cancelamento, renovação; webhook valida HMAC-SHA1.
+- Eventos Mercado Pago: `payment`; o webhook valida `x-signature` (HMAC-SHA256) e consulta o pagamento na API antes de liberar.
+- Eventos são idempotentes por `provider + event_id`; o Mercado Pago usa pagamento + status + data de atualização.
+- O servidor valida plano, loja, valor e moeda; nunca confia no payload do cliente.
+- Compra aprovada ativa a assinatura e atualiza o plano da loja; o pagamento fica vinculado à assinatura.
+- Reembolso/chargeback/cancelamento remove o acesso e cancela a assinatura vinculada.
+- Sandbox do Mercado Pago libera acesso apenas para a loja definida em `MERCADOPAGO_TEST_STORE_ID`.
+- Eventos de sandbox em produção (ou de produção em teste) são registrados e ignorados.
 - Não há sandbox Kiwify; testes usam “Testar Webhook” e uma loja interna marcada como teste.
 - Nenhum dado fictício é gravado em lojas reais.
 

@@ -839,22 +839,52 @@ class _EnrollmentPanel extends ConsumerWidget {
             Text(
               course.isFree
                   ? 'Matricule-se gratuitamente e comece agora.'
-                  : 'Pagamento simulado nesta demonstração. O acesso é liberado pelo backend.',
+                  : detail.hasActivePlan
+                  ? 'Compra única e não recorrente. O curso fica disponível enquanto seu plano HALMEX estiver ativo.'
+                  : 'Ative ou renove seu plano HALMEX para comprar este curso. A compra é única e não recorrente.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: AppTokens.space4),
-            GradientButton(
-              label: course.isFree
-                  ? 'Matricular grátis'
-                  : 'Comprar por ${Formatters.currency(course.priceCents)}',
-              icon: course.isFree
-                  ? LucideIcons.graduationCap
-                  : LucideIcons.shoppingCart,
-              expand: true,
-              onPressed: course.isFree
-                  ? () => _enrollFree(context, ref, course)
-                  : () => context.go('/cursos/curso/${course.slug}/checkout'),
-            ),
+            if (!course.isFree && !detail.hasActivePlan)
+              GradientButton(
+                label: 'Ver meu plano',
+                icon: LucideIcons.creditCard,
+                expand: true,
+                onPressed: () => context.go('/assinatura'),
+              )
+            else
+              GradientButton(
+                label: course.isFree
+                    ? 'Matricular grátis'
+                    : 'Comprar por ${Formatters.currency(course.priceCents)}',
+                icon: course.isFree
+                    ? LucideIcons.graduationCap
+                    : LucideIcons.shoppingCart,
+                expand: true,
+                onPressed: course.isFree
+                    ? () => _enrollFree(context, ref, course)
+                    : () => context.go('/cursos/curso/${course.slug}/checkout'),
+              ),
+            if (enrollment != null &&
+                !detail.hasAccess &&
+                !course.isFree &&
+                !detail.hasActivePlan) ...[
+              const SizedBox(height: AppTokens.space3),
+              Container(
+                padding: const EdgeInsets.all(AppTokens.space3),
+                decoration: BoxDecoration(
+                  color: context.palette.warningSoft,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  border: Border.all(
+                    color: context.palette.warning.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Text(
+                  'Você já comprou este curso, mas o acesso está pausado porque seu plano está inativo.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            ],
             if (firstLesson != null) ...[
               const SizedBox(height: AppTokens.space2),
               OutlinedButton.icon(

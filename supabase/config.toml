@@ -30,6 +30,9 @@ verify_jwt = true
 [functions.mercadopago-webhook]
 verify_jwt = false
 
+[functions.coupon-signup]
+verify_jwt = true
+
 [functions.signup-checkout]
 # Pay-first signup/renewal/course checkout: validates the user only when the
 # action requires an authenticated account; signup itself is anonymous.

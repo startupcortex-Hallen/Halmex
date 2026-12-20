@@ -81,6 +81,14 @@
 - IA e IMEI consomem cota antes da chamada externa; falha externa pode ser registrada para suporte.
 - Limite excedido retorna erro 429 e mensagem clara.
 
+## 8.1 Cupons de acesso temporário
+
+- Autorização administrativa por UUID em `coupon_admins`, validada no backend; não é herdada de `is_platform_admin`.
+- Limite de resgates é global por cupom; cada usuário e cada e-mail normalizado podem resgatar o mesmo cupom uma única vez.
+- O resgate é atômico, usa a duração configurada no banco e registra histórico separado em `coupon_redemptions`.
+- O acesso promocional usa a assinatura central com `provider = 'coupon'`; assinaturas pagas (InfinitePay) nunca são alteradas por cupom expirado.
+- Cupom expirado bloqueia o app e permite escolher plano ou ativar novo cupom; o histórico anterior é preservado.
+
 ## 9. Assinaturas e pagamentos
 
 - Provedores: Kiwify (legado) e Mercado Pago (Checkout Pro), escolhidos por `plans.checkout_provider`.

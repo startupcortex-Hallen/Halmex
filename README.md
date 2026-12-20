@@ -217,6 +217,22 @@ npx supabase functions deploy academy-video-auth --project-ref tbckigurtfwpgnuhr
 - **Trava de assinatura:** usuários autenticados sem assinatura ativa (expirada ou pré-conta aguardando pagamento) ficam bloqueados na tela de renovação, com opção de continuar/verificar pagamento pendente e contratar plano via InfinitePay. Admins da plataforma não são bloqueados.
 - A InfinitePay não tem sandbox: valide com uma compra real de R$ 1,00 e estorne pelo app ou pela Conta Web.
 
+## Cupons de acesso temporário
+
+- Migration: `supabase/migrations/20261220030000_coupons_access.sql`.
+- Tabelas: `coupon_admins` (autorização por UUID), `coupons` e `coupon_redemptions` (histórico promocional).
+- O resgate é transacional via RPC `redeem_coupon`, cria/atualiza a loja e registra uma assinatura central em `subscriptions` com `provider = 'coupon'` e período igual à duração configurada no cupom.
+- O cadastro com cupom usa `supabase.auth.signUp` com confirmação de e-mail do Supabase (não confirma e-mail artificialmente) e ativa o cupom automaticamente após o login confirmado.
+- Painel `/admin/cupons` ("Gerenciador de Cupons") só aparece e funciona para UUIDs ativos em `coupon_admins`; não é liberado automaticamente para `is_platform_admin`.
+- Edge Function: `coupon-signup` (limpeza segura de conta criada sem loja quando a ativação falha).
+- Autorizar uma conta no SQL Editor:
+  ```sql
+  insert into public.coupon_admins (user_id, note)
+  values ('<UUID_DO_USUARIO>', 'Conta autorizada a gerenciar cupons')
+  on conflict (user_id) do update set active = true, note = excluded.note;
+  ```
+  Para revogar: `update public.coupon_admins set active = false where user_id = '<UUID>';`.
+
 ## Build
 
 ```powershell

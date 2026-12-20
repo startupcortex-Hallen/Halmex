@@ -82,7 +82,7 @@ class _SubscriptionGateState extends ConsumerState<SubscriptionGate> {
     if (AppConfig.isDemo || auth.user?.isPlatformAdmin == true) {
       return widget.child;
     }
-    if (location == '/assinatura') {
+    if (location == '/assinatura' || location == '/admin/cupons') {
       return widget.child;
     }
 
@@ -268,19 +268,28 @@ class _SubscriptionLockScreenState extends ConsumerState<SubscriptionLockScreen>
   Widget build(BuildContext context) {
     final palette = context.palette;
     final theme = Theme.of(context);
+    final auth = ref.watch(authStateProvider);
+    final couponActivationError = auth.couponActivationError;
     final subscription = widget.subscription;
     final expired = subscription != null;
     final trialExpired = subscription?.isTrialExpired ?? false;
+    final couponExpired = subscription?.isCouponExpired ?? false;
     final hasPending = (_orderNsu ?? '').isNotEmpty;
     final plans = ref.watch(plansProvider).valueOrNull ?? const <Plan>[];
-    final highlight = trialExpired ? _highlightPlan(plans) : null;
-    final title = trialExpired
+    final highlight = trialExpired || couponExpired
+        ? _highlightPlan(plans)
+        : null;
+    final title = couponExpired
+        ? 'Seu período gratuito terminou!'
+        : trialExpired
         ? 'Seus 3 dias grátis terminaram'
         : expired
         ? 'Seu plano expirou'
         : 'Ative seu plano para continuar';
     final trialEnd = subscription?.trialEnd?.toLocal();
-    final message = trialExpired
+    final message = couponExpired
+        ? 'Esperamos que você tenha aproveitado o Halmex. Para continuar utilizando todas as ferramentas da sua loja, escolha um plano ou informe um novo cupom de acesso.'
+        : trialExpired
         ? 'Seu teste grátis terminou em ${trialEnd == null ? 'breve' : Formatters.dateTime(trialEnd)}. '
               'Assine para continuar com o Radar, IA, IMEI e todas as ferramentas do HALMEX.'
         : expired
@@ -289,19 +298,21 @@ class _SubscriptionLockScreenState extends ConsumerState<SubscriptionLockScreen>
         : hasPending
         ? 'Sua conta já está criada. Finalize o pagamento de ${_email ?? 'sua conta'} na InfinitePay para entrar no app.'
         : 'Escolha um plano e pague com Pix ou cartão pela InfinitePay para liberar seu acesso.';
-    final badgeLabel = trialExpired
+    final badgeLabel = couponExpired
+        ? 'PERÍODO GRATUITO ENCERRADO'
+        : trialExpired
         ? 'TESTE GRÁTIS ENCERRADO'
         : expired
         ? 'PLANO EXPIRADO'
         : hasPending
         ? 'PAGAMENTO PENDENTE'
         : 'ACESSO BLOQUEADO';
-    final badgeTone = trialExpired
+    final badgeTone = couponExpired || trialExpired
         ? BadgeTone.warning
         : expired
         ? BadgeTone.danger
         : BadgeTone.info;
-    final icon = trialExpired
+    final icon = couponExpired || trialExpired
         ? LucideIcons.hourglass
         : expired
         ? LucideIcons.lock
@@ -446,7 +457,32 @@ class _SubscriptionLockScreenState extends ConsumerState<SubscriptionLockScreen>
                               ),
                             ),
                           ],
-                          if (trialExpired) ...[
+                          if (couponActivationError != null) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.all(AppTokens.space3),
+                              decoration: BoxDecoration(
+                                color: palette.warningSoft,
+                                borderRadius: BorderRadius.circular(
+                                  AppTokens.radiusMd,
+                                ),
+                                border: Border.all(
+                                  color: palette.warning.withValues(
+                                    alpha: 0.35,
+                                  ),
+                                ),
+                              ),
+                              child: Text(
+                                'Não foi possível ativar seu cupom: $couponActivationError',
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: palette.warning,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (trialExpired || couponExpired) ...[
                             const SizedBox(height: 18),
                             Container(
                               padding: const EdgeInsets.all(AppTokens.space4),
@@ -588,7 +624,7 @@ class _SubscriptionLockScreenState extends ConsumerState<SubscriptionLockScreen>
                               style: theme.textTheme.bodySmall,
                             ),
                           ],
-                          if (trialExpired) ...[
+                          if (trialExpired || couponExpired) ...[
                             const SizedBox(height: 16),
                             Text(
                               'Sem cobrança automática — escolha o plano quando quiser.',
@@ -598,7 +634,9 @@ class _SubscriptionLockScreenState extends ConsumerState<SubscriptionLockScreen>
                           ],
                           const SizedBox(height: 20),
                           GradientButton(
-                            label: trialExpired
+                            label: couponExpired
+                                ? 'Conhecer os planos e assinar'
+                                : trialExpired
                                 ? 'Assinar agora'
                                 : expired
                                 ? 'Renovar agora'
@@ -607,6 +645,24 @@ class _SubscriptionLockScreenState extends ConsumerState<SubscriptionLockScreen>
                             expand: true,
                             onPressed: () => context.go('/assinatura'),
                           ),
+                          if (couponExpired) ...[
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: () => context.go('/resgatar-cupom'),
+                                icon: const Icon(LucideIcons.gift, size: 17),
+                                label: const Text('Tenho outro cupom'),
+                              ),
+                            ),
+                          ] else if (!hasPending) ...[
+                            const SizedBox(height: 4),
+                            TextButton.icon(
+                              onPressed: () => context.go('/resgatar-cupom'),
+                              icon: const Icon(LucideIcons.gift, size: 16),
+                              label: const Text('Tenho um cupom de acesso'),
+                            ),
+                          ],
                           const SizedBox(height: 8),
                           TextButton(
                             onPressed: _signOut,

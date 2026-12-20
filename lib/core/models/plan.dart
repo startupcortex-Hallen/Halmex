@@ -144,6 +144,11 @@ class Subscription {
   bool get isTrial => status == 'trialing' || provider == 'trial';
   bool get isTrialActive => isTrial && isActive;
   bool get isTrialExpired => isTrial && !isActive;
+  bool get isCoupon =>
+      provider == 'coupon' ||
+      (providerSubscriptionId?.startsWith('coupon:') ?? false);
+  bool get isCouponActive => isCoupon && isActive;
+  bool get isCouponExpired => isCoupon && !isActive;
   bool get isCanceled => canceledAt != null || status == 'canceled';
 
   DateTime? get trialEnd => trialEndsAt ?? (isTrial ? currentPeriodEnd : null);

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../core/providers/coupon_providers.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/formatters.dart';
@@ -24,6 +25,8 @@ class AppSidebar extends ConsumerWidget {
     final location = GoRouterState.of(context).matchedLocation;
     final user = ref.watch(authStateProvider).user;
     final store = ref.watch(storeProvider).valueOrNull;
+    final couponAdmin =
+        ref.watch(couponAdminStatusProvider).valueOrNull ?? false;
 
     return Container(
       width: AppTokens.sidebarWidth,
@@ -221,6 +224,16 @@ class AppSidebar extends ConsumerWidget {
                   badge: 'NOVO',
                   onNavigate: onNavigate,
                 ),
+                if (couponAdmin) ...[
+                  const _Section(title: 'Cupons'),
+                  _NavItem(
+                    icon: LucideIcons.gift,
+                    label: 'Gerenciador de Cupons',
+                    path: '/admin/cupons',
+                    active: _active(location, '/admin/cupons'),
+                    onNavigate: onNavigate,
+                  ),
+                ],
                 const _Section(title: 'Configurações'),
                 _NavItem(
                   icon: LucideIcons.palette,

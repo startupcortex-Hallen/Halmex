@@ -780,7 +780,7 @@ await test('assinatura vencida bloqueia escrita, create_sale e consume_quota', a
   await expectError(db,
     `select public.create_sale($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb)`,
     [IDS.storeS, null, 'Cliente', null, 'CASH', 'pickup', 0, '', null, 1, items], /subscription inactive/);
-  await expectError(db, `select public.consume_quota($1, 'ai_chat', 1)`, [IDS.storeS], /not available on current plan/);
+  await expectError(db, `select public.consume_quota($1, 'ai_chat', 1)`, [IDS.storeS], /subscription required|not available on current plan/);
 
   await asService(db);
   await db.query(

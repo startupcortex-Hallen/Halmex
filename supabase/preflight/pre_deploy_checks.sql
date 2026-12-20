@@ -186,3 +186,54 @@ select coalesce((
 --      token (sem graca). A janela vale somente para pedidos legados SEM token.
 --   c) HALMEX_INFINITEPAY_* e demais segredos existentes permanecem inalterados.
 select name from vault.decrypted_secrets order by name;
+
+-- ============================================================================
+-- 14) Modulo de cupons (ja publicado em producao) — conferencia obrigatoria
+-- ============================================================================
+
+-- 14.1 Migration de cupons registrada
+select version, name
+from supabase_migrations.schema_migrations
+where version = '20261220030000';
+
+-- 14.2 Tabelas e contagens do modulo de cupons
+select 'coupon_admins' as tabela, count(*) from public.coupon_admins
+union all select 'coupons', count(*) from public.coupons
+union all select 'coupon_redemptions', count(*) from public.coupon_redemptions;
+
+-- 14.3 Plano interno de cupom (deve existir e ficar oculto da vitrine: active = false)
+select slug, name, active, limits
+from public.plans where slug = 'coupon';
+
+-- 14.4 Funcoes do modulo de cupons
+select p.oid::regprocedure::text as signature, p.prosecdef as security_definer, p.proconfig
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname in (
+    'redeem_coupon', 'coupon_precheck', 'is_coupon_admin', 'coupon_is_admin',
+    'coupon_generate_unique_code', 'coupon_grant_plan_id', 'coupon_audit',
+    'coupon_admin_generate_code', 'coupon_admin_create', 'coupon_admin_update',
+    'coupon_admin_set_status', 'coupon_admin_list', 'coupon_admin_redemptions',
+    'coupon_admin_stats', 'expire_coupons'
+  )
+order by 1;
+
+-- 14.5 Status de cupons e resgates (informativo / comparar pos-deploy)
+select status, count(*) from public.coupons group by status order by status;
+select status, count(*) from public.coupon_redemptions group by status order by status;
+
+-- 14.6 RLS habilitada e policies das tabelas de cupons
+select c.relname, c.relrowsecurity
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relname in ('coupon_admins', 'coupons', 'coupon_redemptions')
+order by 1;
+
+select tablename, policyname, cmd, roles
+from pg_policies
+where schemaname = 'public'
+  and tablename in ('coupon_admins', 'coupons', 'coupon_redemptions')
+order by 1, 2;
+
+-- 14.7 Cron de expiracao de cupons (se pg_cron existir)
+select jobname, schedule, command
+from cron.job where jobname = 'halmex-expire-coupons';

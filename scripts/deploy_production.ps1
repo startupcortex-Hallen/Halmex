@@ -181,6 +181,35 @@ where table_schema = 'public'
   }
   Write-Host "Tabelas base presentes: OK"
 
+  $couponTablesSql = @"
+select 'GATE_COUPON_TABLES=' || count(*)::text
+from information_schema.tables
+where table_schema = 'public'
+  and table_name in ('coupon_admins','coupons','coupon_redemptions');
+"@
+  $couponTablesGate = Invoke-Supa -SupaArgs @("db", "query", "--remote=$ProjectRef", "--read-only", "--output-format", "text", $couponTablesSql)
+  $couponTableCount = Get-GateValue -Text $couponTablesGate.Text -Key "GATE_COUPON_TABLES"
+  if ($couponTableCount -ne "3") {
+    throw "Modulo de cupons ausente/incompleto no banco ($couponTableCount/3 tabelas). Verifique a migration 20261220030000 antes de prosseguir."
+  }
+  $couponPlanSql = @"
+select 'GATE_COUPON_PLAN=' || count(*)::text from public.plans where slug = 'coupon';
+"@
+  $couponPlanGate = Invoke-Supa -SupaArgs @("db", "query", "--remote=$ProjectRef", "--read-only", "--output-format", "text", $couponPlanSql)
+  if ((Get-GateValue -Text $couponPlanGate.Text -Key "GATE_COUPON_PLAN") -ne "1") {
+    throw "Plano interno 'coupon' ausente. Modulo de cupons incompativel."
+  }
+  $couponFnSql = @"
+select 'GATE_COUPON_FN=' || count(*)::text
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.proname in ('redeem_coupon','coupon_precheck','expire_coupons');
+"@
+  $couponFnGate = Invoke-Supa -SupaArgs @("db", "query", "--remote=$ProjectRef", "--read-only", "--output-format", "text", $couponFnSql)
+  if ((Get-GateValue -Text $couponFnGate.Text -Key "GATE_COUPON_FN") -ne "3") {
+    throw "Funcoes de cupons ausentes. Modulo de cupons incompativel."
+  }
+  Write-Host "Modulo de cupons presente (3 tabelas, plano interno, RPCs): OK"
+
   $preflight = Invoke-Supa -SupaArgs @("db", "query", "--remote=$ProjectRef", "--read-only", "--file", "supabase/preflight/pre_deploy_checks.sql", "--output-format", "text")
   $preflightFile = Join-Path $logDir "preflight-$stamp.txt"
   $preflight.Text | Out-File $preflightFile -Encoding UTF8
@@ -207,6 +236,9 @@ from (
   union all select 'vip_supplier_purchases', count(*) from public.vip_supplier_purchases
   union all select 'marketplace_listings', count(*) from public.marketplace_listings
   union all select 'notifications', count(*) from public.notifications
+  union all select 'coupon_admins', count(*) from public.coupon_admins
+  union all select 'coupons', count(*) from public.coupons
+  union all select 'coupon_redemptions', count(*) from public.coupon_redemptions
 ) x;
 "@
   $countsBeforeText = (Invoke-Supa -SupaArgs @("db", "query", "--remote=$ProjectRef", "--read-only", "--output-format", "text", $countsSql)).Text
@@ -215,7 +247,7 @@ from (
     $m = [regex]::Match($line, "COUNT\|([a-z_]+)\|(\d+)")
     if ($m.Success) { $countsBefore[$m.Groups[1].Value] = [int64]$m.Groups[2].Value }
   }
-  if ($countsBefore.Count -lt 17) { throw "Nao foi possivel capturar as contagens pre-deploy ($($countsBefore.Count)/17)." }
+  if ($countsBefore.Count -lt 20) { throw "Nao foi possivel capturar as contagens pre-deploy ($($countsBefore.Count)/20)." }
   Write-Host "Contagens pre-deploy capturadas ($($countsBefore.Count) tabelas)."
 
   Write-Step "FASE 1 - Backup do banco de producao"
@@ -338,6 +370,16 @@ select 'GATE_POST=' || json_build_object(
   }
   Start-Sleep -Seconds 5
 
+  $functionsList = Invoke-Supa -SupaArgs @("functions", "list", "--remote=$ProjectRef")
+  $hasCouponSignup = $functionsList.Text -match "\bcoupon-signup\b"
+  if (-not $hasCouponSignup) {
+    Write-Host "coupon-signup ausente no projeto; publicando funcao do modulo de cupons..."
+    Invoke-Supa -SupaArgs @("functions", "deploy", "coupon-signup", "--remote=$ProjectRef", "--use-api", "--yes") | Out-Null
+    Write-Host "Deploy OK: coupon-signup"
+  } else {
+    Write-Host "Funcao coupon-signup ja publicada: OK"
+  }
+
   Write-Host ""
   Write-Host "Smoke das Edge Functions:"
   $base = "https://$ProjectRef.supabase.co/functions/v1"
@@ -355,6 +397,7 @@ select 'GATE_POST=' || json_build_object(
   Invoke-Smoke "radar-run sources sem auth" "$base/radar-run" '{"action":"sources"}' "401"
   Invoke-Smoke "telegram-notify sem secret" "$base/telegram-notify" '{}' "401"
   Invoke-Smoke "academy-api certificate.verify" "$base/academy-api" '{"action":"certificate.verify","payload":{"code":"INVALIDO"}}' "200"
+  Invoke-Smoke "coupon-signup sem token" "$base/coupon-signup" '{"action":"cleanup"}' "401"
   if ($videoWebhookConfigured) {
     Invoke-Smoke "academy-video-webhook sem secret" "$base/academy-video-webhook" '{}' "401"
   }

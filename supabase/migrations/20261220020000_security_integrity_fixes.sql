@@ -778,11 +778,12 @@ begin
   limit 1;
 
   if v_limits is null then
-    raise exception 'feature not available on current plan';
+    -- Mantem a mensagem usada pelo modulo de cupons (mesma semantica).
+    raise exception 'subscription required';
   end if;
 
   v_limit := case
-    when p_feature = 'searches' then coalesce((v_limits->>'searches')::integer, 0)
+    when p_feature = 'searches' then coalesce((v_limits->>'searches')::integer, 1)
     when p_feature = 'imei' then coalesce((v_limits->>'imei_per_month')::integer, 0)
     when p_feature = 'ai_chat' then coalesce((v_limits->>'ai_chat_per_month')::integer, (v_limits->>'ai_per_month')::integer, 0)
     when p_feature = 'ai_ads' then coalesce((v_limits->>'ai_ads_per_month')::integer, (v_limits->>'ai_per_month')::integer, 0)

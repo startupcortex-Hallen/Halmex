@@ -1,5 +1,5 @@
 -- ============================================================================
--- HALMEX — POST-DEPLOY CHECKS (SOMENTE LEITURA)
+-- HALMEX â€” POST-DEPLOY CHECKS (SOMENTE LEITURA)
 -- Rode no SQL Editor do Supabase de producao logo apos aplicar as 3 migrations
 -- e antes de publicar Edge Functions/app.
 -- ============================================================================
@@ -106,6 +106,18 @@ union all select 'notifications', count(*) from public.notifications
 union all select 'product_proposals', count(*) from public.product_proposals
 union all select 'product_proposal_events', count(*) from public.product_proposal_events
 order by 1;
+
+-- 9.1) Modulo de cupons preservado apos as migrations
+select
+  (select count(*) from public.coupon_admins) as coupon_admins,
+  (select count(*) from public.coupons) as coupons,
+  (select count(*) from public.coupon_redemptions) as coupon_redemptions,
+  (select count(*) from public.plans where slug = 'coupon') as coupon_plan,
+  (select count(*) from public.plans where slug = 'coupon' and active = true) as coupon_plan_visivel,
+  (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'redeem_coupon') as redeem_coupon_fn,
+  (select count(*) from information_schema.tables where table_schema = 'public' and table_name in ('coupon_admins','coupons','coupon_redemptions')) as coupon_tables;
+
+select jobname, schedule from cron.job where jobname in ('halmex-expire-coupons', 'halmex-expire-subscriptions', 'brique-radar-scheduler-5m') order by jobname;
 
 -- 10) VIp: garantia de que a funcao voltou a exigir producao
 select pg_get_functiondef('public.vip_suppliers_has_access()'::regprocedure) ilike '%production%' as vip_exige_producao;

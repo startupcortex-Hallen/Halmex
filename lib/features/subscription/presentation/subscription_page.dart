@@ -15,10 +15,12 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/gradient_button.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/page_scaffold.dart';
+import '../../../shared/widgets/plan_price.dart';
 import '../../../shared/widgets/responsive.dart';
 import '../../../shared/widgets/section_label.dart';
 import '../../../shared/widgets/status_badge.dart';
 import 'plan_checkout.dart';
+import 'trial_dialogs.dart';
 
 class SubscriptionPage extends ConsumerWidget {
   const SubscriptionPage({super.key});
@@ -46,14 +48,23 @@ class SubscriptionPage extends ConsumerWidget {
                 AppCard(child: Text('Erro ao carregar assinatura: $error')),
             data: (subscription) {
               final isActive = subscription?.isActive ?? false;
+              final isTrialActive = subscription?.isTrialActive ?? false;
+              final isTrialExpired = subscription?.isTrialExpired ?? false;
               final plan = plansAsync.valueOrNull
                   ?.where((e) => e.id == subscription?.planId)
                   .firstOrNull;
+              final trialEnd = subscription?.trialEnd?.toLocal();
               return AppCard(
                 child: Column(
                   children: [
                     Text(
-                      isActive ? 'ASSINATURA ATIVA' : 'SEM ASSINATURA ATIVA',
+                      isTrialActive
+                          ? 'TESTE GRÁTIS ATIVO'
+                          : isTrialExpired
+                          ? 'TESTE GRÁTIS ENCERRADO'
+                          : isActive
+                          ? 'ASSINATURA ATIVA'
+                          : 'SEM ASSINATURA ATIVA',
                       style: TextStyle(
                         fontFamily: 'Sora',
                         fontSize: 10,
@@ -66,14 +77,20 @@ class SubscriptionPage extends ConsumerWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Sua assinatura',
+                      isTrialActive ? 'Seus 3 dias grátis' : 'Sua assinatura',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.displaySmall,
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      isActive
+                      isTrialActive
+                          ? 'Seu teste grátis está ativo e termina em '
+                                '${trialEnd == null ? 'breve' : Formatters.dateTime(trialEnd)}. '
+                                'Aproveite todas as ferramentas do HALMEX.'
+                          : isActive
                           ? 'Você está com o plano ${plan?.name ?? store?.planName ?? 'PRO'} ativo — buscas nos três sites e todas as ferramentas do app liberadas.'
+                          : isTrialExpired
+                          ? 'Seu teste grátis terminou. Escolha um plano para liberar buscas automáticas, IA, IMEI e a vitrine pública.'
                           : 'Escolha um plano para liberar buscas automáticas, IA, IMEI e a vitrine pública.',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -88,7 +105,9 @@ class SubscriptionPage extends ConsumerWidget {
                         alignment: WrapAlignment.center,
                         children: [
                           StatusBadge(
-                            label: subscription.isTrial ? 'Trial' : 'Ativa',
+                            label: subscription.isTrial
+                                ? 'Teste grátis'
+                                : 'Ativa',
                             tone: subscription.isTrial
                                 ? BadgeTone.warning
                                 : BadgeTone.success,
@@ -98,7 +117,8 @@ class SubscriptionPage extends ConsumerWidget {
                           ))
                             StatusBadge(
                               label:
-                                  'Vence em ${Formatters.date(subscription.currentPeriodEnd)}',
+                                  '${subscription.isTrial ? 'Termina em' : 'Vence em'} '
+                                  '${Formatters.date(subscription.currentPeriodEnd.toLocal())}',
                               tone: BadgeTone.info,
                             ),
                         ],
@@ -110,6 +130,15 @@ class SubscriptionPage extends ConsumerWidget {
                       runSpacing: 4,
                       alignment: WrapAlignment.center,
                       children: [
+                        if (isTrialActive && subscription != null)
+                          TextButton.icon(
+                            onPressed: () => showTrialStatusDialog(
+                              context: context,
+                              subscription: subscription,
+                            ),
+                            icon: const Icon(LucideIcons.gift, size: 16),
+                            label: const Text('Ver detalhes do teste'),
+                          ),
                         TextButton.icon(
                           onPressed: () {
                             refreshCheckoutStatus(ref);
@@ -266,19 +295,7 @@ class _PlanCard extends ConsumerWidget {
           const SizedBox(height: 6),
           Text(plan.description, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 12),
-          Text(
-            Formatters.currency(plan.priceCents),
-            style: Theme.of(context).textTheme.displaySmall?.copyWith(
-              fontFamily: 'Outfit',
-              color: context.palette.primary,
-            ),
-          ),
-          Text(
-            plan.cycleMonths == 1
-                ? 'por mês'
-                : 'a cada ${plan.cycleMonths} meses',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          PlanPrice(plan: plan),
           const SizedBox(height: 12),
           _PlanLimit(
             label: 'Buscas simultâneas',

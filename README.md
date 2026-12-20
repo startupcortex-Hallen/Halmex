@@ -184,7 +184,9 @@ npx supabase functions deploy mercadopago-webhook --project-ref tbckigurtfwpgnuh
 
 ## Cadastro pago (pay-first) e InfinitePay
 
-- O cadastro agora exige pagamento antes da conta existir: `/sign-up` escolhe o plano, cria um checkout em `pending_signups` (sem usuário/loja) e só cria a conta após a confirmação do pagamento.
+- O cadastro oferece **teste grátis de 3 dias sem cartão** (`provision_trial_signup`, chamado por `signup-checkout` com `action=start_trial`) ou a assinatura paga pay-first: `/sign-up` escolhe o plano, cria um checkout em `pending_signups` (sem usuário/loja) e só cria a conta após a confirmação do pagamento.
+- Durante o teste, um dialog diário mostra a data/hora de término e o tempo restante; ao expirar, o app fica bloqueado na tela de assinatura até a contratação de um plano.
+- Preços atuais: Mensal R$ 20,00; Trimestral R$ 50,00 (de R$ 60,00, R$ 10 de desconto); Anual R$ 192,00 (de R$ 240,00, 20% de desconto). O preço original fica em `plans.compare_at_price_cents` (migration `20261220000000_trial_and_pricing.sql`).
 - Provedor disponível em todos os fluxos de compra: **InfinitePay** (Pix e cartão). O backend rejeita novos checkouts de outros provedores e a UI não exibe outras opções.
 - Funções novas: `signup-checkout` (pública: `create`/`verify`/`set_password`) e `halmex-infinitepay-webhook` (pública). O slug evita colisão com `infinitepay-webhook` do app BOM PA POXA, que compartilha o projeto Supabase.
 - O webhook da InfinitePay não tem assinatura: todo aviso é confirmado em `POST /payment_check`, exigindo `success=true`, `paid=true` e `amount` exatamente igual ao valor do pedido (`isInfinitepayPaymentConfirmed`), usando `transaction_nsu` como idempotência. O retorno web passa por `signup-return.html` → `#/signup-return` e a senha inicial é definida uma única vez revalidando o pagamento.

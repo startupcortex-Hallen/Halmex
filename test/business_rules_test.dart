@@ -216,6 +216,88 @@ void main() {
       expect(fallback.checkoutUrl, 'https://sandbox.example.com');
     });
 
+    test('calcula desconto quando existe preco riscado', () {
+      final trimestral = Plan.fromMap({
+        'id': 'p1',
+        'slug': 'trimestral',
+        'name': 'Trimestral',
+        'price_cents': 5000,
+        'compare_at_price_cents': 6000,
+        'cycle_months': 3,
+        'limits': const {},
+      });
+      expect(trimestral.hasDiscount, isTrue);
+      expect(trimestral.savingsCents, 1000);
+      expect(trimestral.discountPercent, 17);
+      expect(trimestral.toMap()['compare_at_price_cents'], 6000);
+
+      final anual = Plan.fromMap({
+        'id': 'p2',
+        'slug': 'anual',
+        'name': 'Anual',
+        'price_cents': 19200,
+        'compare_at_price_cents': 24000,
+        'cycle_months': 12,
+        'limits': const {},
+      });
+      expect(anual.savingsCents, 4800);
+      expect(anual.discountPercent, 20);
+
+      const semDesconto = Plan(
+        id: 'p3',
+        slug: 'mensal',
+        name: 'Mensal',
+        priceCents: 2000,
+        cycleMonths: 1,
+        limits: PlanLimits(
+          searches: 5,
+          frequencyMinutes: 60,
+          imeiPerMonth: 10,
+          aiPerMonth: 30,
+          listings: 5,
+        ),
+      );
+      expect(semDesconto.hasDiscount, isFalse);
+      expect(semDesconto.discountPercent, 0);
+    });
+
+    test('identifica teste gratis ativo e expirado', () {
+      final future = DateTime.now().add(const Duration(days: 2));
+      final past = DateTime.now().subtract(const Duration(hours: 1));
+
+      final ativo = Subscription.fromMap({
+        'id': 'sub-trial-1',
+        'store_id': 'store-1',
+        'plan_id': 'plan-trial',
+        'status': 'trialing',
+        'started_at': DateTime.now().toIso8601String(),
+        'current_period_end': future.toIso8601String(),
+        'trial_ends_at': future.toIso8601String(),
+        'provider': 'trial',
+      });
+      expect(ativo.isActive, isTrue);
+      expect(ativo.isTrial, isTrue);
+      expect(ativo.isTrialActive, isTrue);
+      expect(ativo.isTrialExpired, isFalse);
+
+      final expirado = Subscription.fromMap({
+        'id': 'sub-trial-2',
+        'store_id': 'store-1',
+        'plan_id': 'plan-trial',
+        'status': 'expired',
+        'started_at': DateTime.now()
+            .subtract(const Duration(days: 3))
+            .toIso8601String(),
+        'current_period_end': past.toIso8601String(),
+        'trial_ends_at': past.toIso8601String(),
+        'provider': 'trial',
+      });
+      expect(expirado.isActive, isFalse);
+      expect(expirado.isTrial, isTrue);
+      expect(expirado.isTrialActive, isFalse);
+      expect(expirado.isTrialExpired, isTrue);
+    });
+
     test('assinatura vencida nao conta como ativa', () {
       final future = DateTime.now().add(const Duration(days: 10));
       final past = DateTime.now().subtract(const Duration(days: 1));

@@ -1705,6 +1705,11 @@ Future<void> showAdminPlanDialog(
   final priceController = TextEditingController(
     text: plan == null ? '' : Formatters.centsToInput(plan.priceCents),
   );
+  final compareAtController = TextEditingController(
+    text: plan?.compareAtPriceCents == null
+        ? ''
+        : Formatters.centsToInput(plan!.compareAtPriceCents!),
+  );
   final cycleController = TextEditingController(
     text: '${plan?.cycleMonths ?? 1}',
   );
@@ -1782,6 +1787,15 @@ Future<void> showAdminPlanDialog(
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: compareAtController,
+                  decoration: const InputDecoration(
+                    labelText: 'Preço original (riscado) (R\$)',
+                    hintText: 'Opcional — usado para exibir desconto',
+                    prefixText: 'R\$ ',
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -1902,6 +1916,9 @@ Future<void> showAdminPlanDialog(
         name: nameController.text.trim(),
         slug: slugController.text.trim(),
         priceCents: Formatters.parseCurrencyToCents(priceController.text),
+        compareAtPriceCents: compareAtController.text.trim().isEmpty
+            ? null
+            : Formatters.parseCurrencyToCents(compareAtController.text),
         cycleMonths: int.tryParse(cycleController.text.trim()) ?? 1,
         limits: limits,
         description: descriptionController.text.trim(),
@@ -1926,6 +1943,7 @@ Future<void> showAdminPlanDialog(
     nameController,
     slugController,
     priceController,
+    compareAtController,
     cycleController,
     descriptionController,
     checkoutController,

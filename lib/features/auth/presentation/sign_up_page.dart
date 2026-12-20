@@ -16,6 +16,8 @@ import '../../../core/utils/checkout_navigation.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/gradient_button.dart';
+import '../../../shared/widgets/plan_price.dart';
+import '../../../shared/widgets/status_badge.dart';
 import 'auth_shell.dart';
 
 class SignUpPage extends ConsumerStatefulWidget {
@@ -33,6 +35,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   final _confirmController = TextEditingController();
   bool _obscurePassword = true;
   String? _selectedPlanSlug;
+  bool _selectionInitialized = false;
+  bool _trialMode = false;
   bool _submitting = false;
   String? _pendingOrderNsu;
   String? _pendingEmail;
@@ -78,6 +82,56 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     _passwordController.dispose();
     _confirmController.dispose();
     super.dispose();
+  }
+
+  Future<void> _submitTrial() async {
+    if (!_formKey.currentState!.validate()) return;
+    final auth = ref.read(authControllerProvider.notifier);
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    if (AppConfig.isDemo || ref.read(paymentRepositoryProvider) == null) {
+      final ok = await auth.signIn(email, 'demo');
+      if (!mounted) return;
+      if (ok) {
+        context.go('/');
+      } else {
+        final error = ref.read(authControllerProvider).error;
+        if (error != null) AppSnackbar.error(context, error);
+      }
+      return;
+    }
+
+    setState(() => _submitting = true);
+    try {
+      final repository = ref.read(paymentRepositoryProvider)!;
+      await repository.startFreeTrial(
+        storeName: _nameController.text.trim(),
+        email: email,
+        password: password,
+      );
+      final signedIn = await auth.signIn(email, password);
+      if (!mounted) return;
+      if (!signedIn) {
+        final error = ref.read(authControllerProvider).error;
+        throw AppException(
+          error ??
+              'Conta criada, mas não foi possível entrar automaticamente. Entre com seu e-mail e senha.',
+        );
+      }
+      ref.invalidate(subscriptionProvider);
+      ref.invalidate(storeProvider);
+      ref.invalidate(usageProvider);
+      ref.invalidate(plansProvider);
+      setState(() => _submitting = false);
+      context.go('/');
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      AppSnackbar.error(
+        context,
+        error is AppException ? error.message : friendlyError(error),
+      );
+    }
   }
 
   Future<void> _submit(Plan plan) async {
@@ -191,6 +245,10 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
           ],
         ),
         data: (plans) {
+          if (!_selectionInitialized) {
+            _selectionInitialized = true;
+            _trialMode = queryPlan == 'trial';
+          }
           if (plans.isEmpty) {
             return Text(
               'Nenhum plano disponível no momento. Fale com o suporte.',
@@ -205,7 +263,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
               orElse: () => plans.first,
             ),
           );
-          _selectedPlanSlug = selected.slug;
+          if (!_trialMode) _selectedPlanSlug = selected.slug;
 
           return Form(
             key: _formKey,
@@ -259,14 +317,17 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                   const SizedBox(height: AppTokens.space4),
                 ],
                 Text(
-                  'Assine e crie sua conta',
+                  _trialMode
+                      ? 'Comece seus 3 dias grátis'
+                      : 'Assine e crie sua conta',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Crie sua senha, pague via InfinitePay e entre direto no app. '
-                  'Sem teste grátis e sem renovação automática.',
+                  _trialMode
+                      ? 'Crie sua conta e libere o HALMEX por 3 dias. Sem cartão e sem cobrança automática.'
+                      : 'Crie sua senha, pague via InfinitePay e entre direto no app. Sem renovação automática.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -279,23 +340,34 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                 ),
                 const SizedBox(height: AppTokens.space2),
                 Column(
-                  children: plans
-                      .map(
-                        (plan) => Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: _PlanOption(
-                            plan: plan,
-                            selected: plan.slug == selected.slug,
-                            onTap: () => setState(
-                              () => _selectedPlanSlug = plan.slug,
-                            ),
-                          ),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _TrialOption(
+                        selected: _trialMode,
+                        onTap: () => setState(() => _trialMode = true),
+                      ),
+                    ),
+                    ...plans.map(
+                      (plan) => Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _PlanOption(
+                          plan: plan,
+                          selected: !_trialMode && plan.slug == selected.slug,
+                          onTap: () => setState(() {
+                            _trialMode = false;
+                            _selectedPlanSlug = plan.slug;
+                          }),
                         ),
-                      )
-                      .toList(),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppTokens.space2),
-                _SelectedPlanSummary(plan: selected),
+                if (_trialMode)
+                  const _TrialSummary()
+                else
+                  _SelectedPlanSummary(plan: selected),
                 const SizedBox(height: AppTokens.space4),
                 TextFormField(
                   controller: _nameController,
@@ -390,38 +462,55 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                     return null;
                   },
                 ),
-                const SizedBox(height: AppTokens.space4),
-                Text(
-                  'Forma de pagamento',
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: AppTokens.space2),
-                _PaymentOption(
-                  icon: LucideIcons.smartphone,
-                  title: 'InfinitePay',
-                  subtitle: 'Pix e cartão · pagamento rápido e seguro',
-                  selected: true,
-                  onTap: null,
-                ),
-                const SizedBox(height: AppTokens.space5),
-                GradientButton(
-                  label:
-                      'Pagar ${Formatters.currency(selected.priceCents)} com InfinitePay',
-                  icon: LucideIcons.creditCard,
-                  loading: _submitting,
-                  expand: true,
-                  onPressed: _submitting ? null : () => _submit(selected),
-                ),
-                const SizedBox(height: AppTokens.space3),
-                Text(
-                  kIsWeb
-                      ? 'Você será levado para o checkout seguro da InfinitePay e volta automaticamente '
-                            'já logado assim que o pagamento for confirmado.'
-                      : 'Pagamento único do ciclo escolhido. Após a confirmação na InfinitePay, '
-                            'você entra automaticamente na sua conta já criada.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                if (_trialMode) ...[
+                  const SizedBox(height: AppTokens.space5),
+                  GradientButton(
+                    label: 'Começar teste grátis de 3 dias',
+                    icon: LucideIcons.gift,
+                    loading: _submitting,
+                    expand: true,
+                    onPressed: _submitting ? null : _submitTrial,
+                  ),
+                  const SizedBox(height: AppTokens.space3),
+                  Text(
+                    'Sem cobrança agora. Ao terminar o teste, você escolhe um plano para continuar.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ] else ...[
+                  const SizedBox(height: AppTokens.space4),
+                  Text(
+                    'Forma de pagamento',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: AppTokens.space2),
+                  _PaymentOption(
+                    icon: LucideIcons.smartphone,
+                    title: 'InfinitePay',
+                    subtitle: 'Pix e cartão · pagamento rápido e seguro',
+                    selected: true,
+                    onTap: null,
+                  ),
+                  const SizedBox(height: AppTokens.space5),
+                  GradientButton(
+                    label:
+                        'Pagar ${Formatters.currency(selected.priceCents)} com InfinitePay',
+                    icon: LucideIcons.creditCard,
+                    loading: _submitting,
+                    expand: true,
+                    onPressed: _submitting ? null : () => _submit(selected),
+                  ),
+                  const SizedBox(height: AppTokens.space3),
+                  Text(
+                    kIsWeb
+                        ? 'Você será levado para o checkout seguro da InfinitePay e volta automaticamente '
+                              'já logado assim que o pagamento for confirmado.'
+                        : 'Pagamento único do ciclo escolhido. Após a confirmação na InfinitePay, '
+                              'você entra automaticamente na sua conta já criada.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
                 const SizedBox(height: AppTokens.space4),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -519,6 +608,121 @@ class _PaymentOption extends StatelessWidget {
   }
 }
 
+class _TrialOption extends StatelessWidget {
+  const _TrialOption({required this.selected, required this.onTap});
+
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(AppTokens.space4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          color: selected ? palette.primarySoft : palette.surfaceAlt,
+          border: Border.all(
+            color: selected ? palette.primary : palette.border,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              selected ? LucideIcons.checkCircle2 : LucideIcons.circle,
+              size: 18,
+              color: selected ? palette.primary : palette.textMuted,
+            ),
+            const SizedBox(width: 10),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                gradient: palette.primaryGradient,
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              ),
+              child: const Icon(
+                LucideIcons.gift,
+                size: 18,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Teste grátis por 3 dias',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      const StatusBadge(
+                        label: 'GRÁTIS',
+                        tone: BadgeTone.success,
+                        compact: true,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Sem cartão · acesso liberado na hora',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TrialSummary extends StatelessWidget {
+  const _TrialSummary();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.all(AppTokens.space4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Incluído no teste grátis',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          const _SummaryLine(
+            icon: LucideIcons.gift,
+            text: 'Acesso ao HALMEX por 3 dias',
+          ),
+          const _SummaryLine(
+            icon: LucideIcons.shieldCheck,
+            text: 'Sem cartão e sem renovação automática',
+          ),
+          const _SummaryLine(
+            icon: LucideIcons.clock,
+            text: 'Avisamos quando o teste estiver perto de acabar',
+          ),
+          const _SummaryLine(
+            icon: LucideIcons.creditCard,
+            text: 'Ao final, você escolhe o plano para continuar',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PlanOption extends StatelessWidget {
   const _PlanOption({
     required this.plan,
@@ -576,13 +780,8 @@ class _PlanOption extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    plan.cycleMonths == 1
-                        ? '${Formatters.currency(plan.priceCents)} por mês'
-                        : '${Formatters.currency(plan.priceCents)} a cada ${plan.cycleMonths} meses',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
+                  const SizedBox(height: 4),
+                  PlanPrice(plan: plan, compact: true),
                 ],
               ),
             ),
@@ -632,6 +831,13 @@ class _SelectedPlanSummary extends StatelessWidget {
             icon: LucideIcons.store,
             text: 'Anúncios no marketplace: ${plan.limits.listings} ativos',
           ),
+          if (plan.hasDiscount)
+            _SummaryLine(
+              icon: LucideIcons.tag,
+              text:
+                  '${plan.discountPercent}% de desconto: de ${Formatters.currency(plan.compareAtPriceCents!)} '
+                  'por ${Formatters.currency(plan.priceCents)} (economize ${Formatters.currency(plan.savingsCents)})',
+            ),
           const SizedBox(height: 4),
           Text(
             'Cursos da Academy são vendidos à parte, em compra única, e ficam disponíveis enquanto seu plano estiver ativo.',

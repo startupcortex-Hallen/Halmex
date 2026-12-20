@@ -88,7 +88,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Use o mesmo e-mail da compra para acessar seu produto.',
+              'Use o e-mail da sua conta para acessar o HALMEX.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,

@@ -46,6 +46,7 @@ class Plan {
     required this.priceCents,
     required this.cycleMonths,
     required this.limits,
+    this.compareAtPriceCents,
     this.description = '',
     this.checkoutUrl,
     this.checkoutProvider = 'kiwify',
@@ -57,6 +58,7 @@ class Plan {
   final String slug;
   final String name;
   final int priceCents;
+  final int? compareAtPriceCents;
   final int cycleMonths;
   final PlanLimits limits;
   final String description;
@@ -70,11 +72,20 @@ class Plan {
   bool get hasLegacyCheckout =>
       checkoutProvider == 'kiwify' && (checkoutUrl?.trim().isNotEmpty ?? false);
 
+  bool get hasDiscount =>
+      compareAtPriceCents != null && compareAtPriceCents! > priceCents;
+
+  int get savingsCents => hasDiscount ? compareAtPriceCents! - priceCents : 0;
+
+  int get discountPercent =>
+      hasDiscount ? ((savingsCents / compareAtPriceCents!) * 100).round() : 0;
+
   Map<String, dynamic> toMap() => {
     'id': id,
     'slug': slug,
     'name': name,
     'price_cents': priceCents,
+    'compare_at_price_cents': compareAtPriceCents,
     'cycle_months': cycleMonths,
     'limits': limits.toMap(),
     'description': description,
@@ -89,6 +100,7 @@ class Plan {
     slug: map['slug'] as String,
     name: map['name'] as String,
     priceCents: (map['price_cents'] as num?)?.toInt() ?? 0,
+    compareAtPriceCents: (map['compare_at_price_cents'] as num?)?.toInt(),
     cycleMonths: (map['cycle_months'] as num?)?.toInt() ?? 1,
     limits: PlanLimits.fromMap(
       Map<String, dynamic>.from(map['limits'] as Map? ?? const {}),
@@ -129,8 +141,28 @@ class Subscription {
   bool get isActive =>
       (status == 'active' || status == 'trialing' || status == 'past_due') &&
       currentPeriodEnd.isAfter(DateTime.now());
-  bool get isTrial => status == 'trialing';
+  bool get isTrial => status == 'trialing' || provider == 'trial';
+  bool get isTrialActive => isTrial && isActive;
+  bool get isTrialExpired => isTrial && !isActive;
   bool get isCanceled => canceledAt != null || status == 'canceled';
+
+  DateTime? get trialEnd => trialEndsAt ?? (isTrial ? currentPeriodEnd : null);
+
+  Duration get trialRemaining {
+    final end = trialEnd;
+    if (end == null) return Duration.zero;
+    final left = end.difference(DateTime.now());
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  double get trialProgress {
+    final end = trialEnd;
+    if (end == null) return 0;
+    final total = end.difference(startedAt).inSeconds;
+    if (total <= 0) return 0;
+    final elapsed = DateTime.now().difference(startedAt).inSeconds;
+    return (elapsed / total).clamp(0.0, 1.0);
+  }
 
   Map<String, dynamic> toMap() => {
     'id': id,

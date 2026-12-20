@@ -69,10 +69,12 @@
 ## 8. Planos e cotas
 
 - Limites ficam em `plans.limits`, não no Flutter.
-- Trial: 1 busca, 60 min, sem IMEI/IA/anúncios, 3 dias.
-- Mensal: 5 buscas, 60 min, 10 IMEI, 30 IA, 5 anúncios.
-- Trimestral: 10 buscas, 30 min, 30 IMEI, 100 IA, 10 anúncios.
-- Anual: 20 buscas, 15 min, 100 IMEI, 300 IA, 20 anúncios.
+- Trial: 3 dias grátis sem cartão, 3 buscas, 30 min, 10 IMEI, 30 IA (chat/anúncio), 3 anúncios.
+- Mensal: R$ 20,00 — 5 buscas, 60 min, 10 IMEI, 30 IA, 5 anúncios.
+- Trimestral: R$ 50,00 (de R$ 60,00, promoção de R$ 10) — 10 buscas, 30 min, 30 IMEI, 100 IA, 10 anúncios.
+- Anual: R$ 192,00 (de R$ 240,00, 20% de desconto) — 20 buscas, 15 min, 100 IMEI, 300 IA, 20 anúncios.
+- Preço original promocional fica em `plans.compare_at_price_cents`; o app exibe o valor riscado e o percentual de desconto.
+- O teste grátis só pode ser usado uma vez por conta (sem loja/assinatura anterior) e expira em 3 dias.
 - Consumo é atômico via `consume_quota`.
 - Cotas são mensais e reiniciam no primeiro dia do mês.
 - IA e IMEI consomem cota antes da chamada externa; falha externa pode ser registrada para suporte.

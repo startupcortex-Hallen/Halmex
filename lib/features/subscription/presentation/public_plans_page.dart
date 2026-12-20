@@ -7,11 +7,11 @@ import '../../../core/models/plan.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/gradient_button.dart';
+import '../../../shared/widgets/plan_price.dart';
 import '../../../shared/widgets/status_badge.dart';
 
 class PublicPlansPage extends ConsumerWidget {
@@ -79,17 +79,24 @@ class PublicPlansPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 20),
                       GradientButton(
-                        label: 'Assinar agora',
-                        icon: LucideIcons.rocket,
-                        onPressed: () => context.go('/sign-up'),
+                        label: 'Começar teste grátis de 3 dias',
+                        icon: LucideIcons.gift,
+                        onPressed: () => context.go('/sign-up?plano=trial'),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
+                      TextButton(
+                        onPressed: () => context.go('/sign-up'),
+                        child: const Text('Já sei qual plano quero'),
+                      ),
+                      const SizedBox(height: 2),
                       Text(
-                        'Pagamento único por ciclo · Pix e cartão · sem renovação automática',
+                        '3 dias grátis sem cartão · Pagamento único por ciclo via Pix e cartão · Sem renovação automática',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 24),
+                      const _TrialBanner(),
+                      const SizedBox(height: 24),
                       plansAsync.when(
                         loading: () => const Padding(
                           padding: EdgeInsets.all(AppTokens.space10),
@@ -158,6 +165,101 @@ class PublicPlansPage extends ConsumerWidget {
   }
 }
 
+class _TrialBanner extends StatelessWidget {
+  const _TrialBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final theme = Theme.of(context);
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Teste grátis por 3 dias', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(
+          'Sem cartão e sem cobrança automática. Libere o app agora e escolha seu plano depois.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: palette.textSecondary,
+            height: 1.4,
+          ),
+        ),
+      ],
+    );
+    final icon = Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        gradient: palette.primaryGradient,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        boxShadow: [
+          BoxShadow(
+            color: palette.primary.withValues(alpha: 0.25),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: const Icon(LucideIcons.gift, color: Colors.white, size: 22),
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(AppTokens.space4),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            palette.primary.withValues(alpha: palette.isDark ? 0.18 : 0.12),
+            palette.primary.withValues(alpha: 0.03),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+        border: Border.all(color: palette.primary.withValues(alpha: 0.35)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final button = GradientButton(
+            label: 'Testar grátis',
+            icon: LucideIcons.rocket,
+            compact: true,
+            onPressed: () => context.go('/sign-up?plano=trial'),
+          );
+          if (constraints.maxWidth < 560) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    icon,
+                    const SizedBox(width: 14),
+                    Expanded(child: text),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                GradientButton(
+                  label: 'Testar grátis',
+                  icon: LucideIcons.rocket,
+                  expand: true,
+                  onPressed: () => context.go('/sign-up?plano=trial'),
+                ),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              icon,
+              const SizedBox(width: 14),
+              Expanded(child: text),
+              const SizedBox(width: 14),
+              button,
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
 class _PlanCard extends ConsumerWidget {
   const _PlanCard({required this.plan});
 
@@ -187,19 +289,7 @@ class _PlanCard extends ConsumerWidget {
           const SizedBox(height: 6),
           Text(plan.description, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 12),
-          Text(
-            Formatters.currency(plan.priceCents),
-            style: Theme.of(context).textTheme.displaySmall?.copyWith(
-              fontFamily: 'Outfit',
-              color: context.palette.primary,
-            ),
-          ),
-          Text(
-            plan.cycleMonths == 1
-                ? 'por mês'
-                : 'a cada ${plan.cycleMonths} meses',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          PlanPrice(plan: plan),
           const SizedBox(height: 14),
           _Limit(
             label: 'Buscas ao mesmo tempo',

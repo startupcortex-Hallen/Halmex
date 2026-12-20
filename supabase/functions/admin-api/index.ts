@@ -112,6 +112,7 @@ async function createStoreForOwner(
     status: 'trialing',
     current_period_end: new Date(Date.now() + 3 * 86400000).toISOString(),
     trial_ends_at: new Date(Date.now() + 3 * 86400000).toISOString(),
+    provider: 'trial',
   });
   return store;
 }
@@ -544,10 +545,15 @@ async function handleAction(req: Request, action: string, payload: Payload) {
       return listPlans(service);
     case 'plans.create': {
       const slug = slugify(String(payload.slug ?? payload.name ?? 'plano'));
+      const compareAtRaw = payload.compare_at_price_cents;
       const { data, error } = await service.from('plans').insert({
         slug,
         name: String(payload.name ?? 'Novo plano'),
         price_cents: Number(payload.price_cents ?? 0),
+        compare_at_price_cents:
+          compareAtRaw === undefined || compareAtRaw === null || compareAtRaw === ''
+            ? null
+            : Number(compareAtRaw),
         cycle_months: Number(payload.cycle_months ?? 1),
         limits: payload.limits ?? {},
         description: String(payload.description ?? ''),
@@ -565,7 +571,7 @@ async function handleAction(req: Request, action: string, payload: Payload) {
     case 'plans.update': {
       const planId = String(payload.plan_id ?? '');
       if (!planId) throw new Error('plan_id é obrigatório');
-      const allowed = ['name', 'slug', 'price_cents', 'cycle_months', 'limits', 'description', 'checkout_url', 'checkout_provider', 'kiwify_offer_id', 'popular', 'active', 'sort_order'];
+      const allowed = ['name', 'slug', 'price_cents', 'compare_at_price_cents', 'cycle_months', 'limits', 'description', 'checkout_url', 'checkout_provider', 'kiwify_offer_id', 'popular', 'active', 'sort_order'];
       const update: Record<string, any> = {};
       for (const key of allowed) if (payload[key] !== undefined) update[key] = payload[key];
       if (update.slug) update.slug = slugify(String(update.slug));

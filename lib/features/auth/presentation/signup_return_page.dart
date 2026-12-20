@@ -28,6 +28,7 @@ class _SignupReturnPageState extends ConsumerState<SignupReturnPage> {
   String? _transactionNsu;
   String? _slug;
   String? _email;
+  String? _passwordToken;
 
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
@@ -80,6 +81,7 @@ class _SignupReturnPageState extends ConsumerState<SignupReturnPage> {
       final email = await repository.setSignupPassword(
         orderNsu: orderNsu,
         password: password,
+        passwordToken: _passwordToken,
       );
       await _clearPending();
       final signedIn = await ref
@@ -120,6 +122,13 @@ class _SignupReturnPageState extends ConsumerState<SignupReturnPage> {
     _transactionNsu = params['transaction_nsu']?.trim();
     _slug = params['slug']?.trim();
     _email = params['email']?.trim();
+    try {
+      final prefs = ref.read(sharedPreferencesProvider);
+      _passwordToken =
+          prefs.getString(pendingSignupPasswordTokenKey)?.trim();
+    } catch (_) {
+      // Token indisponivel: pedidos legados seguem sem token.
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _verify();
     });
@@ -133,6 +142,7 @@ class _SignupReturnPageState extends ConsumerState<SignupReturnPage> {
       await prefs.remove(pendingSignupProviderKey);
       await prefs.remove(pendingSignupAtKey);
       await prefs.remove(pendingSignupCheckoutUrlKey);
+      await prefs.remove(pendingSignupPasswordTokenKey);
     } catch (_) {
       // Best effort cleanup.
     }

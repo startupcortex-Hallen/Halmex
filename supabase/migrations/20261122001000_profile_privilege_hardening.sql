@@ -1,4 +1,4 @@
-﻿-- Impede escalada de privilegio via profiles/stores.
+-- Impede escalada de privilegio via profiles/stores.
 --
 -- A policy original de profiles permitia que qualquer usuario atualizasse o
 -- proprio registro inteiro, incluindo is_platform_admin. Como is_platform_admin

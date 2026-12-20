@@ -75,80 +75,85 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     return SubscriptionGate(
       child: PopScope(
-      canPop: location == '/' || location == '/dashboard',
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        final parent = _parentLocation(location);
-        if (parent != location) context.go(parent);
-      },
-      child: Scaffold(
-        key: _scaffoldKey,
-        drawer: isDesktop
-            ? null
-            : Drawer(
-                width: AppTokens.sidebarWidth,
-                child: SafeArea(
-                  child: AppSidebar(
-                    onNavigate: () => Navigator.of(context).pop(),
+        canPop: location == '/' || location == '/dashboard',
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          final parent = _parentLocation(location);
+          if (parent != location) context.go(parent);
+        },
+        child: Scaffold(
+          key: _scaffoldKey,
+          drawer: isDesktop
+              ? null
+              : Drawer(
+                  width: AppTokens.sidebarWidth,
+                  child: SafeArea(
+                    child: AppSidebar(
+                      onNavigate: () => Navigator.of(context).pop(),
+                    ),
                   ),
                 ),
-              ),
-        body: Stack(
-          children: [
-            Positioned.fill(child: _ShellBackground(isDesktop: isDesktop)),
-            SafeArea(
-              child: isDesktop
-                  ? Row(
-                      children: [
-                        const AppSidebar(),
-                        Expanded(
-                          child: Column(
-                            children: [
-                              const AppHeader(),
-                              Expanded(child: widget.child),
-                            ],
+          body: Stack(
+            children: [
+              Positioned.fill(child: _ShellBackground(isDesktop: isDesktop)),
+              SafeArea(
+                child: isDesktop
+                    ? Row(
+                        children: [
+                          const AppSidebar(),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                const AppHeader(),
+                                Expanded(child: widget.child),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    )
-                  : Column(
-                      children: [
-                        AppHeader(
-                          showMenu: true,
-                          onMenu: () => _scaffoldKey.currentState?.openDrawer(),
-                          title: title,
-                          subtitle: subtitle,
-                        ),
-                        Expanded(child: widget.child),
-                      ],
+                        ],
+                      )
+                    : Column(
+                        children: [
+                          AppHeader(
+                            showMenu: true,
+                            onMenu: () =>
+                                _scaffoldKey.currentState?.openDrawer(),
+                            title: title,
+                            subtitle: subtitle,
+                          ),
+                          Expanded(child: widget.child),
+                        ],
+                      ),
+              ),
+              if (isMobile)
+                Positioned(
+                  right: 16,
+                  bottom: 16,
+                  child: SafeArea(
+                    child: _AssistantFab(
+                      compact: true,
+                      onTap: () => showAssistantSheet(context),
                     ),
-            ),
-            if (isMobile)
-              Positioned(
-                right: 16,
-                bottom: 16,
-                child: SafeArea(
+                  ),
+                )
+              else
+                Positioned(
+                  right: 24,
+                  bottom: 20,
                   child: _AssistantFab(
-                    compact: true,
                     onTap: () => showAssistantSheet(context),
                   ),
                 ),
-              )
-            else
-              Positioned(
-                right: 24,
-                bottom: 20,
-                child: _AssistantFab(onTap: () => showAssistantSheet(context)),
-              ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
 
   static String _parentLocation(String location) {
     if (location.startsWith('/produtos/')) return '/produtos';
+    if (location.startsWith('/repasses/')) return '/repasses';
+    if (location.startsWith('/propostas/')) return '/propostas';
     if (location.startsWith('/vendas/')) return '/vendas';
     if (location.startsWith('/fiado/')) return '/fiado';
     if (location.startsWith('/ordem-de-servico/')) {
@@ -180,6 +185,12 @@ class _AppShellState extends ConsumerState<AppShell> {
       );
     }
     if (location.startsWith('/produtos')) return ('Produtos', null);
+    if (location.startsWith('/propostas')) {
+      return (
+        'Propostas',
+        location == '/propostas' ? 'Trocas e negociações' : null,
+      );
+    }
     if (location.startsWith('/vendas')) return ('Vendas', null);
     if (location.startsWith('/fiado')) return ('Fiado', null);
     if (location.startsWith('/ordem-de-servico')) {
@@ -215,6 +226,9 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
     if (location == '/repasses') {
       return ('Marketplace de revendedores', 'Oportunidades');
+    }
+    if (location.startsWith('/repasses/')) {
+      return ('Detalhes do produto', 'Marketplace de revendedores');
     }
     if (location.startsWith('/fornecedores')) {
       return ('Fornecedores VIP', 'Curadoria de contatos');
@@ -257,7 +271,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       return ('Fornecedores VIP', 'Administração');
     }
     if (location.startsWith('/admin/cursos')) {
-      return ('AdministraA�A�o de Cursos', 'Academy');
+      return ('Administração de Cursos', 'Academy');
     }
     if (location.startsWith('/admin')) return ('Administração', null);
     return ('HALMEX', null);

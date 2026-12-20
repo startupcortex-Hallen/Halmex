@@ -12,9 +12,11 @@ import '../models/assistant_message.dart';
 import '../models/dashboard_stats.dart';
 import '../models/fiado.dart';
 import '../models/marketplace_listing.dart';
+import '../models/negotiation_target.dart';
 import '../models/notification_item.dart';
 import '../models/plan.dart';
 import '../models/product.dart';
+import '../models/product_proposal.dart';
 import '../models/radar.dart';
 import '../models/sale.dart';
 import '../models/service_order.dart';
@@ -225,14 +227,38 @@ final marketplaceFeedProvider = FutureProvider<List<MarketplaceListing>>((
   return ref.watch(repositoryProvider).getMarketplaceFeed();
 });
 
+final proposalsProvider = FutureProvider<List<ProductProposal>>((ref) async {
+  return ref.watch(repositoryProvider).getProposals();
+});
+
+final proposalDetailProvider = FutureProvider.family<ProductProposal?, String>((
+  ref,
+  id,
+) async {
+  return ref.watch(repositoryProvider).getProposal(id);
+});
+
+final proposalThreadProvider = FutureProvider.family<ProposalThread?, String>((
+  ref,
+  id,
+) async {
+  return ref.watch(repositoryProvider).getProposalThread(id);
+});
+
+final negotiationTargetProvider =
+    FutureProvider.family<NegotiationTarget?, String>((ref, productId) async {
+      return ref.watch(repositoryProvider).getNegotiationTarget(productId);
+    });
+
 final vipSupplierDirectoryProvider = FutureProvider<VipSupplierDirectory>((
   ref,
 ) async {
   return ref.watch(repositoryProvider).getVipSupplierDirectory();
 });
 
-final adminVipSupplierDirectoryProvider =
-    FutureProvider<VipSupplierDirectory>((ref) async {
+final adminVipSupplierDirectoryProvider = FutureProvider<VipSupplierDirectory>((
+  ref,
+) async {
   final repository = ref.watch(adminRepositoryProvider);
   if (repository == null) throw StateError('Admin requer Supabase real.');
   return repository.getVipSupplierDirectory();

@@ -1136,6 +1136,7 @@ async function adminDelete(req: Request, payload: Payload) {
   const id = String(payload.id ?? '');
   const config = ENTITY_CONFIG[entity];
   if (!config) throw new Error('Entidade inválida');
+  if (config.readOnly) throw new Error('Entidade somente leitura');
   if (!id) throw new Error('id é obrigatório');
 
   const { data: before } = await service.from(config.table).select('*').eq('id', id).maybeSingle();

@@ -7,24 +7,43 @@ function unauthorized(message = 'Unauthorized') {
   return errorResponse(message, 401);
 }
 
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let index = 0; index < a.length; index++) {
+    diff |= a.charCodeAt(index) ^ b.charCodeAt(index);
+  }
+  return diff === 0;
+}
+
 function authorized(req: Request): boolean {
   const secret = (Deno.env.get('ACADEMY_WEBHOOK_SECRET') ?? '').trim();
-  if (secret) {
-    const header = req.headers.get('x-webhook-secret') ?? '';
-    if (header !== secret) return false;
-  }
-
   const user = (Deno.env.get('KINESCOPE_WEBHOOK_USER') ?? '').trim();
   const password = (Deno.env.get('KINESCOPE_WEBHOOK_PASSWORD') ?? '').trim();
+
+  // Fail closed: sem nenhum segredo configurado o webhook fica bloqueado.
+  if (!secret && !user && !password) return false;
+
+  if (secret) {
+    const header = (req.headers.get('x-webhook-secret') ?? '').trim();
+    if (!timingSafeEqual(header, secret)) return false;
+  }
+
   if (user || password) {
     const authorization = req.headers.get('authorization') ?? '';
     if (!authorization.startsWith('Basic ')) return false;
     try {
       const decoded = atob(authorization.slice(6));
       const separator = decoded.indexOf(':');
+      if (separator < 0) return false;
       const receivedUser = decoded.slice(0, separator);
       const receivedPassword = decoded.slice(separator + 1);
-      if (receivedUser !== user || receivedPassword !== password) return false;
+      if (
+        !timingSafeEqual(receivedUser, user) ||
+        !timingSafeEqual(receivedPassword, password)
+      ) {
+        return false;
+      }
     } catch (_) {
       return false;
     }

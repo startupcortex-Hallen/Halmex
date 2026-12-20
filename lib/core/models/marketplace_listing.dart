@@ -1,3 +1,5 @@
+import 'product_negotiation.dart';
+
 class MarketplaceListing {
   const MarketplaceListing({
     required this.id,
@@ -7,6 +9,7 @@ class MarketplaceListing {
     this.priceCents = 0,
     this.condition = 'Usado',
     this.imageUrl,
+    this.imageUrls = const [],
     required this.storeId,
     required this.storeName,
     this.storeSlug,
@@ -15,6 +18,7 @@ class MarketplaceListing {
     this.whatsapp,
     this.publishedAt,
     this.isMine = false,
+    this.negotiation = const ProductNegotiation(),
   });
 
   final String id;
@@ -24,6 +28,7 @@ class MarketplaceListing {
   final int priceCents;
   final String condition;
   final String? imageUrl;
+  final List<String> imageUrls;
   final String storeId;
   final String storeName;
   final String? storeSlug;
@@ -32,8 +37,15 @@ class MarketplaceListing {
   final String? whatsapp;
   final DateTime? publishedAt;
   final bool isMine;
+  final ProductNegotiation negotiation;
 
-  factory MarketplaceListing.fromMap(Map<String, dynamic> map) => MarketplaceListing(
+  List<String> get images => {
+    ...imageUrls.where((url) => url.trim().isNotEmpty),
+    if (imageUrl?.trim().isNotEmpty ?? false) imageUrl!.trim(),
+  }.toList();
+
+  factory MarketplaceListing.fromMap(Map<String, dynamic> map) =>
+      MarketplaceListing(
         id: map['id'] as String,
         productId: map['product_id'] as String? ?? '',
         title: map['title'] as String? ?? '',
@@ -41,6 +53,7 @@ class MarketplaceListing {
         priceCents: (map['price_cents'] as num?)?.toInt() ?? 0,
         condition: map['condition'] as String? ?? 'Usado',
         imageUrl: map['image_url'] as String?,
+        imageUrls: _stringList(map['image_urls']),
         storeId: map['store_id'] as String? ?? '',
         storeName: map['store_name'] as String? ?? 'Loja',
         storeSlug: map['store_slug'] as String?,
@@ -49,5 +62,13 @@ class MarketplaceListing {
         whatsapp: map['whatsapp'] as String?,
         publishedAt: DateTime.tryParse(map['published_at'] as String? ?? ''),
         isMine: map['is_mine'] as bool? ?? false,
+        negotiation: ProductNegotiation.fromMap(map),
       );
+
+  static List<String> _stringList(dynamic value) {
+    if (value is List) {
+      return value.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+    }
+    return const [];
+  }
 }

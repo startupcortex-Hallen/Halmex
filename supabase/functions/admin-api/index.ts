@@ -664,22 +664,25 @@ async function handleAction(req: Request, action: string, payload: Payload) {
       if (!paymentId) throw new Error('payment_id e obrigatorio');
       const { data: before } = await service.from('payments').select('*').eq('id', paymentId).maybeSingle();
       if (!before) throw new Error('pagamento nao encontrado');
+      if (before.status === 'refunded') throw new Error('pagamento ja estornado');
 
       if (before.provider === 'mercadopago') {
         await refundMercadoPagoPayment(String(before.provider_order_id));
-        const { data: subscription } = await service
+      }
+      // Cancela a assinatura vinculada em qualquer provedor (InfinitePay e
+      // manual nao possuem estorno automatico pela API; o registro e auditado).
+      const { data: subscription } = await service
+        .from('subscriptions')
+        .select('id')
+        .eq('provider', before.provider)
+        .eq('provider_subscription_id', String(before.provider_order_id))
+        .in('status', ['active', 'trialing', 'past_due'])
+        .maybeSingle();
+      if (subscription?.id) {
+        await service
           .from('subscriptions')
-          .select('id')
-          .eq('provider', 'mercadopago')
-          .eq('provider_subscription_id', String(before.provider_order_id))
-          .in('status', ['active', 'trialing', 'past_due'])
-          .maybeSingle();
-        if (subscription?.id) {
-          await service
-            .from('subscriptions')
-            .update({ status: 'canceled', canceled_at: new Date().toISOString() })
-            .eq('id', subscription.id);
-        }
+          .update({ status: 'canceled', canceled_at: new Date().toISOString() })
+          .eq('id', subscription.id);
       }
 
       const { data, error } = await service
@@ -763,24 +766,9 @@ async function handleAction(req: Request, action: string, payload: Payload) {
       if (error) throw error;
       return data ?? [];
     }
-    case 'webhooks.delete': {
-      const eventId = String(payload.event_id ?? '');
-      if (!eventId) throw new Error('event_id é obrigatório');
-      const { data: before } = await service.from('webhook_events').select('*').eq('id', eventId).maybeSingle();
-      const { error } = await service.from('webhook_events').delete().eq('id', eventId);
-      if (error) throw error;
-      await logAction(service, req, user.id, 'delete', 'webhook_event', eventId, before, null);
-      return { ok: true };
-    }
-    case 'audit.delete': {
-      const auditId = String(payload.audit_id ?? '');
-      if (!auditId) throw new Error('audit_id é obrigatório');
-      const { data: before } = await service.from('audit_logs').select('*').eq('id', auditId).maybeSingle();
-      const { error } = await service.from('audit_logs').delete().eq('id', auditId);
-      if (error) throw error;
-      await logAction(service, req, user.id, 'delete', 'audit_log', auditId, before, null);
-      return { ok: true };
-    }
+    case 'webhooks.delete':
+    case 'audit.delete':
+      throw new Error('Trilhas de auditoria e webhooks são somente leitura.');
     case 'integrations.set_secret': {
       const allowed = new Set([
         'GEMINI_API_KEY',

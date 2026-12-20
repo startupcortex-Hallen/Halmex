@@ -23,6 +23,10 @@ if (Test-Path $envPath) {
   }
 }
 
+if (-not $values.ContainsKey("SUPABASE_ANON_KEY") -or $values["SUPABASE_ANON_KEY"] -eq "") {
+  throw "SUPABASE_ANON_KEY vazio no .env. O build web de release nao pode ser gerado em modo demonstracao."
+}
+
 $keys = @(
   "SUPABASE_URL", "SUPABASE_ANON_KEY", "APP_ENV", "BRAND_NAME", "BRAND_PRIMARY_COLOR",
   "SUPPORT_WHATSAPP", "SUPPORT_TELEGRAM", "SUPPORT_EMAIL", "GROUP_WHATSAPP", "REFERRAL_WHATSAPP",

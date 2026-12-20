@@ -40,6 +40,22 @@ void main() {
     expect(session.checkoutUrl, contains('sandbox.mercadopago'));
   });
 
+  test('parseia token de seguranca da senha do checkout', () {
+    final withToken = SignupCheckout.fromMap({
+      'order_nsu': 'halmex-789',
+      'provider': 'infinitepay',
+      'checkout_url': 'https://checkout.infinitepay.io/loja/abc',
+      'password_token': 'token-secreto-123',
+    });
+    expect(withToken.passwordToken, 'token-secreto-123');
+    final legacy = SignupCheckout.fromMap({
+      'order_nsu': 'halmex-000',
+      'provider': 'infinitepay',
+      'checkout_url': 'https://checkout.infinitepay.io/loja/abc',
+    });
+    expect(legacy.passwordToken, isNull);
+  });
+
   test('verificacao concluida, pendente e falha', () {
     final completed = SignupCheckoutVerification.fromMap({
       'found': true,

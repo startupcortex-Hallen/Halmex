@@ -59,6 +59,7 @@ class SignupCheckout {
     this.initPoint,
     this.sandboxInitPoint,
     this.preferenceId,
+    this.passwordToken,
   });
 
   final String orderNsu;
@@ -72,6 +73,7 @@ class SignupCheckout {
   final String? initPoint;
   final String? sandboxInitPoint;
   final String? preferenceId;
+  final String? passwordToken;
 
   bool get isTest => environment == 'test';
 
@@ -97,6 +99,7 @@ class SignupCheckout {
       initPoint: initPoint,
       sandboxInitPoint: sandboxInitPoint,
       preferenceId: _nonEmpty(map['preference_id']),
+      passwordToken: _nonEmpty(map['password_token']),
     );
   }
 }

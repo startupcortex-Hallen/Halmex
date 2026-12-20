@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -14,6 +15,7 @@ import '../../../core/utils/image_url.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/negotiation_badge.dart';
 import '../../../shared/widgets/status_badge.dart';
 
 class PublicStorePage extends ConsumerWidget {
@@ -372,6 +374,7 @@ class _PublicProductCardState extends State<_PublicProductCard> {
 
     return AppCard(
       padding: EdgeInsets.zero,
+      onTap: () => context.go('/loja/${store.slug}/produto/${product.id}'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -461,12 +464,23 @@ class _PublicProductCardState extends State<_PublicProductCard> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    StatusBadge(
-                      label: product.condition,
-                      tone: BadgeTone.neutral,
-                      compact: true,
+                    Expanded(
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          StatusBadge(
+                            label: product.condition,
+                            tone: BadgeTone.neutral,
+                            compact: true,
+                          ),
+                          NegotiationModeBadge(
+                            mode: product.negotiation.mode,
+                            compact: true,
+                          ),
+                        ],
+                      ),
                     ),
-                    const Spacer(),
                     Text(
                       product.stockQuantity > 0 ? 'Disponível' : 'Esgotado',
                       style: Theme.of(context).textTheme.bodySmall,
@@ -474,7 +488,27 @@ class _PublicProductCardState extends State<_PublicProductCard> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                if (store.whatsapp != null && store.whatsapp!.trim().isNotEmpty)
+                SizedBox(
+                  width: double.infinity,
+                  height: 38,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor:
+                          ThemeData.estimateBrightnessForColor(accent) ==
+                              Brightness.light
+                          ? Colors.black
+                          : Colors.white,
+                    ),
+                    onPressed: () =>
+                        context.go('/loja/${store.slug}/produto/${product.id}'),
+                    icon: const Icon(LucideIcons.repeat2, size: 14),
+                    label: const Text('Ver detalhes e propor'),
+                  ),
+                ),
+                if (store.whatsapp != null &&
+                    store.whatsapp!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 6),
                   SizedBox(
                     width: double.infinity,
                     height: 38,
@@ -492,6 +526,7 @@ class _PublicProductCardState extends State<_PublicProductCard> {
                       label: const Text('Tenho interesse'),
                     ),
                   ),
+                ],
               ],
             ),
           ),

@@ -15,6 +15,7 @@ import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/filter_pill.dart';
 import '../../../shared/widgets/gradient_button.dart';
+import '../../../shared/widgets/negotiation_badge.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/page_scaffold.dart';
 import '../../../shared/widgets/product_image.dart';
@@ -68,16 +69,26 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
               padding: EdgeInsets.all(AppTokens.space10),
               child: Center(child: CircularProgressIndicator()),
             ),
-            error: (error, _) => AppCard(
-              child: Text('Erro ao carregar produtos: $error'),
-            ),
+            error: (error, _) =>
+                AppCard(child: Text('Erro ao carregar produtos: $error')),
             data: (products) {
               final filtered = _filter(products, filter, search);
-              final pageCount = filtered.isEmpty ? 1 : (filtered.length / _pageSize).ceil();
+              final pageCount = filtered.isEmpty
+                  ? 1
+                  : (filtered.length / _pageSize).ceil();
               final currentPage = _page.clamp(0, pageCount - 1);
-              final pageItems = filtered.skip(currentPage * _pageSize).take(_pageSize).toList();
-              final stockValue = products.fold(0, (sum, p) => sum + p.totalCostCents * p.stockQuantity);
-              final potentialProfit = products.fold(0, (sum, p) => sum + p.profitCents * p.stockQuantity);
+              final pageItems = filtered
+                  .skip(currentPage * _pageSize)
+                  .take(_pageSize)
+                  .toList();
+              final stockValue = products.fold(
+                0,
+                (sum, p) => sum + p.totalCostCents * p.stockQuantity,
+              );
+              final potentialProfit = products.fold(
+                0,
+                (sum, p) => sum + p.profitCents * p.stockQuantity,
+              );
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -91,8 +102,15 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                               controller: _searchController,
                               hintText: 'Buscar produto...',
                               onChanged: (value) =>
-                                  ref.read(productSearchProvider.notifier).state = value,
-                              onClear: () => ref.read(productSearchProvider.notifier).state = '',
+                                  ref
+                                          .read(productSearchProvider.notifier)
+                                          .state =
+                                      value,
+                              onClear: () =>
+                                  ref
+                                          .read(productSearchProvider.notifier)
+                                          .state =
+                                      '',
                             ),
                             const SizedBox(height: AppTokens.space3),
                             SingleChildScrollView(
@@ -100,7 +118,12 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                               child: _Filters(
                                 selected: filter,
                                 onSelect: (value) =>
-                                    ref.read(productFilterProvider.notifier).state = value,
+                                    ref
+                                            .read(
+                                              productFilterProvider.notifier,
+                                            )
+                                            .state =
+                                        value,
                               ),
                             ),
                           ],
@@ -113,15 +136,23 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                               controller: _searchController,
                               hintText: 'Buscar produto...',
                               onChanged: (value) =>
-                                  ref.read(productSearchProvider.notifier).state = value,
-                              onClear: () => ref.read(productSearchProvider.notifier).state = '',
+                                  ref
+                                          .read(productSearchProvider.notifier)
+                                          .state =
+                                      value,
+                              onClear: () =>
+                                  ref
+                                          .read(productSearchProvider.notifier)
+                                          .state =
+                                      '',
                             ),
                           ),
                           const SizedBox(width: AppTokens.space3),
                           _Filters(
                             selected: filter,
                             onSelect: (value) =>
-                                ref.read(productFilterProvider.notifier).state = value,
+                                ref.read(productFilterProvider.notifier).state =
+                                    value,
                           ),
                         ],
                       );
@@ -136,7 +167,8 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                       StatCard(
                         label: 'Produtos',
                         value: '${products.length}',
-                        footer: '${products.where((e) => e.stockQuantity > 0).length} com estoque',
+                        footer:
+                            '${products.where((e) => e.stockQuantity > 0).length} com estoque',
                         icon: LucideIcons.package,
                         compact: isMobile,
                       ),
@@ -157,7 +189,8 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                       ),
                       StatCard(
                         label: 'Sem estoque',
-                        value: '${products.where((e) => e.stockQuantity <= 0).length}',
+                        value:
+                            '${products.where((e) => e.stockQuantity <= 0).length}',
                         footer: 'Repor ou marcar vendido',
                         icon: LucideIcons.alertTriangle,
                         compact: isMobile,
@@ -165,12 +198,12 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                     ],
                   ),
                   const SizedBox(height: AppTokens.space4),
-                   Text(
-                     filtered.isEmpty
-                         ? 'Nenhum produto'
-                         : 'Mostrando ${currentPage * _pageSize + 1}–${currentPage * _pageSize + pageItems.length} de ${filtered.length} produto${filtered.length == 1 ? '' : 's'}',
-                     style: Theme.of(context).textTheme.bodySmall,
-                   ),
+                  Text(
+                    filtered.isEmpty
+                        ? 'Nenhum produto'
+                        : 'Mostrando ${currentPage * _pageSize + 1}–${currentPage * _pageSize + pageItems.length} de ${filtered.length} produto${filtered.length == 1 ? '' : 's'}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                   const SizedBox(height: AppTokens.space2),
                   if (filtered.isEmpty)
                     AppCard(
@@ -187,10 +220,14 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                   else if (isMobile)
                     Column(
                       children: pageItems
-                          .map((product) => Padding(
-                                padding: const EdgeInsets.only(bottom: AppTokens.space3),
-                                child: _ProductMobileCard(product: product),
-                              ))
+                          .map(
+                            (product) => Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppTokens.space3,
+                              ),
+                              child: _ProductMobileCard(product: product),
+                            ),
+                          )
                           .toList(),
                     )
                   else
@@ -243,7 +280,8 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         'sold' => product.status == ProductStatus.sold,
         _ => true,
       };
-      final matchesSearch = normalized.isEmpty ||
+      final matchesSearch =
+          normalized.isEmpty ||
           product.name.toLowerCase().contains(normalized) ||
           (product.brand ?? '').toLowerCase().contains(normalized) ||
           (product.model ?? '').toLowerCase().contains(normalized);
@@ -271,14 +309,16 @@ class _Filters extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: filters
-            .map((entry) => Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterPill(
-                    label: entry.$2,
-                    selected: selected == entry.$1,
-                    onTap: () => onSelect(entry.$1),
-                  ),
-                ))
+            .map(
+              (entry) => Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: FilterPill(
+                  label: entry.$2,
+                  selected: selected == entry.$1,
+                  onTap: () => onSelect(entry.$1),
+                ),
+              ),
+            )
             .toList(),
       ),
     );
@@ -297,8 +337,12 @@ class _ProductTable extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(AppTokens.radiusMd)),
+            color: Theme.of(
+              context,
+            ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppTokens.radiusMd),
+            ),
           ),
           child: Row(
             children: [
@@ -307,7 +351,10 @@ class _ProductTable extends ConsumerWidget {
               Expanded(flex: 2, child: _Header('ESTOQUE')),
               Expanded(flex: 2, child: _Header('PREÇO SUGERIDO')),
               Expanded(flex: 2, child: _Header('LUCRO ESTIMADO')),
-              const SizedBox(width: 118, child: _Header('AÇÕES', align: TextAlign.right)),
+              const SizedBox(
+                width: 118,
+                child: _Header('AÇÕES', align: TextAlign.right),
+              ),
             ],
           ),
         ),
@@ -370,18 +417,28 @@ class _ProductRow extends ConsumerWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
                       ),
                       const SizedBox(height: 4),
-                      StatusBadge(
-                        label: product.status.label,
-                        tone: product.status == ProductStatus.available
-                            ? BadgeTone.success
-                            : product.status == ProductStatus.reserved
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          StatusBadge(
+                            label: product.status.label,
+                            tone: product.status == ProductStatus.available
+                                ? BadgeTone.success
+                                : product.status == ProductStatus.reserved
                                 ? BadgeTone.warning
                                 : BadgeTone.neutral,
-                        compact: true,
+                            compact: true,
+                          ),
+                          NegotiationModeBadge(
+                            mode: product.negotiation.mode,
+                            compact: true,
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -398,8 +455,12 @@ class _ProductRow extends ConsumerWidget {
             child: Align(
               alignment: Alignment.centerLeft,
               child: StatusBadge(
-                label: product.isOutOfStock ? 'Esgotado' : '${product.stockQuantity} un',
-                tone: product.isOutOfStock ? BadgeTone.danger : BadgeTone.success,
+                label: product.isOutOfStock
+                    ? 'Esgotado'
+                    : '${product.stockQuantity} un',
+                tone: product.isOutOfStock
+                    ? BadgeTone.danger
+                    : BadgeTone.success,
                 compact: true,
               ),
             ),
@@ -455,31 +516,55 @@ class _ProductRow extends ConsumerWidget {
     );
   }
 
-  Future<void> _handleAction(BuildContext context, WidgetRef ref, String value) async {
+  Future<void> _handleAction(
+    BuildContext context,
+    WidgetRef ref,
+    String value,
+  ) async {
     switch (value) {
       case 'edit':
         context.go('/produtos/editar/${product.id}');
       case 'duplicate':
-        final copy = product.copyWith(id: '', name: '${product.name} (cópia)');
-        await ref.read(repositoryProvider).saveProduct(copy);
-        ref.invalidate(productsProvider);
-        ref.invalidate(dashboardProvider);
-        if (context.mounted) AppSnackbar.success(context, 'Produto duplicado.');
+        try {
+          final copy = product.copyWith(
+            id: '',
+            name: '${product.name} (cópia)',
+          );
+          await ref.read(repositoryProvider).saveProduct(copy);
+          ref.invalidate(productsProvider);
+          ref.invalidate(dashboardProvider);
+          if (context.mounted) {
+            AppSnackbar.success(context, 'Produto duplicado.');
+          }
+        } catch (error) {
+          if (context.mounted) {
+            AppSnackbar.error(context, 'Não foi possível duplicar: $error');
+          }
+        }
       case 'sell':
         context.go('/vendas/nova?produto=${product.id}');
       case 'delete':
         final confirmed = await ConfirmDialog.show(
           context,
           title: 'Excluir produto?',
-          message: '“${product.name}” será removido da listagem. Vendas antigas serão preservadas.',
+          message:
+              '“${product.name}” será removido da listagem. Vendas antigas serão preservadas.',
           confirmLabel: 'Excluir',
           destructive: true,
         );
-        if (!confirmed) return;
-        await ref.read(repositoryProvider).deleteProduct(product.id);
-        ref.invalidate(productsProvider);
-        ref.invalidate(dashboardProvider);
-        if (context.mounted) AppSnackbar.success(context, 'Produto excluído.');
+        if (!confirmed || !context.mounted) return;
+        try {
+          await ref.read(repositoryProvider).deleteProduct(product.id);
+          ref.invalidate(productsProvider);
+          ref.invalidate(dashboardProvider);
+          if (context.mounted) {
+            AppSnackbar.success(context, 'Produto excluído.');
+          }
+        } catch (error) {
+          if (context.mounted) {
+            AppSnackbar.error(context, 'Não foi possível excluir: $error');
+          }
+        }
     }
   }
 }
@@ -510,16 +595,26 @@ class _ProductMobileCard extends ConsumerWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
                     ),
                     const SizedBox(height: 6),
-                    StatusBadge(
-                      label: product.status.label,
-                      tone: product.status == ProductStatus.available
-                          ? BadgeTone.success
-                          : BadgeTone.warning,
-                      compact: true,
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        StatusBadge(
+                          label: product.status.label,
+                          tone: product.status == ProductStatus.available
+                              ? BadgeTone.success
+                              : BadgeTone.warning,
+                          compact: true,
+                        ),
+                        NegotiationModeBadge(
+                          mode: product.negotiation.mode,
+                          compact: true,
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -535,22 +630,33 @@ class _ProductMobileCard extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+              color: Theme.of(
+                context,
+              ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
             child: Column(
               children: [
                 Row(
                   children: [
                     Expanded(child: _MobileLabel('VALOR')),
-                    Expanded(child: _MobileLabel('PREÇO SUGERIDO', align: TextAlign.right)),
+                    Expanded(
+                      child: _MobileLabel(
+                        'PREÇO SUGERIDO',
+                        align: TextAlign.right,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    Expanded(child: AmountText(product.totalCostCents, fontSize: 16)),
+                    Expanded(
+                      child: AmountText(product.totalCostCents, fontSize: 16),
+                    ),
                     Expanded(
                       child: Align(
                         alignment: Alignment.centerRight,
@@ -564,8 +670,12 @@ class _ProductMobileCard extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: StatusBadge(
-                        label: product.isOutOfStock ? 'Esgotado' : '${product.stockQuantity} em estoque',
-                        tone: product.isOutOfStock ? BadgeTone.danger : BadgeTone.success,
+                        label: product.isOutOfStock
+                            ? 'Esgotado'
+                            : '${product.stockQuantity} em estoque',
+                        tone: product.isOutOfStock
+                            ? BadgeTone.danger
+                            : BadgeTone.success,
                         compact: true,
                       ),
                     ),
@@ -573,8 +683,8 @@ class _ProductMobileCard extends ConsumerWidget {
                       child: Align(
                         alignment: Alignment.centerRight,
                         child: Text(
-                                'Lucro ${Formatters.currency(product.profitCents)}',
-                                style: TextStyle(
+                          'Lucro ${Formatters.currency(product.profitCents)}',
+                          style: TextStyle(
                             fontFamily: 'Sora',
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -609,11 +719,25 @@ class _ProductMobileCard extends ConsumerWidget {
                   if (value == 'edit') {
                     context.go('/produtos/editar/${product.id}');
                   } else if (value == 'duplicate') {
-                    final copy = product.copyWith(id: '', name: '${product.name} (cópia)');
-                    await ref.read(repositoryProvider).saveProduct(copy);
-                    ref.invalidate(productsProvider);
-                    ref.invalidate(dashboardProvider);
-                    if (context.mounted) AppSnackbar.success(context, 'Produto duplicado.');
+                    try {
+                      final copy = product.copyWith(
+                        id: '',
+                        name: '${product.name} (cópia)',
+                      );
+                      await ref.read(repositoryProvider).saveProduct(copy);
+                      ref.invalidate(productsProvider);
+                      ref.invalidate(dashboardProvider);
+                      if (context.mounted) {
+                        AppSnackbar.success(context, 'Produto duplicado.');
+                      }
+                    } catch (error) {
+                      if (context.mounted) {
+                        AppSnackbar.error(
+                          context,
+                          'Não foi possível duplicar: $error',
+                        );
+                      }
+                    }
                   } else if (value == 'delete') {
                     final confirmed = await ConfirmDialog.show(
                       context,
@@ -622,11 +746,24 @@ class _ProductMobileCard extends ConsumerWidget {
                       confirmLabel: 'Excluir',
                       destructive: true,
                     );
-                    if (!confirmed) return;
-                    await ref.read(repositoryProvider).deleteProduct(product.id);
-                    ref.invalidate(productsProvider);
-                    ref.invalidate(dashboardProvider);
-                    if (context.mounted) AppSnackbar.success(context, 'Produto excluído.');
+                    if (!confirmed || !context.mounted) return;
+                    try {
+                      await ref
+                          .read(repositoryProvider)
+                          .deleteProduct(product.id);
+                      ref.invalidate(productsProvider);
+                      ref.invalidate(dashboardProvider);
+                      if (context.mounted) {
+                        AppSnackbar.success(context, 'Produto excluído.');
+                      }
+                    } catch (error) {
+                      if (context.mounted) {
+                        AppSnackbar.error(
+                          context,
+                          'Não foi possível excluir: $error',
+                        );
+                      }
+                    }
                   }
                 },
                 itemBuilder: (context) => const [

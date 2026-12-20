@@ -46,6 +46,69 @@ class CheckoutError extends Error {
 const PENDING_WINDOW_MS = 30 * 60 * 1000;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT = 8;
+const CHECKOUT_IP_RATE_LIMIT = 20;
+const TRIAL_EMAIL_RATE_LIMIT = 5;
+const TRIAL_IP_RATE_LIMIT = 10;
+const GENERIC_EMAIL_CONFLICT =
+  'Nao foi possivel criar a conta com este e-mail. Se voce ja tem conta, entre ou recupere a senha.';
+
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let index = 0; index < a.length; index++) {
+    diff |= a.charCodeAt(index) ^ b.charCodeAt(index);
+  }
+  return diff === 0;
+}
+
+function randomToken(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes)
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function clientIp(req: Request): string {
+  const forwarded = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
+  return (
+    forwarded ||
+    (req.headers.get('cf-connecting-ip') ?? '').trim() ||
+    (req.headers.get('x-real-ip') ?? '').trim() ||
+    'unknown'
+  );
+}
+
+async function consumeRateLimit(
+  service: SupabaseClient,
+  key: string,
+  limit: number,
+  windowMs: number,
+): Promise<void> {
+  const now = Date.now();
+  const windowStart = new Date(now - (now % windowMs)).toISOString();
+  const { data: existing, error } = await service
+    .from('rate_limits')
+    .select('count')
+    .eq('key', key)
+    .eq('window_start', windowStart)
+    .maybeSingle();
+  if (error) throw error;
+  const count = Number(existing?.count ?? 0) + 1;
+  if (count > limit) {
+    throw new CheckoutError(
+      'Muitas tentativas. Aguarde alguns minutos e tente novamente.',
+      429,
+    );
+  }
+  const { error: upsertError } = await service
+    .from('rate_limits')
+    .upsert(
+      { key, window_start: windowStart, count },
+      { onConflict: 'key,window_start' },
+    );
+  if (upsertError) throw upsertError;
+}
 
 function readEnv(name: string): string {
   try {
@@ -141,6 +204,7 @@ function pendingToResponse(pending: PendingSignupRow, reused: boolean) {
     amount_cents: pending.amount_cents,
     currency: pending.currency,
     expires_at: pending.expires_at,
+    password_token: pending.password_token ?? null,
     reused,
   };
 }
@@ -250,6 +314,7 @@ async function handleCreate(
   let customerName = '';
   let phone = '';
   let signupPassword = '';
+  let signupPasswordToken: string | null = null;
   let preCreatedUserId: string | null = null;
   let storeId: string | null = null;
   let planId: string | null = null;
@@ -282,10 +347,7 @@ async function handleCreate(
       .maybeSingle();
     if (profileError) throw profileError;
     if (existingProfile?.user_id) {
-      throw new CheckoutError(
-        'Este e-mail ja tem conta. Entre para acessar.',
-        409,
-      );
+      throw new CheckoutError(GENERIC_EMAIL_CONFLICT, 409);
     }
     signupPassword = String(body.password ?? '');
     if (signupPassword) {
@@ -297,6 +359,12 @@ async function handleCreate(
       if (signupPassword.length > 200) {
         throw new CheckoutError('A senha e muito longa.');
       }
+    }
+    // Clientes novos declaram suporte ao token; somente eles recebem o segredo.
+    // Pedidos criados por clientes antigos ficam sem token (fluxo legado),
+    // sujeito a janela de graca configuravel no set_password.
+    if (body.password_token_supported === true) {
+      signupPasswordToken = randomToken();
     }
 
     const planSlug = String(body.plan_slug ?? '').trim();
@@ -486,6 +554,13 @@ async function handleCreate(
     courseTitle = String(course.title ?? 'Curso');
   }
 
+  await consumeRateLimit(
+    service,
+    `checkout_ip:${clientIp(req)}`,
+    CHECKOUT_IP_RATE_LIMIT,
+    RATE_WINDOW_MS,
+  );
+
   const since = new Date(Date.now() - RATE_WINDOW_MS).toISOString();
   let rateQuery = service
     .from('pending_signups')
@@ -547,10 +622,7 @@ async function handleCreate(
     if (createAuthError || !createdAuth?.user?.id) {
       const message = createAuthError?.message ?? 'create user failed';
       if (/already|registered|exists/i.test(message)) {
-        throw new CheckoutError(
-          'Este e-mail ja tem conta. Entre para acessar.',
-          409,
-        );
+        throw new CheckoutError(GENERIC_EMAIL_CONFLICT, 409);
       }
       throw new Error(`Falha ao criar conta: ${message}`);
     }
@@ -581,6 +653,7 @@ async function handleCreate(
       user_id: preCreatedUserId ?? authUser?.id ?? null,
       store_id: purchaseType === 'signup' ? null : storeId,
       password_set_at: preCreatedUserId ? new Date().toISOString() : null,
+      password_token: signupPasswordToken,
       raw_payload: {},
     })
     .select('*')
@@ -895,6 +968,7 @@ async function handleVerify(
 async function handleStartTrial(
   service: SupabaseClient,
   body: Record<string, unknown>,
+  req: Request,
 ) {
   const storeName = String(body.store_name ?? '').trim();
   const email = normalizeEmail(String(body.email ?? ''));
@@ -916,6 +990,19 @@ async function handleStartTrial(
     throw new CheckoutError('A senha e muito longa.');
   }
 
+  await consumeRateLimit(
+    service,
+    `trial:${email}`,
+    TRIAL_EMAIL_RATE_LIMIT,
+    RATE_WINDOW_MS,
+  );
+  await consumeRateLimit(
+    service,
+    `trial_ip:${clientIp(req)}`,
+    TRIAL_IP_RATE_LIMIT,
+    RATE_WINDOW_MS,
+  );
+
   const { data: existingProfile, error: profileError } = await service
     .from('profiles')
     .select('user_id')
@@ -924,10 +1011,7 @@ async function handleStartTrial(
     .maybeSingle();
   if (profileError) throw profileError;
   if (existingProfile?.user_id) {
-    throw new CheckoutError(
-      'Este e-mail ja tem conta. Entre para acessar.',
-      409,
-    );
+    throw new CheckoutError(GENERIC_EMAIL_CONFLICT, 409);
   }
 
   const { data: createdAuth, error: createAuthError } =
@@ -940,10 +1024,7 @@ async function handleStartTrial(
   if (createAuthError || !createdAuth?.user?.id) {
     const message = createAuthError?.message ?? 'create user failed';
     if (/already|registered|exists/i.test(message)) {
-      throw new CheckoutError(
-        'Este e-mail ja tem conta. Entre para acessar.',
-        409,
-      );
+      throw new CheckoutError(GENERIC_EMAIL_CONFLICT, 409);
     }
     throw new Error(`Falha ao criar conta: ${message}`);
   }
@@ -996,6 +1077,7 @@ async function handleSetPassword(
 ) {
   const orderNsu = String(body.order_nsu ?? '').trim();
   const password = String(body.password ?? '');
+  const passwordToken = String(body.password_token ?? '').trim();
   if (!orderNsu) throw new CheckoutError('order_nsu obrigatorio.');
   if (password.length < 6) {
     throw new CheckoutError('A senha precisa ter pelo menos 6 caracteres.');
@@ -1022,6 +1104,26 @@ async function handleSetPassword(
       'Pagamento sem identificador para confirmacao.',
       409,
     );
+  }
+  if (pending.password_token) {
+    // Pedido com token: exigencia estrita, sem janela de graca e sem fallback.
+    if (!passwordToken || !timingSafeEqual(passwordToken, pending.password_token)) {
+      throw new CheckoutError(
+        'Token de seguranca invalido. Reabra o link de confirmacao do pagamento.',
+        403,
+      );
+    }
+  } else {
+    // Pedido legado (cliente antigo, sem declarar suporte ao token): aceito
+    // durante a janela de graca; depois do corte, exige recuperacao de senha.
+    const enforceAfterRaw = readEnv('SIGNUP_PASSWORD_TOKEN_ENFORCE_AFTER');
+    const enforceAfter = enforceAfterRaw ? Date.parse(enforceAfterRaw) : NaN;
+    if (Number.isFinite(enforceAfter) && Date.now() > enforceAfter) {
+      throw new CheckoutError(
+        'Atualize o aplicativo para definir a senha. Se precisar, use "Esqueci minha senha" com o seu e-mail.',
+        403,
+      );
+    }
   }
 
   if (pending.provider === 'infinitepay') {
@@ -1064,20 +1166,41 @@ async function handleSetPassword(
     }
   }
 
+  // Reserva atomica do direito de definir a senha (evita corrida entre duas
+  // requisicoes simultaneas com o mesmo order_nsu/token).
+  const { data: claimed, error: claimError } = await service
+    .from('pending_signups')
+    .update({ password_set_at: new Date().toISOString() })
+    .eq('id', pending.id)
+    .is('password_set_at', null)
+    .select('id')
+    .maybeSingle();
+  if (claimError) throw claimError;
+  if (!claimed) {
+    throw new CheckoutError(
+      'A senha desta conta ja foi definida. Use "Esqueci minha senha" para alterar.',
+      409,
+    );
+  }
+
   const { error: passwordError } = await service.auth.admin.updateUserById(
     pending.user_id,
     { password },
   );
   if (passwordError) {
+    try {
+      await service
+        .from('pending_signups')
+        .update({ password_set_at: null })
+        .eq('id', pending.id);
+    } catch (rollbackError) {
+      console.error(
+        'signup-checkout password claim rollback error',
+        errorMessage(rollbackError),
+      );
+    }
     throw new Error(`Falha ao definir senha: ${passwordError.message}`);
   }
-
-  const { error: markError } = await service
-    .from('pending_signups')
-    .update({ password_set_at: new Date().toISOString() })
-    .eq('id', pending.id)
-    .is('password_set_at', null);
-  if (markError) throw markError;
 
   return jsonResponse({
     ok: true,
@@ -1109,7 +1232,7 @@ serve(async (req) => {
     const action = String(body.action ?? '').trim().toLowerCase();
     if (action === 'verify') return await handleVerify(service, body);
     if (action === 'start_trial') {
-      return await handleStartTrial(service, body);
+      return await handleStartTrial(service, body, req);
     }
     if (action === 'set_password') {
       return await handleSetPassword(service, body);

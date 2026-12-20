@@ -63,6 +63,12 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     await prefs.setString(pendingSignupEmailKey, email);
     await prefs.setString(pendingSignupProviderKey, session.provider);
     await prefs.setString(pendingSignupCheckoutUrlKey, session.checkoutUrl);
+    final passwordToken = session.passwordToken?.trim() ?? '';
+    if (passwordToken.isNotEmpty) {
+      await prefs.setString(pendingSignupPasswordTokenKey, passwordToken);
+    } else {
+      await prefs.remove(pendingSignupPasswordTokenKey);
+    }
     await prefs.setInt(
       pendingSignupAtKey,
       DateTime.now().millisecondsSinceEpoch,

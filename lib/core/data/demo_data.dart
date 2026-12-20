@@ -4,6 +4,7 @@ import '../models/fiado.dart';
 import '../models/notification_item.dart';
 import '../models/plan.dart';
 import '../models/product.dart';
+import '../models/product_negotiation.dart';
 import '../models/radar.dart';
 import '../models/sale.dart';
 import '../models/service_order.dart';
@@ -98,6 +99,14 @@ class DemoData {
           brand: 'Apple',
           model: 'iPhone 13',
           imageUrl: 'https://images.unsplash.com/photo-1632661674596-df8be070a5c5?w=300&q=80',
+          negotiation: ProductNegotiation(
+            mode: NegotiationMode.tradePlusCash,
+            minCashCents: 50000,
+            acceptSameCategory: true,
+            acceptOtherCategories: true,
+            acceptCustomProposals: true,
+            notes: 'Aceito troca com torna a partir de R\$ 500,00.',
+          ),
         ),
         const Product(
           id: 'p5',

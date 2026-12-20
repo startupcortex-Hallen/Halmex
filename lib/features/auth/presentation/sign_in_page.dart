@@ -40,7 +40,15 @@ class _SignInPageState extends ConsumerState<SignInPage> {
         .signIn(_emailController.text, _passwordController.text);
     if (!mounted) return;
     if (ok) {
-      context.go('/');
+      final from = GoRouterState.of(context).uri.queryParameters['from'];
+      if (from != null &&
+          from.startsWith('/') &&
+          !from.startsWith('//') &&
+          !from.startsWith('/sign-in')) {
+        context.go(from);
+      } else {
+        context.go('/');
+      }
     } else {
       final error = ref.read(authControllerProvider).error;
       if (error != null) {

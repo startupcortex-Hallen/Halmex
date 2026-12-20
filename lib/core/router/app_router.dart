@@ -33,6 +33,11 @@ import '../../features/imei/presentation/imei_history_page.dart';
 import '../../features/imei/presentation/imei_validator_page.dart';
 import '../../features/marketplace/presentation/marketplace_offers_page.dart';
 import '../../features/marketplace/presentation/marketplace_page.dart';
+import '../../features/marketplace/presentation/marketplace_product_page.dart';
+import '../../features/negotiations/presentation/counter_proposal_page.dart';
+import '../../features/negotiations/presentation/proposal_detail_page.dart';
+import '../../features/negotiations/presentation/proposal_form_page.dart';
+import '../../features/negotiations/presentation/proposals_page.dart';
 import '../../features/products/presentation/product_form_page.dart';
 import '../../features/products/presentation/products_page.dart';
 import '../../features/radar/presentation/monitoring_page.dart';
@@ -47,6 +52,7 @@ import '../../features/service_orders/presentation/service_orders_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/shell/presentation/app_shell.dart';
 import '../../features/store/presentation/my_store_page.dart';
+import '../../features/store/presentation/public_product_page.dart';
 import '../../features/store/presentation/public_store_page.dart';
 import '../../features/subscription/presentation/public_plans_page.dart';
 import '../../features/subscription/presentation/subscription_page.dart';
@@ -86,8 +92,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!auth.isAuthenticated && location == '/reset-password') {
         return '/sign-in';
       }
-      if (!auth.isAuthenticated && !isPublic) return '/sign-in';
+      if (!auth.isAuthenticated && !isPublic) {
+        final from = state.uri.toString();
+        if (from.isNotEmpty && from != '/' && !from.startsWith('/sign-in')) {
+          return '/sign-in?from=${Uri.encodeQueryComponent(from)}';
+        }
+        return '/sign-in';
+      }
       if (auth.isAuthenticated && isAuthRoute) return '/';
+      if (auth.isAuthenticated &&
+          (location == '/admin' || location.startsWith('/admin/')) &&
+          auth.user?.isPlatformAdmin != true) {
+        return '/';
+      }
       return null;
     },
     routes: [
@@ -114,6 +131,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/planos',
         builder: (context, state) => const PublicPlansPage(),
+      ),
+      GoRoute(
+        path: '/loja/:slug/produto/:productId',
+        builder: (context, state) => PublicProductPage(
+          slug: state.pathParameters['slug']!,
+          productId: state.pathParameters['productId']!,
+        ),
       ),
       GoRoute(
         path: '/loja/:slug',
@@ -219,6 +243,31 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/repasses',
             builder: (context, state) => const MarketplacePage(),
+          ),
+          GoRoute(
+            path: '/repasses/:id',
+            builder: (context, state) =>
+                MarketplaceProductPage(productId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: '/propostas',
+            builder: (context, state) => const ProposalsPage(),
+          ),
+          GoRoute(
+            path: '/propostas/nova',
+            builder: (context, state) => ProposalFormPage(
+              productId: state.uri.queryParameters['produto'] ?? '',
+            ),
+          ),
+          GoRoute(
+            path: '/propostas/:id/contraproposta',
+            builder: (context, state) =>
+                CounterProposalPage(proposalId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: '/propostas/:id',
+            builder: (context, state) =>
+                ProposalDetailPage(proposalId: state.pathParameters['id']!),
           ),
           GoRoute(
             path: '/fornecedores',

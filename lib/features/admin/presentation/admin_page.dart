@@ -3657,48 +3657,18 @@ class _AdminWebhooksTab extends ConsumerWidget {
                         subtitle: Text(
                           '${_date(event.createdAt)}${event.error == null ? '' : ' · ${event.error}'}',
                         ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            StatusBadge(
-                              label: event.processedAt != null
-                                  ? 'Processado'
-                                  : event.error != null
-                                  ? 'Erro'
-                                  : 'Pendente',
-                              tone: event.processedAt != null
-                                  ? BadgeTone.success
-                                  : event.error != null
-                                  ? BadgeTone.danger
-                                  : BadgeTone.warning,
-                              compact: true,
-                            ),
-                            IconButton(
-                              tooltip: 'Excluir evento',
-                              onPressed: () async {
-                                final repo = ref.read(adminRepositoryProvider);
-                                if (repo == null) return;
-                                final confirmed = await ConfirmDialog.show(
-                                  context,
-                                  title: 'Excluir evento?',
-                                  message:
-                                      'O evento ${event.eventId} será removido permanentemente.',
-                                  confirmLabel: 'Excluir',
-                                  destructive: true,
-                                );
-                                if (!confirmed) return;
-                                await repo.deleteWebhook(event.id);
-                                ref.invalidate(adminWebhooksProvider);
-                                if (context.mounted) {
-                                  AppSnackbar.success(
-                                    context,
-                                    'Evento excluído.',
-                                  );
-                                }
-                              },
-                              icon: const Icon(LucideIcons.trash2, size: 17),
-                            ),
-                          ],
+                        trailing: StatusBadge(
+                          label: event.processedAt != null
+                              ? 'Processado'
+                              : event.error != null
+                              ? 'Erro'
+                              : 'Pendente',
+                          tone: event.processedAt != null
+                              ? BadgeTone.success
+                              : event.error != null
+                              ? BadgeTone.danger
+                              : BadgeTone.warning,
+                          compact: true,
                         ),
                       );
                     }).toList(),
@@ -3770,36 +3740,9 @@ class _AdminAuditTabState extends ConsumerState<_AdminAuditTab> {
                       subtitle: Text(
                         '${entry.entityId ?? '-'} · ${_date(entry.createdAt)}',
                       ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: 'Excluir registro',
-                            onPressed: () async {
-                              final repo = ref.read(adminRepositoryProvider);
-                              if (repo == null) return;
-                              final confirmed = await ConfirmDialog.show(
-                                context,
-                                title: 'Excluir registro de auditoria?',
-                                message:
-                                    'O registro será removido permanentemente. A exclusão será auditada.',
-                                confirmLabel: 'Excluir',
-                                destructive: true,
-                              );
-                              if (!confirmed) return;
-                              await repo.deleteAuditEntry(entry.id);
-                              ref.invalidate(adminAuditProvider);
-                              if (context.mounted) {
-                                AppSnackbar.success(
-                                  context,
-                                  'Registro excluído.',
-                                );
-                              }
-                            },
-                            icon: const Icon(LucideIcons.trash2, size: 16),
-                          ),
-                          const Icon(LucideIcons.chevronRight, size: 16),
-                        ],
+                      trailing: const Icon(
+                        LucideIcons.chevronRight,
+                        size: 16,
                       ),
                       onTap: () => showDialog<void>(
                         context: context,
@@ -3908,16 +3851,16 @@ class _AdminIntegrationsTab extends ConsumerWidget {
                 ),
                 const Divider(height: 20),
                 _IntegrationRow(
-                  name: 'Radar Facebook (RapidAPI grA�tis)',
+                  name: 'Radar Facebook (RapidAPI grátis)',
                   description:
-                      'RAPIDAPI_KEY + actor Facebook (200 chamadas/mA�s grA�tis)',
+                      'RAPIDAPI_KEY + actor Facebook (200 chamadas/mês grátis)',
                   configured: status.facebookConfigured,
                 ),
                 const Divider(height: 20),
                 _IntegrationRow(
                   name: 'Radar Mercado Livre (API oficial)',
                   description:
-                      'MERCADOLIVRE_CLIENT_ID/SECRET ou ACCESS_TOKEN (grA�tis)',
+                      'MERCADOLIVRE_CLIENT_ID/SECRET ou ACCESS_TOKEN (grátis)',
                   configured: status.mercadoLivreConfigured,
                 ),
                 const Divider(height: 20),
@@ -3979,8 +3922,8 @@ Future<void> showAdminSecretsDialog(BuildContext context, WidgetRef ref) async {
     'APIFY_TOKEN': 'Apify token (legado)',
     'OLX_ACTOR_ID': 'Actor ID da OLX (legado Apify)',
     'FACEBOOK_ACTOR_ID': 'Actor ID do Facebook (legado Apify)',
-    'MERCADOLIVRE_CLIENT_ID': 'Mercado Livre client ID (Radar grA�tis)',
-    'MERCADOLIVRE_CLIENT_SECRET': 'Mercado Livre client secret (Radar grA�tis)',
+    'MERCADOLIVRE_CLIENT_ID': 'Mercado Livre client ID (Radar grátis)',
+    'MERCADOLIVRE_CLIENT_SECRET': 'Mercado Livre client secret (Radar grátis)',
     'MERCADOLIVRE_ACCESS_TOKEN': 'Mercado Livre access token (opcional)',
     'KIWIFY_WEBHOOK_TOKEN': 'Kiwify webhook token',
     'KIWIFY_CLIENT_SECRET': 'Kiwify client secret',

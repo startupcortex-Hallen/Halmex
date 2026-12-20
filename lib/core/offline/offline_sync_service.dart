@@ -155,31 +155,35 @@ class OfflineSyncService {
     for (final entry in entries) {
       try {
         final payload = jsonDecode(entry.payload) as Map<String, dynamic>;
-        switch (entry.entity) {
-          case 'product':
-            if (entry.action == 'delete') {
-              await remote.deleteProduct(payload['id'] as String);
-            } else {
-              await remote.saveProduct(Product.fromMap(payload));
-            }
-          case 'sale':
-            final items = (payload['items'] as List<dynamic>? ?? [])
-                .map((item) => SaleItem.fromMap(Map<String, dynamic>.from(item as Map)))
-                .toList();
-            await remote.saveSale(Sale.fromMap(payload, items: items));
-          case 'fiado':
-            if (entry.action == 'payment') {
-              await remote.registerFiadoPayment(
-                payload['fiado_id'] as String,
-                (payload['amount_cents'] as num).toInt(),
-              );
-            } else {
-              final installments = (payload['installments'] as List<dynamic>? ?? [])
-                  .map((item) => FiadoInstallment.fromMap(Map<String, dynamic>.from(item as Map)))
+        // Sem fila offline durante o replay: falha de rede precisa propagar
+        // para aplicar o backoff em vez de re-enfileirar a mesma mutacao.
+        await remote.withoutOfflineQueue(() async {
+          switch (entry.entity) {
+            case 'product':
+              if (entry.action == 'delete') {
+                await remote.deleteProduct(payload['id'] as String);
+              } else {
+                await remote.saveProduct(Product.fromMap(payload));
+              }
+            case 'sale':
+              final items = (payload['items'] as List<dynamic>? ?? [])
+                  .map((item) => SaleItem.fromMap(Map<String, dynamic>.from(item as Map)))
                   .toList();
-              await remote.saveFiado(Fiado.fromMap(payload, installments: installments));
-            }
-        }
+              await remote.saveSale(Sale.fromMap(payload, items: items));
+            case 'fiado':
+              if (entry.action == 'payment') {
+                await remote.registerFiadoPayment(
+                  payload['fiado_id'] as String,
+                  (payload['amount_cents'] as num).toInt(),
+                );
+              } else {
+                final installments = (payload['installments'] as List<dynamic>? ?? [])
+                    .map((item) => FiadoInstallment.fromMap(Map<String, dynamic>.from(item as Map)))
+                    .toList();
+                await remote.saveFiado(Fiado.fromMap(payload, installments: installments));
+              }
+          }
+        });
         await _db.removeOutbox(entry.id);
         synced++;
       } catch (_) {

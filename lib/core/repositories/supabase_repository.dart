@@ -13,9 +13,12 @@ import '../models/dashboard_stats.dart';
 import '../models/fiado.dart';
 import '../models/imei_validation.dart';
 import '../models/marketplace_listing.dart';
+import '../models/negotiation_target.dart';
 import '../models/notification_item.dart';
 import '../models/plan.dart';
 import '../models/product.dart';
+import '../models/product_negotiation.dart';
+import '../models/product_proposal.dart';
 import '../models/radar.dart';
 import '../models/sale.dart';
 import '../models/service_order.dart';
@@ -26,7 +29,8 @@ import '../models/warranty.dart';
 import 'app_repository.dart';
 
 class SupabaseRepository implements AppRepository {
-  SupabaseRepository(this._client, {OfflineSyncService? offline}) : _offline = offline;
+  SupabaseRepository(this._client, {OfflineSyncService? offline})
+    : _offline = offline;
 
   final SupabaseClient _client;
   final OfflineSyncService? _offline;
@@ -34,21 +38,60 @@ class SupabaseRepository implements AppRepository {
   Store? _store;
   List<Product>? _productCache;
   List<Sale>? _saleCache;
+  bool _offlineQueueSuppressed = false;
 
   String get _userId {
     final user = _client.auth.currentUser;
-    if (user == null) throw const AppException('Sessão expirada. Entre novamente.');
+    if (user == null) {
+      throw const AppException('Sessão expirada. Entre novamente.');
+    }
     return user.id;
   }
 
   String? get _userIdOrNull => _client.auth.currentUser?.id;
 
+  @override
+  Future<T> withoutOfflineQueue<T>(Future<T> Function() action) async {
+    final previous = _offlineQueueSuppressed;
+    _offlineQueueSuppressed = true;
+    try {
+      return await action();
+    } finally {
+      _offlineQueueSuppressed = previous;
+    }
+  }
+
+  bool get _canQueueOffline => !_offlineQueueSuppressed && _offline != null;
+
   Future<Store> _ensureStore() async {
     if (_store != null) return _store!;
+    final userId = _userId;
+
+    // Primeiro tenta pelo vinculo de equipe (store_members), depois pela posse.
+    final membership = await _client
+        .from('store_members')
+        .select('store_id')
+        .eq('user_id', userId)
+        .order('created_at', ascending: true)
+        .limit(1)
+        .maybeSingle();
+    if (membership != null) {
+      final row = await _client
+          .from('stores')
+          .select()
+          .eq('id', membership['store_id'] as String)
+          .isFilter('deleted_at', null)
+          .maybeSingle();
+      if (row != null) {
+        _store = Store.fromMap(row);
+        return _store!;
+      }
+    }
+
     final existing = await _client
         .from('stores')
         .select()
-        .eq('owner_id', _userId)
+        .eq('owner_id', userId)
         .isFilter('deleted_at', null)
         .limit(1)
         .maybeSingle();
@@ -95,7 +138,8 @@ class SupabaseRepository implements AppRepository {
       if (payload == null) throw const AppException('Loja não encontrada.');
     } catch (error) {
       if (error is AppException) rethrow;
-      // Fallback for projects that have not applied the storefront migration.
+      // Fallback apenas quando a RPC ainda nao existe (projeto sem migration).
+      if (!_isMissingFunction(error)) rethrow;
     }
 
     final row = await _client
@@ -123,8 +167,9 @@ class SupabaseRepository implements AppRepository {
       return rows
           .map((e) => Product.fromMap(Map<String, dynamic>.from(e as Map)))
           .toList();
-    } catch (_) {
-      // Fallback for projects that have not applied the storefront migration.
+    } catch (error) {
+      // Fallback apenas quando a RPC ainda nao existe (projeto sem migration).
+      if (!_isMissingFunction(error)) rethrow;
     }
 
     final store = await getPublicStore(slug);
@@ -133,13 +178,18 @@ class SupabaseRepository implements AppRepository {
         .select(
           'id,store_id,name,description,category,image_url,image_urls,condition,'
           'price_cents,stock_quantity,status,brand,model,storage,ram,battery_health,'
-          'dual_sim,location,created_at',
+          'dual_sim,location,negotiation_mode,trade_min_cash_cents,'
+          'trade_accept_same_category,trade_accept_other_categories,'
+          'trade_accepted_categories,trade_accept_custom_proposals,trade_notes,'
+          'created_at',
         )
         .eq('store_id', store.id)
         .eq('status', 'AVAILABLE')
         .isFilter('deleted_at', null)
         .order('created_at', ascending: false);
-    return rows.map((e) => Product.fromMap(Map<String, dynamic>.from(e))).toList();
+    return rows
+        .map((e) => Product.fromMap(Map<String, dynamic>.from(e)))
+        .toList();
   }
 
   @override
@@ -150,11 +200,17 @@ class SupabaseRepository implements AppRepository {
         .eq('store_id', storeId)
         .order('sort_order')
         .order('created_at');
-    return rows.map((row) => StorePhoto.fromMap(Map<String, dynamic>.from(row))).toList();
+    return rows
+        .map((row) => StorePhoto.fromMap(Map<String, dynamic>.from(row)))
+        .toList();
   }
 
   @override
-  Future<void> addStorePhoto(String storeId, {required String url, String? storagePath}) async {
+  Future<void> addStorePhoto(
+    String storeId, {
+    required String url,
+    String? storagePath,
+  }) async {
     await _client.from('store_photos').insert({
       'store_id': storeId,
       'url': url,
@@ -182,7 +238,9 @@ class SupabaseRepository implements AppRepository {
       return List.unmodifiable(_productCache!);
     } catch (error) {
       final userId = _userIdOrNull;
-      final cached = userId == null ? null : await _offline?.cachedProducts(userId);
+      final cached = userId == null
+          ? null
+          : await _offline?.cachedProducts(userId);
       if (cached != null && cached.isNotEmpty) return cached;
       rethrow;
     }
@@ -202,7 +260,9 @@ class SupabaseRepository implements AppRepository {
 
   @override
   Future<Product> saveProduct(Product product) async {
-    final localProduct = product.id.isEmpty ? product.copyWith(id: _uuid.v4()) : product;
+    final localProduct = product.id.isEmpty
+        ? product.copyWith(id: _uuid.v4())
+        : product;
     try {
       await _ensureStore();
       final payload = localProduct.toMap()
@@ -217,8 +277,8 @@ class SupabaseRepository implements AppRepository {
       _productCache = null;
       return Product.fromMap(saved);
     } catch (error) {
-      if (isNetworkError(error) && _offline != null) {
-        await _offline.enqueueProductSave(_userId, localProduct);
+      if (isNetworkError(error) && _canQueueOffline) {
+        await _offline!.enqueueProductSave(_userId, localProduct);
         return localProduct;
       }
       rethrow;
@@ -236,8 +296,8 @@ class SupabaseRepository implements AppRepository {
           .eq('id', id);
       _productCache = null;
     } catch (error) {
-      if (isNetworkError(error) && _offline != null) {
-        await _offline.enqueueProductDelete(_userId, id);
+      if (isNetworkError(error) && _canQueueOffline) {
+        await _offline!.enqueueProductDelete(_userId, id);
         return;
       }
       rethrow;
@@ -257,8 +317,11 @@ class SupabaseRepository implements AppRepository {
       'gif' => 'image/gif',
       _ => 'image/jpeg',
     };
-    final path = '$_storeId/products/$productId-${DateTime.now().millisecondsSinceEpoch}.$extension';
-    await _client.storage.from('product-images').uploadBinary(
+    final path =
+        '$_storeId/products/$productId-${DateTime.now().millisecondsSinceEpoch}.$extension';
+    await _client.storage
+        .from('product-images')
+        .uploadBinary(
           path,
           bytes,
           fileOptions: FileOptions(contentType: contentType, upsert: true),
@@ -280,7 +343,9 @@ class SupabaseRepository implements AppRepository {
       _ => 'image/jpeg',
     };
     final path = '$storeId/$filename';
-    await _client.storage.from('store-assets').uploadBinary(
+    await _client.storage
+        .from('store-assets')
+        .uploadBinary(
           path,
           bytes,
           fileOptions: FileOptions(contentType: contentType, upsert: true),
@@ -296,8 +361,10 @@ class SupabaseRepository implements AppRepository {
           .from('sales')
           .select('*, sale_items(*)')
           .eq('store_id', _storeId);
-      if (from != null) query = query.gte('sold_at', from.toUtc().toIso8601String());
-      if (to != null) query = query.lte('sold_at', to.toUtc().toIso8601String());
+      if (from != null)
+        query = query.gte('sold_at', from.toUtc().toIso8601String());
+      if (to != null)
+        query = query.lte('sold_at', to.toUtc().toIso8601String());
       final rows = await query.order('sold_at', ascending: false);
       _saleCache = rows.map((row) {
         final items = (row['sale_items'] as List<dynamic>? ?? [])
@@ -309,8 +376,9 @@ class SupabaseRepository implements AppRepository {
       return List.unmodifiable(_saleCache!);
     } catch (error) {
       final userId = _userIdOrNull;
-      final cached =
-          userId == null ? null : await _offline?.cachedSales(userId, from: from, to: to);
+      final cached = userId == null
+          ? null
+          : await _offline?.cachedSales(userId, from: from, to: to);
       if (cached != null && cached.isNotEmpty) return cached;
       rethrow;
     }
@@ -318,7 +386,8 @@ class SupabaseRepository implements AppRepository {
 
   @override
   Future<Sale> saveSale(Sale sale) async {
-    final clientMutationId = (sale.clientMutationId == null || sale.clientMutationId!.isEmpty)
+    final clientMutationId =
+        (sale.clientMutationId == null || sale.clientMutationId!.isEmpty)
         ? _uuid.v4()
         : sale.clientMutationId!;
     final localSale = sale.copyWith(clientMutationId: clientMutationId);
@@ -328,7 +397,9 @@ class SupabaseRepository implements AppRepository {
         'create_sale',
         params: {
           'p_store_id': _storeId,
-          'p_customer_id': localSale.customerId.isEmpty ? null : localSale.customerId,
+          'p_customer_id': localSale.customerId.isEmpty
+              ? null
+              : localSale.customerId,
           'p_customer_name': localSale.customerName,
           'p_customer_phone': localSale.customerPhone,
           'p_payment_type': localSale.paymentType.value,
@@ -340,14 +411,16 @@ class SupabaseRepository implements AppRepository {
           'p_sold_at': localSale.soldAt.toUtc().toIso8601String(),
           'p_client_mutation_id': clientMutationId,
           'p_items': localSale.items
-              .map((e) => {
-                    'product_id': e.productId,
-                    'product_name': e.productName,
-                    'quantity': e.quantity,
-                    'unit_price_cents': e.unitPriceCents,
-                    'unit_cost_cents': e.unitCostCents,
-                    'image_url': e.imageUrl,
-                  })
+              .map(
+                (e) => {
+                  'product_id': e.productId,
+                  'product_name': e.productName,
+                  'quantity': e.quantity,
+                  'unit_price_cents': e.unitPriceCents,
+                  'unit_cost_cents': e.unitCostCents,
+                  'image_url': e.imageUrl,
+                },
+              )
               .toList(),
         },
       );
@@ -355,8 +428,8 @@ class SupabaseRepository implements AppRepository {
       _productCache = null;
       return Sale.fromMap(result, items: localSale.items);
     } catch (error) {
-      if (isNetworkError(error) && _offline != null) {
-        await _offline.enqueueSale(_userId, localSale);
+      if (isNetworkError(error) && _canQueueOffline) {
+        await _offline!.enqueueSale(_userId, localSale);
         return localSale;
       }
       rethrow;
@@ -371,22 +444,33 @@ class SupabaseRepository implements AppRepository {
           .from('fiados')
           .select('*, fiado_installments(*)')
           .eq('store_id', _storeId);
-      if (from != null) query = query.gte('created_at', from.toUtc().toIso8601String());
-      if (to != null) query = query.lte('created_at', to.toUtc().toIso8601String());
+      if (from != null)
+        query = query.gte('created_at', from.toUtc().toIso8601String());
+      if (to != null)
+        query = query.lte('created_at', to.toUtc().toIso8601String());
       final rows = await query.order('created_at', ascending: false);
       final list = rows.map((row) {
-        final installments = (row['fiado_installments'] as List<dynamic>? ?? [])
-            .map((e) => FiadoInstallment.fromMap(Map<String, dynamic>.from(e as Map)))
-            .toList()
-          ..sort((a, b) => a.number.compareTo(b.number));
-        return Fiado.fromMap(Map<String, dynamic>.from(row), installments: installments);
+        final installments =
+            (row['fiado_installments'] as List<dynamic>? ?? [])
+                .map(
+                  (e) => FiadoInstallment.fromMap(
+                    Map<String, dynamic>.from(e as Map),
+                  ),
+                )
+                .toList()
+              ..sort((a, b) => a.number.compareTo(b.number));
+        return Fiado.fromMap(
+          Map<String, dynamic>.from(row),
+          installments: installments,
+        );
       }).toList();
       await _offline?.cacheFiados(_userId, list);
       return list;
     } catch (error) {
       final userId = _userIdOrNull;
-      final cached =
-          userId == null ? null : await _offline?.cachedFiados(userId, from: from, to: to);
+      final cached = userId == null
+          ? null
+          : await _offline?.cachedFiados(userId, from: from, to: to);
       if (cached != null && cached.isNotEmpty) return cached;
       rethrow;
     }
@@ -401,7 +485,11 @@ class SupabaseRepository implements AppRepository {
         ..['id'] = local.id
         ..['store_id'] = _storeId
         ..['updated_at'] = DateTime.now().toUtc().toIso8601String();
-      final saved = await _client.from('fiados').upsert(payload).select().single();
+      final saved = await _client
+          .from('fiados')
+          .upsert(payload)
+          .select()
+          .single();
       if (local.installments.isNotEmpty) {
         final rows = local.installments
             .map((e) => e.toMap()..['fiado_id'] = local.id)
@@ -410,8 +498,8 @@ class SupabaseRepository implements AppRepository {
       }
       return Fiado.fromMap(saved, installments: local.installments);
     } catch (error) {
-      if (isNetworkError(error) && _offline != null) {
-        await _offline.enqueueFiado(_userId, local);
+      if (isNetworkError(error) && _canQueueOffline) {
+        await _offline!.enqueueFiado(_userId, local);
         return local;
       }
       rethrow;
@@ -419,7 +507,11 @@ class SupabaseRepository implements AppRepository {
   }
 
   @override
-  Future<void> registerFiadoPayment(String fiadoId, int amountCents, {DateTime? paidAt}) async {
+  Future<void> registerFiadoPayment(
+    String fiadoId,
+    int amountCents, {
+    DateTime? paidAt,
+  }) async {
     try {
       await _ensureStore();
       await _client.rpc(
@@ -432,8 +524,8 @@ class SupabaseRepository implements AppRepository {
         },
       );
     } catch (error) {
-      if (isNetworkError(error) && _offline != null) {
-        await _offline.enqueueFiadoPayment(_userId, fiadoId, amountCents);
+      if (isNetworkError(error) && _canQueueOffline) {
+        await _offline!.enqueueFiadoPayment(_userId, fiadoId, amountCents);
         return;
       }
       rethrow;
@@ -459,19 +551,30 @@ class SupabaseRepository implements AppRepository {
       ..['store_id'] = _storeId
       ..['id'] = order.id.isEmpty ? _uuid.v4() : order.id
       ..['updated_at'] = DateTime.now().toUtc().toIso8601String();
-    final saved = await _client.from('service_orders').upsert(payload).select().single();
+    final saved = await _client
+        .from('service_orders')
+        .upsert(payload)
+        .select()
+        .single();
     return ServiceOrder.fromMap(saved);
   }
 
   @override
-  Future<void> updateServiceOrderStatus(String id, ServiceOrderStatus status) async {
+  Future<void> updateServiceOrderStatus(
+    String id,
+    ServiceOrderStatus status,
+  ) async {
     await _ensureStore();
-    await _client.from('service_orders').update({
-      'status': status.value,
-      'delivered_at': status == ServiceOrderStatus.delivered
-          ? DateTime.now().toUtc().toIso8601String()
-          : null,
-    }).eq('store_id', _storeId).eq('id', id);
+    await _client
+        .from('service_orders')
+        .update({
+          'status': status.value,
+          'delivered_at': status == ServiceOrderStatus.delivered
+              ? DateTime.now().toUtc().toIso8601String()
+              : null,
+        })
+        .eq('store_id', _storeId)
+        .eq('id', id);
   }
 
   @override
@@ -492,7 +595,11 @@ class SupabaseRepository implements AppRepository {
       ..['store_id'] = _storeId
       ..['id'] = warranty.id.isEmpty ? _uuid.v4() : warranty.id
       ..['updated_at'] = DateTime.now().toUtc().toIso8601String();
-    final saved = await _client.from('warranties').upsert(payload).select().single();
+    final saved = await _client
+        .from('warranties')
+        .upsert(payload)
+        .select()
+        .single();
     return Warranty.fromMap(saved);
   }
 
@@ -502,11 +609,17 @@ class SupabaseRepository implements AppRepository {
     required String filename,
   }) async {
     await _ensureStore();
-    final path = '$_storeId/${DateTime.now().millisecondsSinceEpoch}-$filename.pdf';
-    await _client.storage.from('documents').uploadBinary(
+    final path =
+        '$_storeId/${DateTime.now().millisecondsSinceEpoch}-$filename.pdf';
+    await _client.storage
+        .from('documents')
+        .uploadBinary(
           path,
           bytes,
-          fileOptions: const FileOptions(contentType: 'application/pdf', upsert: false),
+          fileOptions: const FileOptions(
+            contentType: 'application/pdf',
+            upsert: false,
+          ),
         );
     return path;
   }
@@ -547,7 +660,9 @@ class SupabaseRepository implements AppRepository {
       final counts = map['opportunities'];
       if (counts is List && counts.isNotEmpty && counts.first is Map) {
         map['opportunities_count'] =
-            (Map<String, dynamic>.from(counts.first)['count'] as num?)?.toInt() ?? 0;
+            (Map<String, dynamic>.from(counts.first)['count'] as num?)
+                ?.toInt() ??
+            0;
       }
       return RadarSearch.fromMap(map);
     }).toList();
@@ -575,14 +690,22 @@ class SupabaseRepository implements AppRepository {
       ..['store_id'] = _storeId
       ..['id'] = search.id.isEmpty ? _uuid.v4() : search.id
       ..['updated_at'] = DateTime.now().toUtc().toIso8601String();
-    final saved = await _client.from('radar_searches').upsert(payload).select().single();
+    final saved = await _client
+        .from('radar_searches')
+        .upsert(payload)
+        .select()
+        .single();
     return RadarSearch.fromMap(saved);
   }
 
   @override
   Future<void> toggleSearch(String id, bool active) async {
     await _ensureStore();
-    await _client.from('radar_searches').update({'active': active}).eq('store_id', _storeId).eq('id', id);
+    await _client
+        .from('radar_searches')
+        .update({'active': active})
+        .eq('store_id', _storeId)
+        .eq('id', id);
   }
 
   @override
@@ -593,8 +716,16 @@ class SupabaseRepository implements AppRepository {
         .update({'deleted_at': DateTime.now().toUtc().toIso8601String()})
         .eq('store_id', _storeId)
         .eq('id', id);
-    await _client.from('opportunities').delete().eq('store_id', _storeId).eq('search_id', id);
-    await _client.from('search_runs').delete().eq('store_id', _storeId).eq('search_id', id);
+    await _client
+        .from('opportunities')
+        .delete()
+        .eq('store_id', _storeId)
+        .eq('search_id', id);
+    await _client
+        .from('search_runs')
+        .delete()
+        .eq('store_id', _storeId)
+        .eq('search_id', id);
   }
 
   @override
@@ -615,11 +746,16 @@ class SupabaseRepository implements AppRepository {
     final rows = await query.order('found_at', ascending: false);
     final opportunities = rows.map((e) => Opportunity.fromMap(e)).toList();
     if (city.isEmpty) return opportunities;
-    return opportunities.where((item) => _locationMatchesCity(item.location, city)).toList();
+    return opportunities
+        .where((item) => _locationMatchesCity(item.location, city))
+        .toList();
   }
 
   @override
-  Future<void> updateOpportunityStatus(String id, OpportunityStatus status) async {
+  Future<void> updateOpportunityStatus(
+    String id,
+    OpportunityStatus status,
+  ) async {
     await _ensureStore();
     await _client
         .from('opportunities')
@@ -650,7 +786,10 @@ class SupabaseRepository implements AppRepository {
       params: {'p_limit': 100, 'p_offset': 0},
     );
     return rows
-        .map((row) => MarketplaceListing.fromMap(Map<String, dynamic>.from(row as Map)))
+        .map(
+          (row) =>
+              MarketplaceListing.fromMap(Map<String, dynamic>.from(row as Map)),
+        )
         .toList();
   }
 
@@ -679,14 +818,214 @@ class SupabaseRepository implements AppRepository {
   }
 
   @override
+  Future<NegotiationTarget?> getNegotiationTarget(String productId) async {
+    if (productId.trim().isEmpty) return null;
+    final payload = await _client.rpc<dynamic>(
+      'product_negotiation_detail',
+      params: {'p_product_id': productId},
+    );
+    if (payload is Map) {
+      return NegotiationTarget.fromMap(Map<String, dynamic>.from(payload));
+    }
+    return null;
+  }
+
+  @override
+  Future<List<ProductProposal>> getProposals() async {
+    final rows = await _client
+        .from('product_proposals')
+        .select()
+        .order('created_at', ascending: false)
+        .limit(300);
+    return rows
+        .map((row) => ProductProposal.fromMap(Map<String, dynamic>.from(row)))
+        .toList();
+  }
+
+  @override
+  Future<ProductProposal?> getProposal(String id) async {
+    final row = await _client
+        .from('product_proposals')
+        .select()
+        .eq('id', id)
+        .maybeSingle();
+    return row == null
+        ? null
+        : ProductProposal.fromMap(Map<String, dynamic>.from(row));
+  }
+
+  @override
+  Future<ProposalThread?> getProposalThread(String proposalId) async {
+    final seed = await getProposal(proposalId);
+    if (seed == null) return null;
+    final threadId = seed.effectiveThreadId;
+    final proposalRows = await _client
+        .from('product_proposals')
+        .select()
+        .eq('thread_id', threadId)
+        .order('offer_round', ascending: true)
+        .order('created_at', ascending: true);
+    final proposals = proposalRows
+        .map((row) => ProductProposal.fromMap(Map<String, dynamic>.from(row)))
+        .toList();
+    List<ProductProposalEvent> events = const [];
+    try {
+      final eventRows = await _client
+          .from('product_proposal_events')
+          .select()
+          .eq('thread_id', threadId)
+          .order('created_at', ascending: true);
+      events = eventRows
+          .map(
+            (row) =>
+                ProductProposalEvent.fromMap(Map<String, dynamic>.from(row)),
+          )
+          .toList();
+    } catch (_) {
+      // Historico indisponivel nao deve impedir a visualizacao da thread.
+    }
+    if (proposals.isEmpty) return null;
+    return ProposalThread(proposals: proposals, events: events);
+  }
+
+  Map<String, dynamic> _proposalDraftParams(ProductProposalDraft draft) {
+    return {
+      'p_offer_type': draft.offerType.value,
+      'p_offered_product_id': draft.offerType.includesProduct
+          ? draft.offeredProductId
+          : null,
+      'p_offered_source': draft.offerType.includesProduct
+          ? draft.offeredSource?.value
+          : null,
+      'p_offered_name': draft.offerType.includesProduct
+          ? draft.offeredProductName
+          : '',
+      'p_offered_description': draft.offerType.includesProduct
+          ? draft.offeredProductDescription
+          : '',
+      'p_offered_category': draft.offerType.includesProduct
+          ? draft.offeredProductCategory
+          : null,
+      'p_offered_condition': draft.offerType.includesProduct
+          ? draft.offeredProductCondition
+          : 'Usado',
+      'p_offered_estimated_cents': draft.offerType.includesProduct
+          ? draft.offeredProductEstimatedCents
+          : 0,
+      'p_offered_image_urls': draft.offerType.includesProduct
+          ? draft.offeredProductImageUrls
+          : const <String>[],
+      'p_cash_cents': draft.offerType.includesCash ? draft.cashCents : 0,
+      'p_message': draft.message,
+    };
+  }
+
+  @override
+  Future<ProductProposal> submitProductProposal(
+    ProductProposalDraft draft,
+  ) async {
+    try {
+      final payload = await _client.rpc<dynamic>(
+        'submit_product_proposal',
+        params: {
+          'p_product_id': draft.productId,
+          ..._proposalDraftParams(draft),
+        },
+      );
+      if (payload is Map) {
+        return ProductProposal.fromMap(Map<String, dynamic>.from(payload));
+      }
+      throw const AppException('Não foi possível enviar a proposta.');
+    } catch (error) {
+      _throwNegotiationError(error);
+    }
+  }
+
+  @override
+  Future<ProductProposal> counterProductProposal({
+    required String proposalId,
+    required ProductProposalDraft draft,
+  }) async {
+    try {
+      final payload = await _client.rpc<dynamic>(
+        'counter_product_proposal',
+        params: {
+          'p_proposal_id': proposalId,
+          ..._proposalDraftParams(draft),
+        },
+      );
+      if (payload is Map) {
+        return ProductProposal.fromMap(Map<String, dynamic>.from(payload));
+      }
+      throw const AppException('Não foi possível enviar a contraproposta.');
+    } catch (error) {
+      _throwNegotiationError(error);
+    }
+  }
+
+  @override
+  Future<void> respondProductProposal(
+    String proposalId,
+    ProposalStatus status, {
+    String message = '',
+  }) async {
+    try {
+      await _client.rpc(
+        'respond_product_proposal',
+        params: {
+          'p_proposal_id': proposalId,
+          'p_status': status.value,
+          'p_message': message,
+        },
+      );
+    } catch (error) {
+      _throwNegotiationError(error);
+    }
+  }
+
+  @override
+  Future<void> cancelProductProposal(String proposalId) async {
+    try {
+      await _client.rpc(
+        'cancel_product_proposal',
+        params: {'p_proposal_id': proposalId},
+      );
+    } catch (error) {
+      _throwNegotiationError(error);
+    }
+  }
+
+  @override
+  Future<String> uploadProposalImage({
+    required Uint8List bytes,
+    required String extension,
+  }) async {
+    final userId = _userId;
+    final contentType = switch (extension.toLowerCase()) {
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      'gif' => 'image/gif',
+      _ => 'image/jpeg',
+    };
+    final path =
+        'proposals/$userId/${_uuid.v4()}-${DateTime.now().millisecondsSinceEpoch}.$extension';
+    await _client.storage
+        .from('product-images')
+        .uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(contentType: contentType, upsert: true),
+        );
+    return _client.storage.from('product-images').getPublicUrl(path);
+  }
+
+  @override
   Future<VipSupplierDirectory> getVipSupplierDirectory() async {
     final access = await _client.rpc<dynamic>('vip_suppliers_has_access');
     final hasAccess = access == true;
     final settingsRow = await _client
         .from(
-          hasAccess
-              ? 'vip_supplier_settings'
-              : 'vip_supplier_public_settings',
+          hasAccess ? 'vip_supplier_settings' : 'vip_supplier_public_settings',
         )
         .select()
         .limit(1)
@@ -739,8 +1078,11 @@ class SupabaseRepository implements AppRepository {
 
   @override
   Future<DashboardStats> getDashboard({DateTime? from, DateTime? to}) async {
-    final start = from ?? DateTime(DateTime.now().year, DateTime.now().month, 1);
-    final end = to ?? DateTime(DateTime.now().year, DateTime.now().month + 1, 0, 23, 59);
+    final start =
+        from ?? DateTime(DateTime.now().year, DateTime.now().month, 1);
+    final end =
+        to ??
+        DateTime(DateTime.now().year, DateTime.now().month + 1, 0, 23, 59);
     try {
       await _ensureStore();
       final result = await _client.rpc<Map<String, dynamic>>(
@@ -761,9 +1103,11 @@ class SupabaseRepository implements AppRepository {
         salesCount: (result['sales_count'] as num?)?.toInt() ?? 0,
         productsCount: (result['products_count'] as num?)?.toInt() ?? 0,
         openFiadoCents: (result['open_fiado_cents'] as num?)?.toInt() ?? 0,
-        openServiceOrders: (result['open_service_orders'] as num?)?.toInt() ?? 0,
+        openServiceOrders:
+            (result['open_service_orders'] as num?)?.toInt() ?? 0,
         activeWarranties: (result['active_warranties'] as num?)?.toInt() ?? 0,
-        opportunitiesCount: (result['opportunities_count'] as num?)?.toInt() ?? 0,
+        opportunitiesCount:
+            (result['opportunities_count'] as num?)?.toInt() ?? 0,
         periodStart: start,
         periodEnd: end,
       );
@@ -804,7 +1148,10 @@ class SupabaseRepository implements AppRepository {
   }
 
   @override
-  Future<List<ChartPoint>> getRevenueSeries({DateTime? from, DateTime? to}) async {
+  Future<List<ChartPoint>> getRevenueSeries({
+    DateTime? from,
+    DateTime? to,
+  }) async {
     final start = from ?? DateTime.now().subtract(const Duration(days: 6));
     final end = to ?? DateTime.now();
     final days = end.difference(start).inDays + 1;
@@ -812,7 +1159,12 @@ class SupabaseRepository implements AppRepository {
     return List.generate(days, (index) {
       final date = DateTime(start.year, start.month, start.day + index);
       final total = sales
-          .where((s) => s.soldAt.year == date.year && s.soldAt.month == date.month && s.soldAt.day == date.day)
+          .where(
+            (s) =>
+                s.soldAt.year == date.year &&
+                s.soldAt.month == date.month &&
+                s.soldAt.day == date.day,
+          )
           .fold(0, (sum, s) => sum + s.totalCents);
       return ChartPoint(label: '${date.day}', valueCents: total);
     });
@@ -858,6 +1210,7 @@ class SupabaseRepository implements AppRepository {
         'FIADO' => NotificationKind.fiado,
         'WARRANTY' => NotificationKind.warranty,
         'SERVICE_ORDER' => NotificationKind.serviceOrder,
+        'PROPOSAL' => NotificationKind.proposal,
         _ => NotificationKind.system,
       };
       return NotificationItem(
@@ -865,7 +1218,9 @@ class SupabaseRepository implements AppRepository {
         title: row['title'] as String? ?? '',
         body: row['body'] as String? ?? '',
         kind: kind,
-        createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? DateTime.now(),
+        createdAt:
+            DateTime.tryParse(row['created_at'] as String? ?? '') ??
+            DateTime.now(),
         read: row['read_at'] != null,
         actionUrl: row['action_url'] as String?,
       );
@@ -913,7 +1268,11 @@ class SupabaseRepository implements AppRepository {
 
   @override
   Future<List<Plan>> getPlans() async {
-    final rows = await _client.from('plans').select().eq('active', true).order('sort_order');
+    final rows = await _client
+        .from('plans')
+        .select()
+        .eq('active', true)
+        .order('sort_order');
     return rows.map((e) => Plan.fromMap(e)).toList();
   }
 
@@ -930,7 +1289,9 @@ class SupabaseRepository implements AppRepository {
         feature: map['feature'] as String? ?? '',
         used: (map['used'] as num?)?.toInt() ?? 0,
         limit: (map['limit'] as num?)?.toInt() ?? 0,
-        periodStart: DateTime.tryParse(map['period_start'] as String? ?? '') ?? DateTime.now(),
+        periodStart:
+            DateTime.tryParse(map['period_start'] as String? ?? '') ??
+            DateTime.now(),
       );
     }).toList();
   }
@@ -981,7 +1342,9 @@ class SupabaseRepository implements AppRepository {
       );
     } catch (error) {
       if (_isQuotaError(error)) {
-        throw const AppException('Sua cota de IA do mês acabou. Faça upgrade para continuar.');
+        throw const AppException(
+          'Sua cota de IA do mês acabou. Faça upgrade para continuar.',
+        );
       }
       final fallback = AssistantMessage(
         id: _uuid.v4(),
@@ -1018,7 +1381,10 @@ class SupabaseRepository implements AppRepository {
       await _ensureStore();
       final response = await _client.functions.invoke(
         'imei-validate',
-        body: {'store_id': _storeId, 'imei': imei.replaceAll(RegExp(r'\D'), '')},
+        body: {
+          'store_id': _storeId,
+          'imei': imei.replaceAll(RegExp(r'\D'), ''),
+        },
       );
       final data = Map<String, dynamic>.from(response.data as Map);
       return ImeiValidation(
@@ -1028,7 +1394,9 @@ class SupabaseRepository implements AppRepository {
       );
     } catch (error) {
       if (_isQuotaError(error)) {
-        throw const AppException('Sua cota de consultas de IMEI do mês acabou.');
+        throw const AppException(
+          'Sua cota de consultas de IMEI do mês acabou.',
+        );
       }
       final local = LocalAi.imei(imei);
       return ImeiValidation(
@@ -1091,15 +1459,11 @@ class SupabaseRepository implements AppRepository {
           );
     } catch (error) {
       if (_isQuotaError(error)) {
-        throw const AppException('Sua cota de IA do mês acabou. Faça upgrade para continuar.');
+        throw const AppException(
+          'Sua cota de IA do mês acabou. Faça upgrade para continuar.',
+        );
       }
-      return '${LocalAi.adCopy(
-        product: product,
-        condition: condition,
-        price: price,
-        platform: platform,
-        details: details,
-      )}\n\n(Geração local: o provedor de IA não respondeu.)';
+      return '${LocalAi.adCopy(product: product, condition: condition, price: price, platform: platform, details: details)}\n\n(Geração local: o provedor de IA não respondeu.)';
     }
   }
 
@@ -1112,7 +1476,9 @@ class SupabaseRepository implements AppRepository {
         .eq('store_id', _storeId)
         .order('created_at', ascending: false)
         .limit(100);
-    return rows.map((row) => AdGeneration.fromMap(Map<String, dynamic>.from(row))).toList();
+    return rows
+        .map((row) => AdGeneration.fromMap(Map<String, dynamic>.from(row)))
+        .toList();
   }
 
   @override
@@ -1134,7 +1500,11 @@ class SupabaseRepository implements AppRepository {
   @override
   Future<void> deleteAdGeneration(String id) async {
     await _ensureStore();
-    await _client.from('ai_generations').delete().eq('store_id', _storeId).eq('id', id);
+    await _client
+        .from('ai_generations')
+        .delete()
+        .eq('store_id', _storeId)
+        .eq('id', id);
   }
 
   @override
@@ -1154,6 +1524,81 @@ bool _isQuotaError(Object error) {
   if (error is FunctionException && error.status == 429) return true;
   final text = error.toString().toLowerCase();
   return text.contains('quota') || text.contains('cota');
+}
+
+bool _isMissingFunction(Object error) {
+  if (error is PostgrestException) {
+    final message = error.message.toLowerCase();
+    return error.code == 'PGRST202' ||
+        message.contains('could not find the function') ||
+        message.contains('schema cache');
+  }
+  return false;
+}
+
+Never _throwNegotiationError(Object error) {
+  if (error is AppException) throw error;
+  final text = error.toString();
+  if (text.contains('pending_proposal_exists')) {
+    throw const AppException(
+      'Você já tem uma proposta pendente para este produto. Aguarde a resposta ou cancele a atual.',
+    );
+  }
+  if (text.contains('proposal already answered')) {
+    throw const AppException('Esta proposta já foi respondida.');
+  }
+  if (text.contains('proposal not found')) {
+    throw const AppException('Proposta não encontrada.');
+  }
+  if (text.contains('minimum cash amount')) {
+    throw const AppException(
+      'O valor em dinheiro está abaixo do mínimo aceito pelo vendedor.',
+    );
+  }
+  if (text.contains('category is not accepted')) {
+    throw const AppException(
+      'O vendedor não aceita produtos dessa categoria na troca.',
+    );
+  }
+  if (text.contains('at least one photo')) {
+    throw const AppException(
+      'Adicione ao menos uma foto do produto oferecido.',
+    );
+  }
+  if (text.contains('seller counter must describe')) {
+    throw const AppException(
+      'Na contraproposta, descreva o produto que você espera receber.',
+    );
+  }
+  if (text.contains('cannot propose to your own product')) {
+    throw const AppException(
+      'Não é possível enviar proposta para o próprio produto.',
+    );
+  }
+  if (text.contains('only accepts cash') ||
+      text.contains('only accepts trade') ||
+      text.contains('requires trade plus cash')) {
+    throw const AppException(
+      'Este anúncio não aceita esse tipo de proposta.',
+    );
+  }
+  if (text.contains('product is not available') ||
+      text.contains('product not found') ||
+      text.contains('offered product is not available')) {
+    throw const AppException(
+      'Este produto não está mais disponível para negociação.',
+    );
+  }
+  if (text.contains('not allowed')) {
+    throw const AppException(
+      'Você não tem permissão para realizar esta ação.',
+    );
+  }
+  if (text.contains('invalid offer type') ||
+      text.contains('cash amount must be positive')) {
+    throw const AppException('Revise os valores da proposta e tente novamente.');
+  }
+  throw AppException(friendlyError(error));
 }
 
 String _normalizePlace(String value) {

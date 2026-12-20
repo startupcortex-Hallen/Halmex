@@ -60,6 +60,14 @@ class AppSidebar extends ConsumerWidget {
                   onNavigate: onNavigate,
                 ),
                 _NavItem(
+                  icon: LucideIcons.repeat2,
+                  label: 'Propostas',
+                  path: '/propostas',
+                  active: _active(location, '/propostas'),
+                  badge: 'NOVO',
+                  onNavigate: onNavigate,
+                ),
+                _NavItem(
                   icon: LucideIcons.shoppingCart,
                   label: 'Vendas',
                   path: '/vendas',

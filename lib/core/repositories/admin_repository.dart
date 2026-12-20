@@ -344,14 +344,6 @@ class AdminRepository {
     await _call('settings.delete', {'key': key});
   }
 
-  Future<void> deleteWebhook(String eventId) async {
-    await _call('webhooks.delete', {'event_id': eventId});
-  }
-
-  Future<void> deleteAuditEntry(String auditId) async {
-    await _call('audit.delete', {'audit_id': auditId});
-  }
-
   Future<void> setIntegrationSecret(String name, String value) async {
     await _call('integrations.set_secret', {'name': name, 'value': value});
   }

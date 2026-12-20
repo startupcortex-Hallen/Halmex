@@ -180,6 +180,7 @@ class _SubscriptionLockScreenState extends ConsumerState<SubscriptionLockScreen>
       await prefs.remove(pendingSignupProviderKey);
       await prefs.remove(pendingSignupAtKey);
       await prefs.remove(pendingSignupCheckoutUrlKey);
+      await prefs.remove(pendingSignupPasswordTokenKey);
     } catch (_) {
       // Best effort cleanup.
     }

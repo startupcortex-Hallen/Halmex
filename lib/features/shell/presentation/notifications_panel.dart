@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../core/models/notification_item.dart';
@@ -26,7 +27,9 @@ class _NotificationsPanel extends ConsumerWidget {
     final notifications = ref.watch(notificationsProvider);
     return SafeArea(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.78),
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.78,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -34,7 +37,11 @@ class _NotificationsPanel extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
               child: Row(
                 children: [
-                  Icon(LucideIcons.bell, size: 20, color: context.palette.primary),
+                  Icon(
+                    LucideIcons.bell,
+                    size: 20,
+                    color: context.palette.primary,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -44,7 +51,9 @@ class _NotificationsPanel extends ConsumerWidget {
                   ),
                   TextButton(
                     onPressed: () async {
-                      await ref.read(repositoryProvider).markAllNotificationsRead();
+                      await ref
+                          .read(repositoryProvider)
+                          .markAllNotificationsRead();
                       ref.invalidate(notificationsProvider);
                     },
                     child: const Text('Marcar todas'),
@@ -61,7 +70,9 @@ class _NotificationsPanel extends ConsumerWidget {
             Expanded(
               child: notifications.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (error, _) => Center(child: Text('Erro ao carregar notificações: $error')),
+                error: (error, _) => Center(
+                  child: Text('Erro ao carregar notificações: $error'),
+                ),
                 data: (items) {
                   if (items.isEmpty) {
                     return const EmptyState(
@@ -104,13 +115,16 @@ class _NotificationTile extends ConsumerWidget {
       NotificationKind.fiado => (LucideIcons.coins, palette.warning),
       NotificationKind.warranty => (LucideIcons.shield, palette.warning),
       NotificationKind.serviceOrder => (LucideIcons.wrench, palette.info),
+      NotificationKind.proposal => (LucideIcons.repeat2, palette.primary),
       NotificationKind.system => (LucideIcons.bell, palette.primary),
     };
 
     return Material(
       color: item.read
           ? Colors.transparent
-          : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+          : Theme.of(
+              context,
+            ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
       borderRadius: BorderRadius.circular(AppTokens.radiusMd),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
@@ -118,6 +132,12 @@ class _NotificationTile extends ConsumerWidget {
           if (!item.read) {
             await ref.read(repositoryProvider).markNotificationRead(item.id);
             ref.invalidate(notificationsProvider);
+          }
+          final action = item.actionUrl;
+          if (action != null && action.startsWith('/') && context.mounted) {
+            final router = GoRouter.of(context);
+            Navigator.of(context).pop();
+            router.go(action);
           }
         },
         child: Padding(
@@ -144,8 +164,11 @@ class _NotificationTile extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             item.title,
-                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                  color: Theme.of(context).colorScheme.onSurface,
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
                                 ),
                           ),
                         ),
@@ -161,11 +184,16 @@ class _NotificationTile extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(item.body, style: Theme.of(context).textTheme.bodySmall),
+                    Text(
+                      item.body,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                     const SizedBox(height: 6),
                     Text(
                       Formatters.dateTime(item.createdAt),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(fontSize: 10),
                     ),
                   ],
                 ),

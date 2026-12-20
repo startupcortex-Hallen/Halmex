@@ -25,6 +25,7 @@ class PaymentRepository {
       'store_name': storeName,
       'email': email,
       'password': password,
+      'password_token_supported': true,
       if (customerName != null && customerName.trim().isNotEmpty)
         'customer_name': customerName.trim(),
       if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
@@ -91,6 +92,7 @@ class PaymentRepository {
   Future<String> setSignupPassword({
     required String orderNsu,
     required String password,
+    String? passwordToken,
   }) async {
     try {
       final response = await _client.functions.invoke(
@@ -99,6 +101,8 @@ class PaymentRepository {
           'action': 'set_password',
           'order_nsu': orderNsu.trim(),
           'password': password,
+          if (passwordToken != null && passwordToken.trim().isNotEmpty)
+            'password_token': passwordToken.trim(),
         },
       );
       final data = response.data;

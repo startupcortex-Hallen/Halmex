@@ -44,6 +44,15 @@ async function verifyJwt(token: string, secret: string): Promise<Record<string, 
   }
 }
 
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let index = 0; index < a.length; index++) {
+    diff |= a.charCodeAt(index) ^ b.charCodeAt(index);
+  }
+  return diff === 0;
+}
+
 function basicAuthorized(req: Request): boolean {
   const user = (Deno.env.get('KINESCOPE_AUTH_BASIC_USER') ?? '').trim();
   const password = (Deno.env.get('KINESCOPE_AUTH_BASIC_PASSWORD') ?? '').trim();
@@ -54,7 +63,10 @@ function basicAuthorized(req: Request): boolean {
   try {
     const decoded = atob(authorization.slice(6));
     const separator = decoded.indexOf(':');
-    return decoded.slice(0, separator) === user && decoded.slice(separator + 1) === password;
+    if (separator < 0) return false;
+    const receivedUser = decoded.slice(0, separator);
+    const receivedPassword = decoded.slice(separator + 1);
+    return timingSafeEqual(receivedUser, user) && timingSafeEqual(receivedPassword, password);
   } catch (_) {
     return false;
   }

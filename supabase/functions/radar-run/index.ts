@@ -982,18 +982,32 @@ async function runSearch(service: any, search: any) {
   }
 }
 
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let index = 0; index < a.length; index++) {
+    diff |= a.charCodeAt(index) ^ b.charCodeAt(index);
+  }
+  return diff === 0;
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return errorResponse('Method not allowed', 405);
 
   try {
     const service = getServiceClient();
-    const schedulerSecret = req.headers.get('x-radar-secret');
-    const expectedSecret = Deno.env.get('RADAR_SCHEDULER_SECRET');
-    const isScheduler = Boolean(expectedSecret && schedulerSecret === expectedSecret);
+    const schedulerSecret = (req.headers.get('x-radar-secret') ?? '').trim();
+    const expectedSecret = (Deno.env.get('RADAR_SCHEDULER_SECRET') ?? '').trim();
+    const isScheduler = Boolean(
+      expectedSecret && schedulerSecret && timingSafeEqual(schedulerSecret, expectedSecret),
+    );
     const body = await req.json().catch(() => ({}));
 
     if (body?.action === 'sources') {
+      if (!isScheduler) {
+        await requireUser(req);
+      }
       return jsonResponse({ sources: Array.from(configuredSources()) });
     }
 

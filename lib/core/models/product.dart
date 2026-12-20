@@ -1,12 +1,14 @@
+import 'product_negotiation.dart';
+
 enum ProductStatus { available, reserved, unavailable, sold }
 
 extension ProductStatusX on ProductStatus {
   String get label => switch (this) {
-        ProductStatus.available => 'Disponível',
-        ProductStatus.reserved => 'Reservado',
-        ProductStatus.unavailable => 'Indisponível',
-        ProductStatus.sold => 'Vendido',
-      };
+    ProductStatus.available => 'Disponível',
+    ProductStatus.reserved => 'Reservado',
+    ProductStatus.unavailable => 'Indisponível',
+    ProductStatus.sold => 'Vendido',
+  };
 
   String get value => name.toUpperCase();
 
@@ -25,14 +27,14 @@ class ProductExpense {
   final int amountCents;
 
   Map<String, dynamic> toMap() => {
-        'description': description,
-        'amount_cents': amountCents,
-      };
+    'description': description,
+    'amount_cents': amountCents,
+  };
 
   factory ProductExpense.fromMap(Map<String, dynamic> map) => ProductExpense(
-        description: map['description'] as String? ?? '',
-        amountCents: (map['amount_cents'] as num?)?.toInt() ?? 0,
-      );
+    description: map['description'] as String? ?? '',
+    amountCents: (map['amount_cents'] as num?)?.toInt() ?? 0,
+  );
 }
 
 class Product {
@@ -63,6 +65,7 @@ class Product {
     this.dualSim,
     this.location,
     this.internalNotes = '',
+    this.negotiation = const ProductNegotiation(),
     this.createdAt,
     this.updatedAt,
   });
@@ -93,12 +96,14 @@ class Product {
   final bool? dualSim;
   final String? location;
   final String internalNotes;
+  final ProductNegotiation negotiation;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
   int get totalCostCents => costCents + extraCostCents;
   int get profitCents => priceCents - totalCostCents;
-  double get marginPercent => priceCents == 0 ? 0 : (profitCents / priceCents) * 100;
+  double get marginPercent =>
+      priceCents == 0 ? 0 : (profitCents / priceCents) * 100;
   bool get isLowStock => stockQuantity <= minStock;
   bool get isOutOfStock => stockQuantity <= 0;
 
@@ -129,6 +134,7 @@ class Product {
     bool? dualSim,
     String? location,
     String? internalNotes,
+    ProductNegotiation? negotiation,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -159,39 +165,41 @@ class Product {
       dualSim: dualSim ?? this.dualSim,
       location: location ?? this.location,
       internalNotes: internalNotes ?? this.internalNotes,
+      negotiation: negotiation ?? this.negotiation,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'store_id': storeId,
-        'name': name,
-        'description': description,
-        'category': category,
-        'image_url': imageUrl,
-        'image_urls': imageUrls,
-        'sku': sku,
-        'condition': condition,
-        'cost_cents': costCents,
-        'extra_cost_cents': extraCostCents,
-        'expenses': expenses.map((e) => e.toMap()).toList(),
-        'price_cents': priceCents,
-        'stock_quantity': stockQuantity,
-        'min_stock': minStock,
-        'status': status.value,
-        'imei': imei,
-        'serial_number': serialNumber,
-        'brand': brand,
-        'model': model,
-        'storage': storage,
-        'ram': ram,
-        'battery_health': batteryHealth,
-        'dual_sim': dualSim,
-        'location': location,
-        'internal_notes': internalNotes,
-      };
+    'id': id,
+    'store_id': storeId,
+    'name': name,
+    'description': description,
+    'category': category,
+    'image_url': imageUrl,
+    'image_urls': imageUrls,
+    'sku': sku,
+    'condition': condition,
+    'cost_cents': costCents,
+    'extra_cost_cents': extraCostCents,
+    'expenses': expenses.map((e) => e.toMap()).toList(),
+    'price_cents': priceCents,
+    'stock_quantity': stockQuantity,
+    'min_stock': minStock,
+    'status': status.value,
+    'imei': imei,
+    'serial_number': serialNumber,
+    'brand': brand,
+    'model': model,
+    'storage': storage,
+    'ram': ram,
+    'battery_health': batteryHealth,
+    'dual_sim': dualSim,
+    'location': location,
+    'internal_notes': internalNotes,
+    ...negotiation.toMap(),
+  };
 
   factory Product.fromMap(Map<String, dynamic> map) {
     return Product(
@@ -221,6 +229,7 @@ class Product {
       dualSim: map['dual_sim'] as bool?,
       location: map['location'] as String?,
       internalNotes: map['internal_notes'] as String? ?? '',
+      negotiation: ProductNegotiation.fromMap(map),
       createdAt: DateTime.tryParse(map['created_at'] as String? ?? ''),
       updatedAt: DateTime.tryParse(map['updated_at'] as String? ?? ''),
     );

@@ -37,6 +37,8 @@ export interface PendingSignupRow {
   raw_payload: JsonRecord | null;
   completed_at: string | null;
   password_set_at: string | null;
+  password_token: string | null;
+  created_at: string | null;
 }
 
 export interface CompleteOrderInput {

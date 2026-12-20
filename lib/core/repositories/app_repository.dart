@@ -6,9 +6,11 @@ import '../models/dashboard_stats.dart';
 import '../models/fiado.dart';
 import '../models/imei_validation.dart';
 import '../models/marketplace_listing.dart';
+import '../models/negotiation_target.dart';
 import '../models/notification_item.dart';
 import '../models/plan.dart';
 import '../models/product.dart';
+import '../models/product_proposal.dart';
 import '../models/radar.dart';
 import '../models/sale.dart';
 import '../models/service_order.dart';
@@ -23,7 +25,11 @@ abstract class AppRepository {
   Future<Store> getPublicStore(String slug);
   Future<List<Product>> getPublicProducts(String slug);
   Future<List<StorePhoto>> getStorePhotos(String storeId);
-  Future<void> addStorePhoto(String storeId, {required String url, String? storagePath});
+  Future<void> addStorePhoto(
+    String storeId, {
+    required String url,
+    String? storagePath,
+  });
   Future<void> deleteStorePhoto(String id);
 
   Future<List<Product>> getProducts();
@@ -46,7 +52,11 @@ abstract class AppRepository {
 
   Future<List<Fiado>> getFiados({DateTime? from, DateTime? to});
   Future<Fiado> saveFiado(Fiado fiado);
-  Future<void> registerFiadoPayment(String fiadoId, int amountCents, {DateTime? paidAt});
+  Future<void> registerFiadoPayment(
+    String fiadoId,
+    int amountCents, {
+    DateTime? paidAt,
+  });
 
   Future<List<ServiceOrder>> getServiceOrders();
   Future<ServiceOrder> saveServiceOrder(ServiceOrder order);
@@ -70,7 +80,10 @@ abstract class AppRepository {
 
   Future<List<RadarSearch>> getSearches();
   Future<RadarSearch> saveSearch(RadarSearch search);
-  Future<List<Map<String, dynamic>>> runSearch({required String storeId, String? searchId});
+  Future<List<Map<String, dynamic>>> runSearch({
+    required String storeId,
+    String? searchId,
+  });
   Future<void> toggleSearch(String id, bool active);
   Future<void> deleteSearch(String id);
 
@@ -92,6 +105,30 @@ abstract class AppRepository {
   });
   Future<void> unpublishMarketplaceListing(String listingId);
   Future<VipSupplierDirectory> getVipSupplierDirectory();
+
+  Future<NegotiationTarget?> getNegotiationTarget(String productId);
+  Future<List<ProductProposal>> getProposals();
+  Future<ProductProposal?> getProposal(String id);
+  Future<ProposalThread?> getProposalThread(String proposalId);
+  Future<ProductProposal> submitProductProposal(ProductProposalDraft draft);
+  Future<ProductProposal> counterProductProposal({
+    required String proposalId,
+    required ProductProposalDraft draft,
+  });
+  Future<void> respondProductProposal(
+    String proposalId,
+    ProposalStatus status, {
+    String message = '',
+  });
+  Future<void> cancelProductProposal(String proposalId);
+  Future<String> uploadProposalImage({
+    required Uint8List bytes,
+    required String extension,
+  });
+
+  /// Executa [action] sem enfileirar mutações na outbox offline. Usado pelo
+  /// sincronizador para que falhas de rede façam o backoff funcionar.
+  Future<T> withoutOfflineQueue<T>(Future<T> Function() action) => action();
 
   Future<DashboardStats> getDashboard({DateTime? from, DateTime? to});
   Future<List<ChartPoint>> getRevenueSeries({DateTime? from, DateTime? to});

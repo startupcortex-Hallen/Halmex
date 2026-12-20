@@ -9,6 +9,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/models/product.dart';
+import '../../../core/models/product_negotiation.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -49,10 +50,17 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   final _internalNotesController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _imageUrlController = TextEditingController();
+  final _tradeMinCashController = TextEditingController();
+  final _tradeCategoriesController = TextEditingController();
+  final _tradeNotesController = TextEditingController();
 
   ProductStatus _status = ProductStatus.available;
   String _condition = 'Usado';
   bool _dualSim = false;
+  NegotiationMode _negotiationMode = NegotiationMode.cashOnly;
+  bool _tradeAcceptSameCategory = true;
+  bool _tradeAcceptOtherCategories = true;
+  bool _tradeAcceptCustomProposals = false;
   List<ProductExpense> _expenses = [];
   List<String> _imageUrls = [];
   final List<Uint8List> _pickedImages = [];
@@ -78,6 +86,9 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     _internalNotesController.dispose();
     _descriptionController.dispose();
     _imageUrlController.dispose();
+    _tradeMinCashController.dispose();
+    _tradeCategoriesController.dispose();
+    _tradeNotesController.dispose();
     super.dispose();
   }
 
@@ -109,6 +120,18 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     _status = product.status;
     _condition = product.condition;
     _dualSim = product.dualSim ?? false;
+    final negotiation = product.negotiation;
+    _negotiationMode = negotiation.mode;
+    _tradeMinCashController.text = negotiation.minCashCents > 0
+        ? Formatters.centsToInput(negotiation.minCashCents)
+        : '';
+    _tradeCategoriesController.text = negotiation.acceptedCategories.join(', ');
+    _tradeNotesController.text = negotiation.notes;
+    _tradeAcceptSameCategory = negotiation.acceptSameCategory;
+    _tradeAcceptOtherCategories = negotiation.acceptOtherCategories;
+    _tradeAcceptCustomProposals =
+        negotiation.acceptCustomProposals ||
+        negotiation.mode == NegotiationMode.openToOffers;
     _expenses = product.expenses.isNotEmpty
         ? List.of(product.expenses)
         : product.extraCostCents > 0
@@ -220,8 +243,54 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     }
   }
 
+  ProductNegotiation? _buildNegotiation() {
+    if (_negotiationMode == NegotiationMode.cashOnly) {
+      return const ProductNegotiation();
+    }
+    final minCash =
+        _negotiationMode == NegotiationMode.tradePlusCash ||
+            _negotiationMode == NegotiationMode.openToOffers
+        ? Formatters.parseCurrencyToCents(_tradeMinCashController.text)
+        : 0;
+    if (_negotiationMode == NegotiationMode.tradePlusCash && minCash <= 0) {
+      AppSnackbar.error(
+        context,
+        'Informe o valor mínimo de dinheiro na negociação.',
+      );
+      return null;
+    }
+    final categories = _tradeCategoriesController.text
+        .split(',')
+        .map((value) => value.trim())
+        .where((value) => value.isNotEmpty)
+        .toSet()
+        .toList();
+    if (!_tradeAcceptSameCategory &&
+        !_tradeAcceptOtherCategories &&
+        categories.isEmpty) {
+      AppSnackbar.error(
+        context,
+        'Escolha ao menos uma categoria aceita na troca.',
+      );
+      return null;
+    }
+    return ProductNegotiation(
+      mode: _negotiationMode,
+      minCashCents: minCash,
+      acceptSameCategory: _tradeAcceptSameCategory,
+      acceptOtherCategories: _tradeAcceptOtherCategories,
+      acceptedCategories: categories,
+      acceptCustomProposals: _negotiationMode == NegotiationMode.openToOffers
+          ? true
+          : _tradeAcceptCustomProposals,
+      notes: _tradeNotesController.text.trim(),
+    );
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    final negotiation = _buildNegotiation();
+    if (negotiation == null) return;
     setState(() => _saving = true);
     try {
       final repo = ref.read(repositoryProvider);
@@ -285,6 +354,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
             ? null
             : _locationController.text.trim(),
         internalNotes: _internalNotesController.text.trim(),
+        negotiation: negotiation,
         extraCostCents: _expenses.fold(
           0,
           (sum, expense) => sum + expense.amountCents,
@@ -922,6 +992,195 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                 ],
               ),
             ),
+            const SizedBox(height: AppTokens.space5),
+            SectionLabel(
+              label: 'Aceita negociação?',
+              icon: LucideIcons.repeat2,
+            ),
+            const SizedBox(height: AppTokens.space2),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Como você aceita receber por este produto?',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Defina se aceita somente dinheiro, troca por outro produto, troca com torna ou propostas personalizadas.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 12),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final wide = constraints.maxWidth > 700;
+                      final tiles = NegotiationMode.values
+                          .map(
+                            (mode) => _NegotiationModeTile(
+                              mode: mode,
+                              selected: _negotiationMode == mode,
+                              onTap: () => setState(() {
+                                _negotiationMode = mode;
+                                if (mode == NegotiationMode.openToOffers) {
+                                  _tradeAcceptCustomProposals = true;
+                                }
+                              }),
+                            ),
+                          )
+                          .toList();
+                      if (wide) {
+                        final width = (constraints.maxWidth - 10) / 2;
+                        return Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: tiles
+                              .map(
+                                (tile) => SizedBox(width: width, child: tile),
+                              )
+                              .toList(),
+                        );
+                      }
+                      return Column(
+                        children: tiles
+                            .map(
+                              (tile) => Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: tile,
+                              ),
+                            )
+                            .toList(),
+                      );
+                    },
+                  ),
+                  if (_negotiationMode != NegotiationMode.cashOnly) ...[
+                    const SizedBox(height: 8),
+                    const Divider(),
+                    const SizedBox(height: 8),
+                    if (_negotiationMode == NegotiationMode.tradePlusCash ||
+                        _negotiationMode == NegotiationMode.openToOffers) ...[
+                      TextFormField(
+                        controller: _tradeMinCashController,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText:
+                              _negotiationMode == NegotiationMode.tradePlusCash
+                              ? 'Valor mínimo de dinheiro na negociação (R\$) *'
+                              : 'Valor mínimo em dinheiro (opcional)',
+                          helperText:
+                              _negotiationMode == NegotiationMode.tradePlusCash
+                              ? 'O comprador precisará completar com pelo menos esse valor.'
+                              : 'Deixe vazio ou 0 para não exigir mínimo.',
+                          prefixText: 'R\$ ',
+                        ),
+                        validator: (value) {
+                          if (_negotiationMode !=
+                              NegotiationMode.tradePlusCash) {
+                            return null;
+                          }
+                          if (Formatters.parseCurrencyToCents(value ?? '') <=
+                              0) {
+                            return 'Informe um valor mínimo maior que zero.';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    TextFormField(
+                      controller: _tradeNotesController,
+                      minLines: 2,
+                      maxLines: 3,
+                      decoration: const InputDecoration(
+                        labelText: 'O que você aceita na troca?',
+                        hintText:
+                            'Ex: Aceito outro celular como parte do pagamento',
+                        prefixIcon: Icon(LucideIcons.messageCircle, size: 18),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'Aceitar produtos de categorias semelhantes',
+                      ),
+                      subtitle: const Text(
+                        'Ex: outro celular na troca de um celular',
+                      ),
+                      value: _tradeAcceptSameCategory,
+                      onChanged: (value) =>
+                          setState(() => _tradeAcceptSameCategory = value),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'Aceitar produtos de outras categorias',
+                      ),
+                      subtitle: const Text(
+                        'Aceita itens de qualquer categoria',
+                      ),
+                      value: _tradeAcceptOtherCategories,
+                      onChanged: (value) =>
+                          setState(() => _tradeAcceptOtherCategories = value),
+                    ),
+                    TextFormField(
+                      controller: _tradeCategoriesController,
+                      decoration: const InputDecoration(
+                        labelText: 'Categorias específicas aceitas (opcional)',
+                        hintText: 'Ex: iPhone, Android (separadas por vírgula)',
+                        prefixIcon: Icon(LucideIcons.tag, size: 18),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (_negotiationMode == NegotiationMode.openToOffers)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: context.palette.infoSoft,
+                          borderRadius: BorderRadius.circular(
+                            AppTokens.radiusSm,
+                          ),
+                          border: Border.all(
+                            color: context.palette.info.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              LucideIcons.info,
+                              size: 18,
+                              color: context.palette.info,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'No modo Aceito propostas, o comprador pode oferecer somente dinheiro, somente produto ou produto + dinheiro, com mensagem personalizada.',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'Pode receber propostas personalizadas',
+                        ),
+                        subtitle: const Text(
+                          'O comprador pode explicar a oferta e combinar detalhes',
+                        ),
+                        value: _tradeAcceptCustomProposals,
+                        onChanged: (value) =>
+                            setState(() => _tradeAcceptCustomProposals = value),
+                      ),
+                  ],
+                ],
+              ),
+            ),
             if (isEditing) ...[
               const SizedBox(height: AppTokens.space4),
               OutlinedButton.icon(
@@ -1059,6 +1318,103 @@ class _HistoryMetric extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _NegotiationModeTile extends StatelessWidget {
+  const _NegotiationModeTile({
+    required this.mode,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final NegotiationMode mode;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final icon = switch (mode) {
+      NegotiationMode.cashOnly => LucideIcons.banknote,
+      NegotiationMode.tradeOnly => LucideIcons.repeat2,
+      NegotiationMode.tradePlusCash => LucideIcons.coins,
+      NegotiationMode.openToOffers => LucideIcons.messageCircle,
+    };
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: mode.label,
+      child: Material(
+        color: selected ? palette.primarySoft : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              border: Border.all(
+                color: selected
+                    ? palette.primary
+                    : Theme.of(context).colorScheme.outlineVariant,
+                width: selected ? 1.6 : 1,
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? palette.primary.withValues(alpha: 0.16)
+                        : palette.surfaceElevated,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusXs),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 17,
+                    color: selected
+                        ? palette.primary
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        mode.label,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: selected ? palette.primary : null,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        mode.description,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(
+                  selected ? LucideIcons.checkCircle2 : LucideIcons.circle,
+                  size: 18,
+                  color: selected
+                      ? palette.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,4 +1,12 @@
-enum NotificationKind { opportunity, sale, fiado, warranty, serviceOrder, system }
+enum NotificationKind {
+  opportunity,
+  sale,
+  fiado,
+  warranty,
+  serviceOrder,
+  proposal,
+  system,
+}
 
 class NotificationItem {
   const NotificationItem({
@@ -20,12 +28,12 @@ class NotificationItem {
   final String? actionUrl;
 
   NotificationItem copyWith({bool? read}) => NotificationItem(
-        id: id,
-        title: title,
-        body: body,
-        kind: kind,
-        createdAt: createdAt,
-        read: read ?? this.read,
-        actionUrl: actionUrl,
-      );
+    id: id,
+    title: title,
+    body: body,
+    kind: kind,
+    createdAt: createdAt,
+    read: read ?? this.read,
+    actionUrl: actionUrl,
+  );
 }

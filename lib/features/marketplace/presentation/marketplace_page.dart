@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -14,6 +15,7 @@ import '../../../core/utils/image_url.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/gradient_button.dart';
+import '../../../shared/widgets/negotiation_badge.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/page_scaffold.dart';
 import '../../../shared/widgets/status_badge.dart';
@@ -482,6 +484,9 @@ class _MarketplaceCard extends StatelessWidget {
     final hasImage = listing.imageUrl?.trim().isNotEmpty ?? false;
     return AppCard(
       padding: EdgeInsets.zero,
+      onTap: listing.productId.isEmpty
+          ? null
+          : () => context.go('/repasses/${listing.productId}'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -571,6 +576,11 @@ class _MarketplaceCard extends StatelessWidget {
                       tone: BadgeTone.neutral,
                       compact: true,
                     ),
+                    const SizedBox(width: 6),
+                    NegotiationModeBadge(
+                      mode: listing.negotiation.mode,
+                      compact: true,
+                    ),
                     const Spacer(),
                     if (onUnpublish != null)
                       IconButton(
@@ -589,29 +599,41 @@ class _MarketplaceCard extends StatelessWidget {
                       backgroundColor: context.palette.primarySoft,
                       foregroundColor: context.palette.primary,
                     ),
-                    onPressed:
-                        listing.whatsapp == null || listing.whatsapp!.isEmpty
+                    onPressed: listing.productId.isEmpty
                         ? null
-                        : () async {
-                            final uri = Uri.parse(
-                              'https://wa.me/${listing.whatsapp}?text=Tenho interesse no ${listing.title}',
-                            );
-                            if (!await launchUrl(
-                              uri,
-                              mode: LaunchMode.externalApplication,
-                            )) {
-                              if (context.mounted) {
-                                AppSnackbar.error(
-                                  context,
-                                  'Não foi possível abrir o WhatsApp.',
-                                );
-                              }
-                            }
-                          },
-                    icon: const Icon(LucideIcons.messageCircle, size: 15),
-                    label: const Text('Tenho interesse'),
+                        : () => context.go('/repasses/${listing.productId}'),
+                    icon: const Icon(LucideIcons.repeat2, size: 15),
+                    label: const Text('Ver detalhes e propor'),
                   ),
                 ),
+                if (listing.whatsapp != null &&
+                    listing.whatsapp!.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 36,
+                    child: TextButton.icon(
+                      onPressed: () async {
+                        final uri = Uri.parse(
+                          'https://wa.me/${listing.whatsapp}?text=Tenho interesse no ${listing.title}',
+                        );
+                        if (!await launchUrl(
+                          uri,
+                          mode: LaunchMode.externalApplication,
+                        )) {
+                          if (context.mounted) {
+                            AppSnackbar.error(
+                              context,
+                              'Não foi possível abrir o WhatsApp.',
+                            );
+                          }
+                        }
+                      },
+                      icon: const Icon(LucideIcons.messageCircle, size: 14),
+                      label: const Text('Tenho interesse'),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

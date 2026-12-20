@@ -168,7 +168,8 @@ class OfflineDatabase extends _$OfflineDatabase {
   }
 
   Future<void> clearUser(String userId) async {
-    await (delete(outboxEntries)..where((table) => table.userId.equals(userId))).go();
+    // Limpa apenas caches locais. A outbox pendente e preservada para ser
+    // sincronizada quando o mesmo usuario voltar a entrar.
     await (delete(cachedProducts)..where((table) => table.userId.equals(userId))).go();
     await (delete(cachedSales)..where((table) => table.userId.equals(userId))).go();
     await (delete(cachedFiados)..where((table) => table.userId.equals(userId))).go();

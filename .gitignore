@@ -69,3 +69,7 @@ Thumbs.db
 *.bak
 supabase/.temp/
 docs/auditoria/emulador-*.png
+
+# Local backups
+backups/
+tools/sql-tests/node_modules/

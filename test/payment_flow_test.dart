@@ -72,5 +72,9 @@ void main() {
     expect(find.textContaining('Mercado Pago'), findsNothing);
     expect(find.textContaining('Kiwify'), findsNothing);
     expect(find.textContaining('com InfinitePay'), findsOneWidget);
+    expect(find.text('Criar senha'), findsOneWidget);
+    expect(find.text('Confirmar senha'), findsOneWidget);
+    expect(find.text('Nome da loja'), findsOneWidget);
+    expect(find.text('Email'), findsOneWidget);
   });
 }

@@ -528,7 +528,78 @@ export async function completePendingSignup(
           .maybeSingle();
         storeId = member?.store_id ? String(member.store_id) : null;
       }
-      if (!storeId) throw new Error('Loja nao encontrada para a renovacao.');
+
+      if (!storeId) {
+        if (!pending.user_id) {
+          throw new Error('Usuario nao encontrado para a renovacao.');
+        }
+        const periodEnd = addMonths(
+          new Date(),
+          Math.max(Number(plan.cycle_months ?? 1), 1),
+        ).toISOString();
+        const { data: provisioned, error: provisionError } = await service.rpc(
+          'provision_paid_signup',
+          {
+            p_user_id: pending.user_id,
+            p_store_name: pending.store_name?.trim() || 'Minha loja',
+            p_plan_slug: plan.slug,
+            p_provider: input.provider,
+            p_provider_subscription_id: input.providerPaymentId,
+            p_period_end: periodEnd,
+          },
+        );
+        if (provisionError) throw provisionError;
+        const record =
+          provisioned && typeof provisioned === 'object'
+            ? (provisioned as Record<string, unknown>)
+            : {};
+        const newStoreId = String(record.store_id ?? '').trim() || null;
+        const newSubscriptionId =
+          String(record.subscription_id ?? '').trim() || null;
+        if (!newStoreId) {
+          throw new Error('Falha ao provisionar loja na renovacao.');
+        }
+
+        if (paymentRowId) {
+          const { error: linkError } = await service
+            .from('payments')
+            .update({
+              store_id: newStoreId,
+              subscription_id: newSubscriptionId,
+            })
+            .eq('id', paymentRowId);
+          if (linkError) throw linkError;
+        }
+
+        const { error: completeError } = await service
+          .from('pending_signups')
+          .update({
+            status: 'completed',
+            completed_at: new Date().toISOString(),
+            user_id: pending.user_id,
+            store_id: newStoreId,
+            subscription_id: newSubscriptionId,
+            last_error: null,
+          })
+          .eq('id', pending.id);
+        if (completeError) throw completeError;
+
+        await insertNotification(
+          service,
+          newStoreId,
+          'Assinatura ativa',
+          `Plano ${plan.name} liberado.`,
+          '/assinatura',
+        );
+
+        return {
+          ...baseResult,
+          status: 'completed',
+          storeId: newStoreId,
+          subscriptionId: newSubscriptionId,
+          paymentRowId,
+        };
+      }
 
       const { data: linkedSubscription } = await service
         .from('subscriptions')
@@ -618,7 +689,7 @@ export async function completePendingSignup(
       };
     }
 
-    const userId = await ensureSignupUser(service, pending);
+    const userId = pending.user_id ?? await ensureSignupUser(service, pending);
     const periodEnd = addMonths(
       new Date(),
       Math.max(Number(plan.cycle_months ?? 1), 1),

@@ -29,6 +29,9 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmController = TextEditingController();
+  bool _obscurePassword = true;
   String? _selectedPlanSlug;
   bool _submitting = false;
   String? _pendingOrderNsu;
@@ -55,6 +58,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     await prefs.setString(pendingSignupOrderKey, session.orderNsu);
     await prefs.setString(pendingSignupEmailKey, email);
     await prefs.setString(pendingSignupProviderKey, session.provider);
+    await prefs.setString(pendingSignupCheckoutUrlKey, session.checkoutUrl);
     await prefs.setInt(
       pendingSignupAtKey,
       DateTime.now().millisecondsSinceEpoch,
@@ -71,15 +75,16 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
+    _passwordController.dispose();
+    _confirmController.dispose();
     super.dispose();
   }
 
   Future<void> _submit(Plan plan) async {
     if (!_formKey.currentState!.validate()) return;
+    final auth = ref.read(authControllerProvider.notifier);
     if (AppConfig.isDemo || ref.read(paymentRepositoryProvider) == null) {
-      final ok = await ref
-          .read(authControllerProvider.notifier)
-          .signIn(_emailController.text, 'demo');
+      final ok = await auth.signIn(_emailController.text, 'demo');
       if (!mounted) return;
       if (ok) {
         context.go('/');
@@ -95,17 +100,28 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       final repository = ref.read(paymentRepositoryProvider)!;
       final storeName = _nameController.text.trim();
       final email = _emailController.text.trim();
+      final password = _passwordController.text;
       final session = await repository.createSignupCheckout(
         planSlug: plan.slug,
         storeName: storeName,
         email: email,
+        password: password,
       );
       final uri = Uri.tryParse(session.checkoutUrl);
       if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
         throw const AppException('Link de pagamento inválido.');
       }
       await _rememberPending(session, email);
+
       if (kIsWeb) {
+        final signedIn = await auth.signIn(email, password);
+        if (!signedIn) {
+          final error = ref.read(authControllerProvider).error;
+          throw AppException(
+            error ??
+                'Conta criada, mas não foi possível entrar automaticamente. Entre com seu e-mail e senha.',
+          );
+        }
         final opened = await openCheckoutUri(uri);
         if (!opened) {
           throw const AppException('Não foi possível abrir o pagamento.');
@@ -113,45 +129,23 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
         if (mounted) setState(() => _submitting = false);
         return;
       }
+
       final opened = await openCheckoutUri(uri);
       if (!opened) {
         throw const AppException(
           'Não foi possível abrir o navegador para o pagamento.',
         );
       }
+      final signedIn = await auth.signIn(email, password);
       if (!mounted) return;
+      if (!signedIn) {
+        final error = ref.read(authControllerProvider).error;
+        throw AppException(
+          error ??
+              'Conta criada, mas não foi possível entrar automaticamente. Entre com seu e-mail e senha.',
+        );
+      }
       setState(() => _submitting = false);
-      final verifyUri = Uri(
-        path: '/signup-return',
-        queryParameters: {
-          'order_nsu': session.orderNsu,
-          'email': email,
-          'provider': session.provider,
-        },
-      );
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Pagamento aberto no navegador'),
-          content: const Text(
-            'Finalize o pagamento na InfinitePay (Pix ou cartão). '
-            'Ao voltar, toque em "Já paguei — verificar" para liberar sua conta.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Fechar'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                context.go(verifyUri.toString());
-              },
-              child: const Text('Já paguei — verificar'),
-            ),
-          ],
-        ),
-      );
     } catch (error) {
       if (mounted) {
         setState(() => _submitting = false);
@@ -271,7 +265,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Pague primeiro, crie sua senha na hora e entre no app. '
+                  'Crie sua senha, pague via InfinitePay e entre direto no app. '
                   'Sem teste grátis e sem renovação automática.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -324,9 +318,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.done,
+                  textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
-                  onFieldSubmitted: (_) => _submit(selected),
                   decoration: const InputDecoration(
                     labelText: 'Email',
                     hintText: 'seu@email.com',
@@ -337,6 +330,62 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                     if (email.isEmpty) return 'Informe seu e-mail.';
                     if (!email.contains('@') || !email.contains('.')) {
                       return 'Informe um e-mail válido.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: AppTokens.space4),
+                TextFormField(
+                  controller: _passwordController,
+                  obscureText: _obscurePassword,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.newPassword],
+                  decoration: InputDecoration(
+                    labelText: 'Criar senha',
+                    hintText: 'Mínimo de 6 caracteres',
+                    prefixIcon: const Icon(LucideIcons.lock, size: 18),
+                    suffixIcon: IconButton(
+                      tooltip: _obscurePassword
+                          ? 'Mostrar senha'
+                          : 'Ocultar senha',
+                      onPressed: () => setState(
+                        () => _obscurePassword = !_obscurePassword,
+                      ),
+                      icon: Icon(
+                        _obscurePassword
+                            ? LucideIcons.eye
+                            : LucideIcons.eyeOff,
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Crie uma senha para entrar.';
+                    }
+                    if (value.length < 6) {
+                      return 'A senha precisa ter pelo menos 6 caracteres.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: AppTokens.space4),
+                TextFormField(
+                  controller: _confirmController,
+                  obscureText: _obscurePassword,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.newPassword],
+                  onFieldSubmitted: (_) => _submit(selected),
+                  decoration: const InputDecoration(
+                    labelText: 'Confirmar senha',
+                    prefixIcon: Icon(LucideIcons.lock, size: 18),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Confirme sua senha.';
+                    }
+                    if (value != _passwordController.text) {
+                      return 'As senhas não conferem.';
                     }
                     return null;
                   },
@@ -366,10 +415,10 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                 const SizedBox(height: AppTokens.space3),
                 Text(
                   kIsWeb
-                      ? 'Você será levado para o checkout seguro e volta automaticamente '
-                            'após o pagamento. Assim que confirmar, você cria sua senha e entra no app.'
-                      : 'Pagamento único do ciclo escolhido. Após a confirmação do pagamento '
-                            'você cria sua senha na hora e entra no app.',
+                      ? 'Você será levado para o checkout seguro da InfinitePay e volta automaticamente '
+                            'já logado assim que o pagamento for confirmado.'
+                      : 'Pagamento único do ciclo escolhido. Após a confirmação na InfinitePay, '
+                            'você entra automaticamente na sua conta já criada.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),

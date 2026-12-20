@@ -9,6 +9,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../subscription/presentation/subscription_lock.dart';
 import 'app_header.dart';
 import 'app_sidebar.dart';
 import 'assistant_sheet.dart';
@@ -72,7 +73,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     final store = ref.watch(storeProvider).valueOrNull;
     final (title, subtitle) = _routeMeta(location, store?.name);
 
-    return PopScope(
+    return SubscriptionGate(
+      child: PopScope(
       canPop: location == '/' || location == '/dashboard',
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
@@ -140,6 +142,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               ),
           ],
         ),
+      ),
       ),
     );
   }

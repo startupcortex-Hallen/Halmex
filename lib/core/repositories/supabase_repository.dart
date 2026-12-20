@@ -937,7 +937,11 @@ class SupabaseRepository implements AppRepository {
 
   @override
   Future<Subscription?> getSubscription() async {
-    await _ensureStore();
+    try {
+      await _ensureStore();
+    } on AppException {
+      return null;
+    }
     final row = await _client
         .from('subscriptions')
         .select()

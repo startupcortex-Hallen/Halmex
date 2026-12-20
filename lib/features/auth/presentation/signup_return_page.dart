@@ -37,6 +37,7 @@ class _SignupReturnPageState extends ConsumerState<SignupReturnPage> {
 
   bool _initialized = false;
   bool _checking = false;
+  bool _redirecting = false;
   bool _loading = true;
   String? _error;
   SignupCheckoutVerification? _verification;
@@ -131,6 +132,7 @@ class _SignupReturnPageState extends ConsumerState<SignupReturnPage> {
       await prefs.remove(pendingSignupEmailKey);
       await prefs.remove(pendingSignupProviderKey);
       await prefs.remove(pendingSignupAtKey);
+      await prefs.remove(pendingSignupCheckoutUrlKey);
     } catch (_) {
       // Best effort cleanup.
     }
@@ -201,6 +203,37 @@ class _SignupReturnPageState extends ConsumerState<SignupReturnPage> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = ref.watch(authControllerProvider);
+    final verification = _verification;
+    if (!_redirecting &&
+        verification != null &&
+        verification.completed &&
+        auth.isAuthenticated) {
+      _redirecting = true;
+      final target = (verification.purchaseType ?? 'signup') == 'course'
+          ? '/cursos/meus'
+          : '/';
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.go(target);
+      });
+    }
+    if (_redirecting) {
+      return AuthShell(
+        maxWidth: 520,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 18),
+            Text(
+              'Pagamento confirmado! Entrando na sua conta...',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ],
+        ),
+      );
+    }
     return AuthShell(maxWidth: 520, child: _buildContent(context));
   }
 

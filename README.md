@@ -211,7 +211,8 @@ npx supabase functions deploy academy-api --project-ref tbckigurtfwpgnuhrapr --n
 npx supabase functions deploy academy-video-auth --project-ref tbckigurtfwpgnuhrapr --no-verify-jwt
 ```
 
-- A conta é criada no webhook/verify após o pagamento e a tela `signup-return` pede para o usuário criar a senha na hora (ação `set_password`, uma única vez, revalidando o pagamento no provedor) e já entra no app; se fechar a tela, pode usar "Esqueci minha senha" no login.
+- O formulário de assinatura pede **nome da loja, e-mail, senha e confirmação**. A conta de autenticação é pré-criada com a senha (confirmada) e o login é mantido; a loja/assinatura só são provisionadas após o pagamento confirmado. Ao voltar da InfinitePay o cliente já entra logado na conta ativada. Contas antigas sem senha ainda usam `set_password` uma única vez.
+- **Trava de assinatura:** usuários autenticados sem assinatura ativa (expirada ou pré-conta aguardando pagamento) ficam bloqueados na tela de renovação, com opção de continuar/verificar pagamento pendente e contratar plano via InfinitePay. Admins da plataforma não são bloqueados.
 - A InfinitePay não tem sandbox: valide com uma compra real de R$ 1,00 e estorne pelo app ou pela Conta Web.
 
 ## Build

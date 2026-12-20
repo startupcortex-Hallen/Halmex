@@ -245,6 +245,8 @@ async function handleCreate(
   let storeName = '';
   let customerName = '';
   let phone = '';
+  let signupPassword = '';
+  let preCreatedUserId: string | null = null;
   let storeId: string | null = null;
   let planId: string | null = null;
   let planSlugValue = '';
@@ -277,9 +279,20 @@ async function handleCreate(
     if (profileError) throw profileError;
     if (existingProfile?.user_id) {
       throw new CheckoutError(
-        'Este e-mail ja tem conta. Entre para renovar o plano.',
+        'Este e-mail ja tem conta. Entre para acessar.',
         409,
       );
+    }
+    signupPassword = String(body.password ?? '');
+    if (signupPassword) {
+      if (signupPassword.length < 6) {
+        throw new CheckoutError(
+          'A senha precisa ter pelo menos 6 caracteres.',
+        );
+      }
+      if (signupPassword.length > 200) {
+        throw new CheckoutError('A senha e muito longa.');
+      }
     }
 
     const planSlug = String(body.plan_slug ?? '').trim();
@@ -314,12 +327,6 @@ async function handleCreate(
       );
     }
     storeId = await resolveStoreId(service, authUser.id);
-    if (!storeId) {
-      throw new CheckoutError(
-        'Nenhuma loja encontrada para este usuario.',
-        400,
-      );
-    }
     const { data: profile } = await service
       .from('profiles')
       .select('name, phone')
@@ -329,6 +336,9 @@ async function handleCreate(
       profile?.name ?? authUser.user_metadata?.name ?? '',
     ).trim();
     phone = String(profile?.phone ?? '').trim();
+    if (!storeId) {
+      storeName = customerName || 'Minha loja';
+    }
 
     const planSlug = String(body.plan_slug ?? '').trim();
     if (!planSlug) throw new CheckoutError('Escolha um plano.');
@@ -457,6 +467,27 @@ async function handleCreate(
     );
   }
 
+  if (purchaseType === 'signup' && signupPassword) {
+    const { data: createdAuth, error: createAuthError } =
+      await service.auth.admin.createUser({
+        email,
+        password: signupPassword,
+        email_confirm: true,
+        user_metadata: { name: customerName || storeName || email },
+      });
+    if (createAuthError || !createdAuth?.user?.id) {
+      const message = createAuthError?.message ?? 'create user failed';
+      if (/already|registered|exists/i.test(message)) {
+        throw new CheckoutError(
+          'Este e-mail ja tem conta. Entre para acessar.',
+          409,
+        );
+      }
+      throw new Error(`Falha ao criar conta: ${message}`);
+    }
+    preCreatedUserId = createdAuth.user.id;
+  }
+
   const orderNsu = `halmex-${crypto.randomUUID()}`;
   const expiresAt = new Date(Date.now() + PENDING_WINDOW_MS).toISOString();
 
@@ -467,7 +498,7 @@ async function handleCreate(
       provider,
       purchase_type: purchaseType,
       email,
-      store_name: purchaseType === 'signup' ? storeName : '',
+      store_name: purchaseType === 'signup' || !storeId ? storeName : '',
       customer_name: customerName || null,
       phone: phone || null,
       plan_id: planId,
@@ -478,13 +509,26 @@ async function handleCreate(
       status: 'pending',
       environment,
       expires_at: expiresAt,
-      user_id: authUser?.id ?? null,
+      user_id: preCreatedUserId ?? authUser?.id ?? null,
       store_id: purchaseType === 'signup' ? null : storeId,
+      password_set_at: preCreatedUserId ? new Date().toISOString() : null,
       raw_payload: {},
     })
     .select('*')
     .single();
-  if (insertError) throw insertError;
+  if (insertError) {
+    if (preCreatedUserId) {
+      try {
+        await service.auth.admin.deleteUser(preCreatedUserId);
+      } catch (cleanupError) {
+        console.error(
+          'signup-checkout cleanup auth user after insert error',
+          errorMessage(cleanupError),
+        );
+      }
+    }
+    throw insertError;
+  }
   const pending = inserted as PendingSignupRow;
 
   try {
@@ -618,6 +662,16 @@ async function handleCreate(
         .eq('id', pending.id);
     } catch (updateError) {
       console.error('signup-checkout mark failed error', errorMessage(updateError));
+    }
+    if (preCreatedUserId) {
+      try {
+        await service.auth.admin.deleteUser(preCreatedUserId);
+      } catch (cleanupError) {
+        console.error(
+          'signup-checkout cleanup auth user after provider error',
+          errorMessage(cleanupError),
+        );
+      }
     }
     if (/Invalid checkout link params/i.test(message)) {
       throw new CheckoutError(

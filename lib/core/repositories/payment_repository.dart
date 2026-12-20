@@ -12,6 +12,7 @@ class PaymentRepository {
     required String planSlug,
     required String storeName,
     required String email,
+    required String password,
     String? customerName,
     String? phone,
   }) {
@@ -21,6 +22,7 @@ class PaymentRepository {
       'plan_slug': planSlug,
       'store_name': storeName,
       'email': email,
+      'password': password,
       if (customerName != null && customerName.trim().isNotEmpty)
         'customer_name': customerName.trim(),
       if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),

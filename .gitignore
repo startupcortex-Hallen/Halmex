@@ -63,6 +63,7 @@ docs/auditoria/network/
 docs/auditoria/raw/
 tools/audit/node_modules/
 tools/audit/.auth/
+tools/coupon-sql-tests/node_modules/
 
 # OS / editors
 Thumbs.db

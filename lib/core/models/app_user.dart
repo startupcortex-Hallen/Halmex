@@ -7,6 +7,7 @@ class AppUser {
     this.avatarUrl,
     this.role = 'owner',
     this.isPlatformAdmin = false,
+    this.pendingCouponCode,
   });
 
   final String id;
@@ -16,6 +17,7 @@ class AppUser {
   final String? avatarUrl;
   final String role;
   final bool isPlatformAdmin;
+  final String? pendingCouponCode;
 
   AppUser copyWith({
     String? id,
@@ -25,6 +27,7 @@ class AppUser {
     String? avatarUrl,
     String? role,
     bool? isPlatformAdmin,
+    String? pendingCouponCode,
   }) {
     return AppUser(
       id: id ?? this.id,
@@ -34,6 +37,7 @@ class AppUser {
       avatarUrl: avatarUrl ?? this.avatarUrl,
       role: role ?? this.role,
       isPlatformAdmin: isPlatformAdmin ?? this.isPlatformAdmin,
+      pendingCouponCode: pendingCouponCode ?? this.pendingCouponCode,
     );
   }
 
@@ -45,6 +49,7 @@ class AppUser {
         'avatar_url': avatarUrl,
         'role': role,
         'is_platform_admin': isPlatformAdmin,
+        'pending_coupon_code': pendingCouponCode,
       };
 
   factory AppUser.fromMap(Map<String, dynamic> map) => AppUser(
@@ -55,5 +60,6 @@ class AppUser {
         avatarUrl: map['avatar_url'] as String?,
         role: map['role'] as String? ?? 'owner',
         isPlatformAdmin: map['is_platform_admin'] as bool? ?? false,
+        pendingCouponCode: map['pending_coupon_code'] as String?,
       );
 }

@@ -16,11 +16,14 @@ import '../../features/admin/presentation/admin_suppliers_page.dart';
 import '../../features/ads/presentation/ad_optimizer_form_page.dart';
 import '../../features/appearance/presentation/appearance_page.dart';
 import '../../features/ads/presentation/ad_optimizer_page.dart';
+import '../../features/auth/presentation/coupon_sign_up_page.dart';
 import '../../features/auth/presentation/forgot_password_page.dart';
 import '../../features/auth/presentation/reset_password_page.dart';
 import '../../features/auth/presentation/sign_in_page.dart';
 import '../../features/auth/presentation/sign_up_page.dart';
 import '../../features/auth/presentation/signup_return_page.dart';
+import '../../features/coupons/presentation/coupon_manager_page.dart';
+import '../../features/coupons/presentation/coupon_redeem_page.dart';
 import '../../features/calculator/presentation/calculator_page.dart';
 import '../../features/dashboard/presentation/dashboard_page.dart';
 import '../../features/documents/presentation/documents_page.dart';
@@ -81,6 +84,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           location == '/forgot-password';
       final isPublic =
           isAuthRoute ||
+          location == '/sign-up-cupom' ||
           location == '/signup-return' ||
           location == '/reset-password' ||
           location == '/planos' ||
@@ -115,6 +119,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/sign-up',
         builder: (context, state) => const SignUpPage(),
+      ),
+      GoRoute(
+        path: '/sign-up-cupom',
+        builder: (context, state) => const CouponSignUpPage(),
+      ),
+      GoRoute(
+        path: '/resgatar-cupom',
+        builder: (context, state) => const CouponRedeemPage(),
       ),
       GoRoute(
         path: '/signup-return',
@@ -349,6 +361,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               slug: state.pathParameters['slug']!,
               lessonId: state.uri.queryParameters['lesson'],
             ),
+          ),
+          GoRoute(
+            path: '/admin/cupons',
+            builder: (context, state) => const CouponManagerPage(),
           ),
           GoRoute(
             path: '/admin/cursos',

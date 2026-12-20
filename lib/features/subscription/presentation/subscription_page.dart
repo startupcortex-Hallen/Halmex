@@ -50,15 +50,22 @@ class SubscriptionPage extends ConsumerWidget {
               final isActive = subscription?.isActive ?? false;
               final isTrialActive = subscription?.isTrialActive ?? false;
               final isTrialExpired = subscription?.isTrialExpired ?? false;
+              final isCouponActive = subscription?.isCouponActive ?? false;
+              final isCouponExpired = subscription?.isCouponExpired ?? false;
               final plan = plansAsync.valueOrNull
                   ?.where((e) => e.id == subscription?.planId)
                   .firstOrNull;
               final trialEnd = subscription?.trialEnd?.toLocal();
+              final couponEnd = subscription?.currentPeriodEnd.toLocal();
               return AppCard(
                 child: Column(
                   children: [
                     Text(
-                      isTrialActive
+                      isCouponActive
+                          ? 'ACESSO POR CUPOM ATIVO'
+                          : isCouponExpired
+                          ? 'PERÍODO GRATUITO ENCERRADO'
+                          : isTrialActive
                           ? 'TESTE GRÁTIS ATIVO'
                           : isTrialExpired
                           ? 'TESTE GRÁTIS ENCERRADO'
@@ -77,18 +84,28 @@ class SubscriptionPage extends ConsumerWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      isTrialActive ? 'Seus 3 dias grátis' : 'Sua assinatura',
+                      isCouponActive
+                          ? 'Acesso por cupom'
+                          : isTrialActive
+                          ? 'Seus 3 dias grátis'
+                          : 'Sua assinatura',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.displaySmall,
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      isTrialActive
+                      isCouponActive
+                          ? 'Seu acesso gratuito por cupom está ativo e termina em '
+                                '${couponEnd == null ? 'breve' : Formatters.dateTime(couponEnd)}. '
+                                'Aproveite todas as ferramentas do HALMEX.'
+                          : isTrialActive
                           ? 'Seu teste grátis está ativo e termina em '
                                 '${trialEnd == null ? 'breve' : Formatters.dateTime(trialEnd)}. '
                                 'Aproveite todas as ferramentas do HALMEX.'
                           : isActive
                           ? 'Você está com o plano ${plan?.name ?? store?.planName ?? 'PRO'} ativo — buscas nos três sites e todas as ferramentas do app liberadas.'
+                          : isCouponExpired
+                          ? 'Seu período gratuito terminou. Escolha um plano ou informe um novo cupom de acesso.'
                           : isTrialExpired
                           ? 'Seu teste grátis terminou. Escolha um plano para liberar buscas automáticas, IA, IMEI e a vitrine pública.'
                           : 'Escolha um plano para liberar buscas automáticas, IA, IMEI e a vitrine pública.',
@@ -105,10 +122,14 @@ class SubscriptionPage extends ConsumerWidget {
                         alignment: WrapAlignment.center,
                         children: [
                           StatusBadge(
-                            label: subscription.isTrial
+                            label: subscription.isCoupon
+                                ? 'Acesso por cupom'
+                                : subscription.isTrial
                                 ? 'Teste grátis'
                                 : 'Ativa',
-                            tone: subscription.isTrial
+                            tone: subscription.isCoupon
+                                ? BadgeTone.info
+                                : subscription.isTrial
                                 ? BadgeTone.warning
                                 : BadgeTone.success,
                           ),
@@ -117,7 +138,7 @@ class SubscriptionPage extends ConsumerWidget {
                           ))
                             StatusBadge(
                               label:
-                                  '${subscription.isTrial ? 'Termina em' : 'Vence em'} '
+                                  '${subscription.isTrial || subscription.isCoupon ? 'Termina em' : 'Vence em'} '
                                   '${Formatters.date(subscription.currentPeriodEnd.toLocal())}',
                               tone: BadgeTone.info,
                             ),

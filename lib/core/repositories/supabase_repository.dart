@@ -1303,14 +1303,20 @@ class SupabaseRepository implements AppRepository {
     } on AppException {
       return null;
     }
-    final row = await _client
+    final rows = await _client
         .from('subscriptions')
         .select()
         .eq('store_id', _storeId)
         .order('created_at', ascending: false)
-        .limit(1)
-        .maybeSingle();
-    return row == null ? null : Subscription.fromMap(row);
+        .limit(30);
+    if (rows.isEmpty) return null;
+    final subscriptions = rows
+        .map((row) => Subscription.fromMap(row))
+        .toList();
+    for (final subscription in subscriptions) {
+      if (subscription.isActive) return subscription;
+    }
+    return subscriptions.first;
   }
 
   @override

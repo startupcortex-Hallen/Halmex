@@ -270,6 +270,9 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (location.startsWith('/admin/fornecedores')) {
       return ('Fornecedores VIP', 'Administração');
     }
+    if (location.startsWith('/admin/cupons')) {
+      return ('Gerenciador de Cupons', 'Cupons e acesso temporário');
+    }
     if (location.startsWith('/admin/cursos')) {
       return ('Administração de Cursos', 'Academy');
     }

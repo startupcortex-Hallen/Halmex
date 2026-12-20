@@ -518,6 +518,20 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                   ),
                 ],
                 const SizedBox(height: AppTokens.space4),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _submitting
+                        ? null
+                        : () => context.go('/sign-up-cupom'),
+                    icon: const Icon(LucideIcons.gift, size: 17),
+                    label: const Text('Tenho um cupom de acesso'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(AppTokens.touchButton),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppTokens.space3),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

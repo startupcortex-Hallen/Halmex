@@ -68,6 +68,7 @@
 
 ## 8. Planos e cotas
 
+- Marketplace HALMEX vende à parte: Curso + Comunidade (R$ 37,00, link de afiliado Kiwify) e Lista VIP de Fornecedores (R$ 107,00, link de afiliado Kiwify).
 - Limites ficam em `plans.limits`, não no Flutter.
 - Trial: 3 dias grátis sem cartão, 3 buscas, 30 min, 10 IMEI, 30 IA (chat/anúncio), 3 anúncios.
 - Mensal: R$ 20,00 — 5 buscas, 60 min, 10 IMEI, 30 IA, 5 anúncios.

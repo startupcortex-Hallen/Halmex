@@ -31,6 +31,7 @@ import '../../features/help/presentation/privacy_page.dart';
 import '../../features/help/presentation/terms_page.dart';
 import '../../features/imei/presentation/imei_history_page.dart';
 import '../../features/imei/presentation/imei_validator_page.dart';
+import '../../features/marketplace/presentation/marketplace_offers_page.dart';
 import '../../features/marketplace/presentation/marketplace_page.dart';
 import '../../features/products/presentation/product_form_page.dart';
 import '../../features/products/presentation/products_page.dart';
@@ -210,6 +211,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/oportunidades',
             redirect: (context, state) =>
                 '/monitoramento/melhores-oportunidades',
+          ),
+          GoRoute(
+            path: '/marketplace',
+            builder: (context, state) => const MarketplaceOffersPage(),
           ),
           GoRoute(
             path: '/repasses',

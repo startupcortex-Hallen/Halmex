@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/models/vip_supplier.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/utils/image_url.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -49,9 +50,7 @@ class _VipSuppliersPageState extends ConsumerState<VipSuppliersPage> {
     return directoryAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => PageScaffold(
-        child: AppCard(
-          child: Text('Erro ao carregar fornecedores: $error'),
-        ),
+        child: AppCard(child: Text('Erro ao carregar fornecedores: $error')),
       ),
       data: (directory) => _buildDirectory(context, directory),
     );
@@ -79,8 +78,7 @@ class _VipSuppliersPageState extends ConsumerState<VipSuppliersPage> {
         children: [
           PageHeader(title: settings.title, subtitle: settings.subtitle),
           const SizedBox(height: AppTokens.space4),
-          if (settings.groupTitle.trim().isNotEmpty ||
-              settings.hasGroup) ...[
+          if (settings.groupTitle.trim().isNotEmpty || settings.hasGroup) ...[
             _GroupCard(
               settings: settings,
               onOpen: settings.hasGroup
@@ -163,10 +161,7 @@ class _VipSuppliersPageState extends ConsumerState<VipSuppliersPage> {
                           : () => _openSupplier(context, supplier),
                       onOpenExternal:
                           (supplier.linkUrl?.trim().isNotEmpty ?? false)
-                          ? () => _openLink(
-                              context,
-                              supplier.linkUrl!.trim(),
-                            )
+                          ? () => _openLink(context, supplier.linkUrl!.trim())
                           : null,
                     ),
                   )
@@ -258,12 +253,10 @@ class _VipSuppliersPageState extends ConsumerState<VipSuppliersPage> {
     }
   }
 
-  Widget _buildPaywall(
-    BuildContext context,
-    VipSupplierDirectory directory,
-  ) {
+  Widget _buildPaywall(BuildContext context, VipSupplierDirectory directory) {
     final settings = directory.settings;
     final palette = context.palette;
+    final theme = Theme.of(context);
     return PageScaffold(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -286,14 +279,14 @@ class _VipSuppliersPageState extends ConsumerState<VipSuppliersPage> {
                               width: 48,
                               height: 48,
                               decoration: BoxDecoration(
-                                color: palette.primarySoft,
+                                gradient: palette.primaryGradient,
                                 borderRadius: BorderRadius.circular(
                                   AppTokens.radiusMd,
                                 ),
                               ),
-                              child: Icon(
-                                LucideIcons.lock,
-                                color: palette.primary,
+                              child: const Icon(
+                                LucideIcons.users,
+                                color: Colors.white,
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -303,39 +296,98 @@ class _VipSuppliersPageState extends ConsumerState<VipSuppliersPage> {
                                 children: [
                                   Text(
                                     'Lista VIP de Fornecedores',
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.titleMedium,
+                                    style: theme.textTheme.titleMedium,
                                   ),
                                   Text(
-                                    'Inclusa em todos os planos HALMEX',
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
+                                    'Acesso por pagamento único',
+                                    style: theme.textTheme.bodySmall,
                                   ),
                                 ],
                               ),
                             ),
-                            const StatusBadge(
-                              label: 'PLANO INATIVO',
-                              tone: BadgeTone.warning,
+                            StatusBadge(
+                              label: directory.isPurchasePending
+                                  ? 'PENDENTE'
+                                  : 'ACESSO PAGO',
+                              tone: directory.isPurchasePending
+                                  ? BadgeTone.warning
+                                  : BadgeTone.info,
                               compact: true,
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'A Lista VIP de Fornecedores está inclusa no seu plano HALMEX, '
-                          'sem cobrança separada. Ative ou renove seu plano para liberar o acesso '
-                          'aos contatos e ao ${settings.groupTitle}.',
-                          style: Theme.of(context).textTheme.bodyMedium,
+                        const SizedBox(height: 18),
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.end,
+                          spacing: 8,
+                          children: [
+                            Text(
+                              Formatters.currency(settings.priceCents),
+                              style: theme.textTheme.displaySmall?.copyWith(
+                                fontFamily: 'Outfit',
+                                color: palette.primary,
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Text(
+                                'pagamento único',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Tenha acesso aos contatos selecionados de fornecedores e ao '
+                          '${settings.groupTitle}. O pagamento é único e libera o acesso na hora.',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        if (directory.isPurchasePending) ...[
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.all(AppTokens.space3),
+                            decoration: BoxDecoration(
+                              color: palette.warningSoft,
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusMd,
+                              ),
+                              border: Border.all(
+                                color: palette.warning.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  LucideIcons.clock,
+                                  size: 18,
+                                  color: palette.warning,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Seu pagamento está em processamento. Assim que for confirmado, a lista será liberada automaticamente.',
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 18),
                         GradientButton(
-                          label: 'Ver meu plano',
-                          icon: LucideIcons.creditCard,
+                          label:
+                              'Comprar acesso por ${Formatters.currency(settings.priceCents)}',
+                          icon: LucideIcons.externalLink,
                           expand: true,
-                          onPressed: () => context.go('/assinatura'),
+                          onPressed: () =>
+                              _openLink(context, AppConfig.suppliersProductUrl),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Pagamento seguro e acesso liberado pela Kiwify.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall,
                         ),
                       ],
                     ),
@@ -350,7 +402,6 @@ class _VipSuppliersPageState extends ConsumerState<VipSuppliersPage> {
       ),
     );
   }
-
 }
 
 class _StateFilters extends StatelessWidget {
@@ -519,17 +570,10 @@ class _GroupPhoto extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            palette.primary.withValues(alpha: 0.30),
-            palette.surfaceAlt,
-          ],
+          colors: [palette.primary.withValues(alpha: 0.30), palette.surfaceAlt],
         ),
       ),
-      child: Icon(
-        LucideIcons.users,
-        size: 44,
-        color: palette.primary,
-      ),
+      child: Icon(LucideIcons.users, size: 44, color: palette.primary),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppTokens.radiusMd),
@@ -642,9 +686,9 @@ class _SupplierCard extends StatelessWidget {
               supplier.description,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: palette.textSecondary,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: palette.textSecondary),
             ),
           ],
           if (supplier.tagList.isNotEmpty) ...[
@@ -716,10 +760,7 @@ class _DisclaimerCard extends StatelessWidget {
           Icon(LucideIcons.shieldAlert, size: 18, color: palette.warning),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              text,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            child: Text(text, style: Theme.of(context).textTheme.bodySmall),
           ),
         ],
       ),

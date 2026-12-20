@@ -55,6 +55,16 @@ class AppConfig {
     defaultValue: '',
   );
 
+  static const courseCommunityUrl = String.fromEnvironment(
+    'COURSE_COMMUNITY_URL',
+    defaultValue: '',
+  );
+
+  static const suppliersProductUrl = String.fromEnvironment(
+    'SUPPLIERS_PRODUCT_URL',
+    defaultValue: 'https://kiwify.app/78760v7?afid=LvWcc5XS',
+  );
+
   static const authRedirectUrl = String.fromEnvironment(
     'AUTH_REDIRECT_URL',
     defaultValue: '',

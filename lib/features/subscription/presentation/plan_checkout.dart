@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../core/models/checkout_session.dart';
 import '../../../core/models/plan.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../core/repositories/payment_repository.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/checkout_navigation.dart';
 
@@ -12,6 +14,30 @@ Future<void> startInfinitePayPlanCheckout({
   required BuildContext context,
   required WidgetRef ref,
   required Plan plan,
+}) {
+  return _startInfinitePayCheckout(
+    context: context,
+    ref: ref,
+    createSession: (repository) =>
+        repository.createInfinitepayPlanCheckout(planSlug: plan.slug),
+    waitingMessage:
+        'Finalize o pagamento na InfinitePay (Pix ou cartão). Ao voltar, '
+        'toque em "Verificar pagamento" para liberar seu plano.',
+    successMessage: 'Pagamento aprovado! Assinatura ativada.',
+    pendingMessage:
+        'A InfinitePay ainda não confirmou o pagamento. '
+        'Aguarde alguns instantes e verifique novamente.',
+  );
+}
+
+Future<void> _startInfinitePayCheckout({
+  required BuildContext context,
+  required WidgetRef ref,
+  required Future<SignupCheckout> Function(PaymentRepository repository)
+  createSession,
+  required String waitingMessage,
+  required String successMessage,
+  required String pendingMessage,
 }) async {
   final repository = ref.read(paymentRepositoryProvider);
   if (repository == null) {
@@ -26,9 +52,7 @@ Future<void> startInfinitePayPlanCheckout({
   );
 
   try {
-    final session = await repository.createInfinitepayPlanCheckout(
-      planSlug: plan.slug,
-    );
+    final session = await createSession(repository);
     final uri = Uri.tryParse(session.checkoutUrl);
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
       throw const AppException('Link de checkout indisponível.');
@@ -60,10 +84,7 @@ Future<void> startInfinitePayPlanCheckout({
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Pagamento aberto no navegador'),
-        content: const Text(
-          'Finalize o pagamento na InfinitePay (Pix ou cartão). Ao voltar, '
-          'toque em "Verificar pagamento" para liberar seu plano.',
-        ),
+        content: Text(waitingMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
@@ -76,10 +97,8 @@ Future<void> startInfinitePayPlanCheckout({
                 context: context,
                 ref: ref,
                 orderNsu: session.orderNsu,
-                successMessage: 'Pagamento aprovado! Assinatura ativada.',
-                pendingMessage:
-                    'A InfinitePay ainda não confirmou o pagamento. '
-                    'Aguarde alguns instantes e verifique novamente.',
+                successMessage: successMessage,
+                pendingMessage: pendingMessage,
               );
             },
             child: const Text('Verificar pagamento'),
@@ -145,6 +164,7 @@ void refreshCheckoutStatus(WidgetRef ref) {
   ref.invalidate(usageProvider);
   ref.invalidate(plansProvider);
   ref.invalidate(storeProvider);
+  ref.invalidate(vipSupplierDirectoryProvider);
 }
 
 class _CheckoutLoadingDialog extends StatelessWidget {

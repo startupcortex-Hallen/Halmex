@@ -120,7 +120,7 @@ void main() {
     expect(settings.title, 'Fornecedores VIP');
     expect(settings.hasGroup, isTrue);
     expect(settings.groupUrl, 'https://chat.whatsapp.com/exemplo');
-    expect(settings.priceCents, 3200);
+    expect(settings.priceCents, 10700);
   });
 
   test('modo demo não expõe contatos reais da lista VIP', () async {
@@ -245,10 +245,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('PLANO INATIVO'), findsOneWidget);
-    expect(find.textContaining('inclusa no seu plano'), findsOneWidget);
-    expect(find.text('Ver meu plano'), findsOneWidget);
+    expect(find.text('PENDENTE'), findsOneWidget);
+    expect(find.textContaining('inclusa no seu plano'), findsNothing);
+    expect(find.textContaining('107,00'), findsWidgets);
     expect(find.textContaining('32,00'), findsNothing);
+    expect(find.textContaining('Comprar acesso'), findsOneWidget);
     expect(find.text('Fornecedor Demo 1'), findsNothing);
   });
 }

@@ -959,7 +959,7 @@ async function handleAction(req: Request, action: string, payload: Payload) {
         group_description: String(payload.group_description ?? ''),
         group_url: payload.group_url ?? null,
         group_photo_url: payload.group_photo_url ?? null,
-        price_cents: Math.max(Math.round(Number(payload.price_cents ?? 3200)), 0),
+        price_cents: Math.max(Math.round(Number(payload.price_cents ?? 10700)), 0),
         disclaimer: String(payload.disclaimer ?? ''),
         updated_at: new Date().toISOString(),
       };

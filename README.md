@@ -190,7 +190,7 @@ npx supabase functions deploy mercadopago-webhook --project-ref tbckigurtfwpgnuh
 - Provedor disponível em todos os fluxos de compra: **InfinitePay** (Pix e cartão). O backend rejeita novos checkouts de outros provedores e a UI não exibe outras opções.
 - Funções novas: `signup-checkout` (pública: `create`/`verify`/`set_password`) e `halmex-infinitepay-webhook` (pública). O slug evita colisão com `infinitepay-webhook` do app BOM PA POXA, que compartilha o projeto Supabase.
 - O webhook da InfinitePay não tem assinatura: todo aviso é confirmado em `POST /payment_check`, exigindo `success=true`, `paid=true` e `amount` exatamente igual ao valor do pedido (`isInfinitepayPaymentConfirmed`), usando `transaction_nsu` como idempotência. O retorno web passa por `signup-return.html` → `#/signup-return` e a senha inicial é definida uma única vez revalidando o pagamento.
-- VIP Fornecedores está incluso em qualquer plano ativo (`vip_suppliers_has_access`). Cursos pagos da Academy continuam compra única e não recorrente, mas só podem ser comprados e acessados com plano ativo.
+- No Marketplace HALMEX, a Lista VIP de Fornecedores custa R$ 107,00 e o Curso + Comunidade custa R$ 37,00; ambos redirecionam para links de afiliado da Kiwify (`SUPPLIERS_PRODUCT_URL` e `COURSE_COMMUNITY_URL`). Cursos pagos da Academy continuam compra única e não recorrente, mas só podem ser comprados e acessados com plano ativo.
 - Configure os secrets (nunca no app):
 
 ```powershell

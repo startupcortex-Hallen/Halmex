@@ -155,7 +155,9 @@ class PaymentRepository {
     }
   }
 
-  Future<SignupCheckout> _createSignupCheckout(Map<String, dynamic> body) async {
+  Future<SignupCheckout> _createSignupCheckout(
+    Map<String, dynamic> body,
+  ) async {
     try {
       final response = await _client.functions.invoke(
         'signup-checkout',
@@ -218,8 +220,6 @@ class PaymentRepository {
         'Nao foi possivel iniciar o pagamento. Verifique os dados e tente novamente.',
       );
     }
-    return AppException(
-      details?.toString() ?? 'Falha ao iniciar o pagamento.',
-    );
+    return AppException(details?.toString() ?? 'Falha ao iniciar o pagamento.');
   }
 }

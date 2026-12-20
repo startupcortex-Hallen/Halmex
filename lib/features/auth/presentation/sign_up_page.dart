@@ -811,7 +811,8 @@ class _SelectedPlanSummary extends StatelessWidget {
           const SizedBox(height: 8),
           _SummaryLine(
             icon: LucideIcons.users,
-            text: 'Lista VIP de Fornecedores inclusa',
+            text:
+                'Cursos, comunidade e Lista de Fornecedores vendidos à parte no Marketplace',
           ),
           _SummaryLine(
             icon: LucideIcons.radar,

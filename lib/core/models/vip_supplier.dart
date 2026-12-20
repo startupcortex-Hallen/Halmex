@@ -136,7 +136,7 @@ class VipSupplierSettings {
         'Acesso ao grupo com ofertas e contatos selecionados. O convite pode ser alterado ou desativado pelos administradores.',
     this.groupUrl,
     this.groupPhotoUrl,
-    this.priceCents = 3200,
+    this.priceCents = 10700,
     this.disclaimer =
         'A HALMEX reúne e organiza os contatos, mas não participa das negociações. '
         'Verifique CNPJ, reputação, nota fiscal e IMEI antes de fechar qualquer compra.',

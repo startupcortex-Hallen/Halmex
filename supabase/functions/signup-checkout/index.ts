@@ -190,11 +190,15 @@ async function handleCreate(
   if (!provider) throw new CheckoutError('Provedor de pagamento invalido.');
 
   const courseId = String(body.course_id ?? '').trim();
-  const purchaseType: 'signup' | 'renewal' | 'course' = courseId
-    ? 'course'
-    : authUser
-      ? 'renewal'
-      : 'signup';
+  const product = String(body.product ?? '').trim().toLowerCase();
+  const purchaseType: 'signup' | 'renewal' | 'course' | 'suppliers' =
+    product === 'vip_suppliers'
+      ? 'suppliers'
+      : courseId
+        ? 'course'
+        : authUser
+          ? 'renewal'
+          : 'signup';
 
   if (provider === 'mercadopago' && purchaseType !== 'signup') {
     if (purchaseType === 'course') {
@@ -362,6 +366,69 @@ async function handleCreate(
     planSlugValue = String(planRow.slug);
     planName = String(planRow.name);
     planDescription = String(planRow.description ?? '');
+  } else if (purchaseType === 'suppliers') {
+    if (!authUser) {
+      throw new CheckoutError(
+        'Entre novamente para comprar a Lista de Fornecedores.',
+        401,
+      );
+    }
+    email = normalizeEmail(authUser.email ?? '');
+    if (!isValidEmail(email)) {
+      throw new CheckoutError(
+        'Sua conta nao tem um e-mail valido para pagamento.',
+        409,
+      );
+    }
+    storeId = await resolveStoreId(service, authUser.id);
+    const { data: profile } = await service
+      .from('profiles')
+      .select('name, phone')
+      .eq('user_id', authUser.id)
+      .maybeSingle();
+    customerName = String(
+      profile?.name ?? authUser.user_metadata?.name ?? '',
+    ).trim();
+    phone = String(profile?.phone ?? '').trim();
+
+    const { data: existingPurchase, error: existingPurchaseError } =
+      await service
+        .from('vip_supplier_purchases')
+        .select('id')
+        .eq('user_id', authUser.id)
+        .eq('status', 'approved')
+        .limit(1)
+        .maybeSingle();
+    if (existingPurchaseError) throw existingPurchaseError;
+    if (existingPurchase?.id) {
+      throw new CheckoutError(
+        'Voce ja tem acesso a Lista de Fornecedores.',
+        409,
+      );
+    }
+
+    const { data: settings, error: settingsError } = await service
+      .from('vip_supplier_settings')
+      .select('price_cents')
+      .limit(1)
+      .maybeSingle();
+    if (settingsError) throw settingsError;
+    amountCents = Number(settings?.price_cents ?? 0);
+    if (!Number.isFinite(amountCents) || amountCents <= 0) {
+      throw new CheckoutError(
+        'A Lista de Fornecedores ja esta gratuita para sua conta.',
+        409,
+      );
+    }
+    if (amountCents < 100) {
+      throw new CheckoutError(
+        'Este produto nao esta disponivel para pagamento.',
+        409,
+      );
+    }
+    planSlugValue = 'vip_suppliers';
+    planName = 'Lista de Fornecedores';
+    planDescription = 'Acesso a Lista VIP de Fornecedores HALMEX.';
   } else {
     if (!authUser) {
       throw new CheckoutError('Entre novamente para comprar este curso.', 401);
@@ -455,6 +522,8 @@ async function handleCreate(
     reuseQuery = reuseQuery
       .eq('user_id', authUser!.id)
       .eq('plan_slug', planSlugValue);
+  } else if (purchaseType === 'suppliers') {
+    reuseQuery = reuseQuery.eq('user_id', authUser!.id);
   } else {
     reuseQuery = reuseQuery
       .eq('plan_slug', planSlugValue)
@@ -536,7 +605,9 @@ async function handleCreate(
       const description =
         purchaseType === 'course'
           ? `Curso ${courseTitle}`
-          : `Plano ${planName}`;
+          : purchaseType === 'suppliers'
+            ? 'Lista de Fornecedores HALMEX'
+            : `Plano ${planName}`;
       const customer: InfinitepayCustomer = {
         name: (customerName || storeName || email).slice(0, 120),
         email,

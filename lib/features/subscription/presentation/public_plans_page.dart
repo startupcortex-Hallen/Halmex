@@ -311,10 +311,6 @@ class _PlanCard extends ConsumerWidget {
             label: 'Anúncios no marketplace',
             value: '${plan.limits.listings} ativos',
           ),
-          _Limit(
-            label: 'Lista VIP de Fornecedores',
-            value: 'Inclusa',
-          ),
           const SizedBox(height: 16),
           GradientButton(
             label: 'Assinar ${plan.name}',
@@ -325,7 +321,7 @@ class _PlanCard extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Lista VIP inclusa. Cursos da Academy vendidos à parte, em compra única. '
+            'Cursos, comunidade e Lista de Fornecedores vendidos à parte no Marketplace. '
             'Pagamento via InfinitePay — Pix e cartão.',
             style: Theme.of(context).textTheme.bodySmall,
           ),

@@ -365,6 +365,14 @@ export async function completePendingSignup(
           .eq('course_id', pending.course_id);
       }
 
+      if (pending.purchase_type === 'suppliers' && pending.user_id) {
+        await service
+          .from('vip_supplier_purchases')
+          .update({ status: 'refunded' })
+          .eq('provider', input.provider)
+          .eq('payment_id', input.providerPaymentId);
+      }
+
       await service
         .from('pending_signups')
         .update({ status: 'refunded', last_error: null })
@@ -509,6 +517,62 @@ export async function completePendingSignup(
         ...baseResult,
         status: 'completed',
         orderId,
+        paymentRowId,
+      };
+    }
+
+    if (pending.purchase_type === 'suppliers') {
+      if (!pending.user_id) {
+        throw new Error('Pedido de fornecedores sem usuario.');
+      }
+
+      const { error: purchaseError } = await service
+        .from('vip_supplier_purchases')
+        .upsert(
+          {
+            user_id: pending.user_id,
+            store_id: pending.store_id ?? null,
+            amount_cents: expectedAmount,
+            currency: 'BRL',
+            status: 'approved',
+            provider: input.provider,
+            external_reference: pending.order_nsu,
+            payment_id: input.providerPaymentId,
+            environment:
+              pending.environment ?? input.environment ?? 'production',
+            paid_at: paidAtIso,
+            raw_payload: {
+              order_nsu: pending.order_nsu,
+              capture_method: input.captureMethod ?? null,
+              environment:
+                pending.environment ?? input.environment ?? null,
+            },
+          },
+          { onConflict: 'external_reference' },
+        );
+      if (purchaseError) throw purchaseError;
+
+      const { error: completeError } = await service
+        .from('pending_signups')
+        .update({
+          status: 'completed',
+          completed_at: new Date().toISOString(),
+          last_error: null,
+        })
+        .eq('id', pending.id);
+      if (completeError) throw completeError;
+
+      await insertNotification(
+        service,
+        pending.store_id,
+        'Lista de Fornecedores liberada',
+        'Pagamento confirmado. O acesso aos fornecedores VIP ja esta disponivel.',
+        '/fornecedores',
+      );
+
+      return {
+        ...baseResult,
+        status: 'completed',
         paymentRowId,
       };
     }

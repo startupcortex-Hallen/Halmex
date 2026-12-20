@@ -210,7 +210,10 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (location.startsWith('/buscas-programadas')) {
       return ('Buscas Programadas', null);
     }
-    if (location.startsWith('/repasses')) {
+    if (location.startsWith('/marketplace')) {
+      return ('Marketplace', 'Cursos, comunidade e fornecedores');
+    }
+    if (location == '/repasses') {
       return ('Marketplace de revendedores', 'Oportunidades');
     }
     if (location.startsWith('/fornecedores')) {

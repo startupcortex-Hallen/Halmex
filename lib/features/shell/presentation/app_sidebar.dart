@@ -134,6 +134,15 @@ class AppSidebar extends ConsumerWidget {
                   active: _active(location, '/cursos/certificados'),
                   onNavigate: onNavigate,
                 ),
+                const _Section(title: 'Marketplace'),
+                _NavItem(
+                  icon: LucideIcons.store,
+                  label: 'Marketplace',
+                  path: '/marketplace',
+                  active: _active(location, '/marketplace'),
+                  badge: 'NOVO',
+                  onNavigate: onNavigate,
+                ),
                 const _Section(title: 'Ferramentas'),
                 _NavAction(
                   icon: LucideIcons.qrCode,
@@ -198,7 +207,7 @@ class AppSidebar extends ConsumerWidget {
                 ),
                 _NavItem(
                   icon: LucideIcons.arrowLeftRight,
-                  label: 'Marketplace',
+                  label: 'Revendedores',
                   path: '/repasses',
                   active: _active(location, '/repasses'),
                   badge: 'NOVO',

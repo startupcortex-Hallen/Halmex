@@ -465,6 +465,7 @@ select 'GATE_NOTIF=' || (
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "scripts\build_web.ps1")
     if ($LASTEXITCODE -ne 0) { throw "Build web falhou (exit $LASTEXITCODE)." }
     Write-Host "Build web OK: build/web pronto para publicar."
+    Write-Host "Para publicar na Vercel (integracao Git): rode scripts\sync_web_root.ps1, commite e faca push para halmex main APOS validar banco/functions."
     Write-Host "Rodando scripts/build_apk.ps1 ..."
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "scripts\build_apk.ps1")
     if ($LASTEXITCODE -ne 0) { Write-Host "AVISO: build APK falhou (exit $LASTEXITCODE). O banco e as functions ja estao publicados; resolva o build Android e gere o APK." }

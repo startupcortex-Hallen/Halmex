@@ -51,43 +51,6 @@ class PaymentRepository {
     });
   }
 
-  Future<void> startFreeTrial({
-    required String storeName,
-    required String email,
-    required String password,
-  }) async {
-    try {
-      final response = await _client.functions.invoke(
-        'signup-checkout',
-        body: {
-          'action': 'start_trial',
-          'store_name': storeName.trim(),
-          'email': email.trim(),
-          'password': password,
-        },
-      );
-      final data = response.data;
-      if (data is! Map) {
-        throw const AppException(
-          'Resposta invalida ao iniciar o teste gratis.',
-        );
-      }
-      final map = Map<String, dynamic>.from(data);
-      if (map['error'] != null) {
-        throw AppException(map['error'].toString());
-      }
-      if (map['ok'] != true) {
-        throw const AppException('Nao foi possivel iniciar o teste gratis.');
-      }
-    } on FunctionException catch (error) {
-      throw _signupFunctionError(error);
-    } on AppException {
-      rethrow;
-    } catch (error) {
-      throw AppException(friendlyError(error));
-    }
-  }
-
   Future<String> setSignupPassword({
     required String orderNsu,
     required String password,

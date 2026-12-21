@@ -78,6 +78,12 @@ class AppConfig {
 
   static bool get hasSupportWhatsApp => supportWhatsApp.trim().isNotEmpty;
 
+  static String? get emailConfirmationRedirect {
+    if (authRedirectUrl.trim().isNotEmpty) return authRedirectUrl.trim();
+    if (kIsWeb) return passwordResetRedirect;
+    return null;
+  }
+
   static String get passwordResetRedirect {
     if (authRedirectUrl.trim().isNotEmpty) return authRedirectUrl.trim();
     if (kIsWeb) {

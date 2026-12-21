@@ -108,7 +108,6 @@ class CouponPrecheck {
     this.validFrom,
     this.validUntil,
     this.remainingRedemptions,
-    this.emailAvailable = true,
   });
 
   final bool valid;
@@ -120,7 +119,6 @@ class CouponPrecheck {
   final DateTime? validFrom;
   final DateTime? validUntil;
   final int? remainingRedemptions;
-  final bool emailAvailable;
 
   factory CouponPrecheck.fromMap(Map<String, dynamic> map) => CouponPrecheck(
     valid: map['valid'] == true,
@@ -132,9 +130,6 @@ class CouponPrecheck {
     validFrom: Coupon._date(map['valid_from']),
     validUntil: Coupon._date(map['valid_until']),
     remainingRedemptions: (map['remaining_redemptions'] as num?)?.toInt(),
-    emailAvailable: map['email_available'] is bool
-        ? map['email_available'] as bool
-        : true,
   );
 }
 

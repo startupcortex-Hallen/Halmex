@@ -892,104 +892,6 @@ async function handleVerify(
   );
 }
 
-async function handleStartTrial(
-  service: SupabaseClient,
-  body: Record<string, unknown>,
-) {
-  const storeName = String(body.store_name ?? '').trim();
-  const email = normalizeEmail(String(body.email ?? ''));
-  const password = String(body.password ?? '');
-
-  if (storeName.length < 2) {
-    throw new CheckoutError('Informe o nome da loja.');
-  }
-  if (storeName.length > 80) {
-    throw new CheckoutError('O nome da loja deve ter ate 80 caracteres.');
-  }
-  if (!isValidEmail(email)) {
-    throw new CheckoutError('Informe um e-mail valido.');
-  }
-  if (password.length < 6) {
-    throw new CheckoutError('A senha precisa ter pelo menos 6 caracteres.');
-  }
-  if (password.length > 200) {
-    throw new CheckoutError('A senha e muito longa.');
-  }
-
-  const { data: existingProfile, error: profileError } = await service
-    .from('profiles')
-    .select('user_id')
-    .ilike('email', email)
-    .limit(1)
-    .maybeSingle();
-  if (profileError) throw profileError;
-  if (existingProfile?.user_id) {
-    throw new CheckoutError(
-      'Este e-mail ja tem conta. Entre para acessar.',
-      409,
-    );
-  }
-
-  const { data: createdAuth, error: createAuthError } =
-    await service.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: { name: storeName },
-    });
-  if (createAuthError || !createdAuth?.user?.id) {
-    const message = createAuthError?.message ?? 'create user failed';
-    if (/already|registered|exists/i.test(message)) {
-      throw new CheckoutError(
-        'Este e-mail ja tem conta. Entre para acessar.',
-        409,
-      );
-    }
-    throw new Error(`Falha ao criar conta: ${message}`);
-  }
-
-  const userId = createdAuth.user.id;
-  try {
-    const { data: provisioned, error: provisionError } = await service.rpc(
-      'provision_trial_signup',
-      {
-        p_user_id: userId,
-        p_store_name: storeName,
-      },
-    );
-    if (provisionError) throw provisionError;
-    const record =
-      provisioned && typeof provisioned === 'object'
-        ? (provisioned as Record<string, unknown>)
-        : {};
-    return jsonResponse({
-      ok: true,
-      email,
-      store_id: record.store_id ?? null,
-      subscription_id: record.subscription_id ?? null,
-      trial_ends_at: record.trial_ends_at ?? null,
-    });
-  } catch (error) {
-    try {
-      await service.auth.admin.deleteUser(userId);
-    } catch (cleanupError) {
-      console.error(
-        'signup-checkout cleanup trial user error',
-        errorMessage(cleanupError),
-      );
-    }
-    const message = errorMessage(error);
-    if (/trial_already_used/i.test(message)) {
-      throw new CheckoutError('Este e-mail ja usou o teste gratis.', 409);
-    }
-    console.error('signup-checkout trial provision error', message);
-    throw new CheckoutError(
-      'Nao foi possivel iniciar o teste gratis. Tente novamente.',
-      502,
-    );
-  }
-}
-
 async function handleSetPassword(
   service: SupabaseClient,
   body: Record<string, unknown>,
@@ -1108,9 +1010,6 @@ serve(async (req) => {
     const service = getServiceClient();
     const action = String(body.action ?? '').trim().toLowerCase();
     if (action === 'verify') return await handleVerify(service, body);
-    if (action === 'start_trial') {
-      return await handleStartTrial(service, body);
-    }
     if (action === 'set_password') {
       return await handleSetPassword(service, body);
     }

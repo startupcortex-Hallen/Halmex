@@ -1,5 +1,0 @@
-﻿{
-  "buildCommand": "echo skip-build",
-  "installCommand": "echo skip-install",
-  "outputDirectory": "deploy_site"
-}

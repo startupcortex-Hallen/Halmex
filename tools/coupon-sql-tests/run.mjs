@@ -184,28 +184,41 @@ await test('admin autorizado lê cupons via RLS e não consegue escrever direto 
 group('Pré-validação pública');
 // ---------------------------------------------------------------------------
 
-await test('precheck valida cupom ativo normalizando código e e-mail', async () => {
+async function setClientIp(ip) {
+  await db.query(`select set_config('request.headers', $1, false)`, [
+    JSON.stringify({ 'x-forwarded-for': ip }),
+  ]);
+}
+
+await test('precheck valida cupom ativo normalizando código sem expor e-mail', async () => {
   await asAnon(db);
+  await setClientIp('198.51.100.1');
   const res = await one(`select public.coupon_precheck(' halmex3dias ', 'U1@TESTE.COM') as result`);
   assertEqual(res.result.valid, true, 'válido');
   assertEqual(res.result.code, 'HALMEX3DIAS', 'código normalizado');
   assertEqual(res.result.duration_days, 3, 'duração');
-  assertEqual(res.result.email_available, false, 'e-mail existente detectado');
+  assert(!Object.prototype.hasOwnProperty.call(res.result, 'email_available'), 'não revela disponibilidade de e-mail');
+
+  await setClientIp('198.51.100.2');
+  const other = await one(`select public.coupon_precheck('halmex3dias', 'novo@teste.com') as result`);
+  assertEqual(other.result.valid, true, 'mesmo resultado para e-mail novo');
+  assert(!Object.prototype.hasOwnProperty.call(other.result, 'email_available'), 'resposta pública igual para qualquer e-mail');
 });
 
-await test('precheck retorna motivos para inexistente, código inválido e e-mail disponível', async () => {
+await test('precheck retorna motivos para inexistente e código inválido', async () => {
   await asAnon(db);
+  await setClientIp('198.51.100.3');
   const missing = await one(`select public.coupon_precheck('NAOEXISTE', 'novo@teste.com') as result`);
   assertEqual(missing.result.valid, false, 'inexistente');
   assertEqual(missing.result.reason, 'not_found', 'motivo');
-  assertEqual(missing.result.email_available, true, 'e-mail disponível');
 
   const invalid = await one(`select public.coupon_precheck('!!', 'novo@teste.com') as result`);
   assertEqual(invalid.result.reason, 'invalid_code', 'código inválido');
 });
 
-await test('precheck limita tentativas por e-mail', async () => {
+await test('precheck limita tentativas por IP', async () => {
   await asAnon(db);
+  await setClientIp('198.51.100.4');
   let last;
   for (let i = 0; i < 32; i += 1) {
     last = await one(`select public.coupon_precheck('HALMEX3DIAS', 'limite@teste.com') as result`);
@@ -289,6 +302,7 @@ await test('limite global de resgates é respeitado e não ultrapassa', async ()
   await expectError(db, `select public.redeem_coupon('LIMITE2') as result`, [], /coupon_limit_reached/);
 
   await asAnon(db);
+  await setClientIp('198.51.100.5');
   const pre = await one(`select public.coupon_precheck('LIMITE2', 'novo@teste.com') as result`);
   assertEqual(pre.result.valid, false, 'precheck bloqueia limite atingido');
   assertEqual(pre.result.reason, 'limit_reached', 'motivo limite');
@@ -319,6 +333,7 @@ await test('cupom pausado, cancelado, expirado e fora da janela não são resgat
     [expired.id],
   );
   await asAnon(db);
+  await setClientIp('198.51.100.6');
   const preExpired = await one(`select public.coupon_precheck('EXPIRADO', 'novo@teste.com') as result`);
   assertEqual(preExpired.result.reason, 'expired', 'precheck expirado');
   await asUser(db, IDS.user1);
@@ -335,6 +350,7 @@ await test('cupom pausado, cancelado, expirado e fora da janela não são resgat
   await asUser(db, IDS.user1);
   await expectError(db, `select public.redeem_coupon('FUTURO') as result`, [], /coupon_not_started/);
   await asAnon(db);
+  await setClientIp('198.51.100.7');
   const preFuture = await one(`select public.coupon_precheck('FUTURO', 'novo@teste.com') as result`);
   assertEqual(preFuture.result.reason, 'not_started', 'precheck não iniciado');
 });
@@ -483,6 +499,7 @@ await test('admin pode editar cupom e desativar imediatamente', async () => {
 
   await one(`select public.coupon_admin_set_status($1, 'paused') as result`, [created.id]);
   await asAnon(db);
+  await setClientIp('198.51.100.8');
   const pre = await one(`select public.coupon_precheck('EDITAVEL', 'novo@teste.com') as result`);
   assertEqual(pre.result.reason, 'paused', 'pausado não valida');
 });
@@ -502,6 +519,320 @@ await test('dados de cupons não ficam expostos para anônimos', async () => {
   await expectError(db, `select * from public.coupons`, [], /permission denied/i);
   await expectError(db, `select * from public.coupon_redemptions`, [], /permission denied/i);
   await expectError(db, `select * from public.coupon_admins`, [], /permission denied/i);
+});
+
+// ---------------------------------------------------------------------------
+group('RLS subscription-aware e API REST');
+// ---------------------------------------------------------------------------
+
+const R = {
+  paid: '00000000-0000-4000-8000-000000000201',
+  couponActive: '00000000-0000-4000-8000-000000000202',
+  couponExpired: '00000000-0000-4000-8000-000000000203',
+  canceled: '00000000-0000-4000-8000-000000000204',
+  other: '00000000-0000-4000-8000-000000000205',
+  trial: '00000000-0000-4000-8000-000000000206',
+  trialNew: '00000000-0000-4000-8000-000000000207',
+  storePaid: '00000000-0000-4000-8000-000000000301',
+  storeCoupon: '00000000-0000-4000-8000-000000000302',
+  storeExpired: '00000000-0000-4000-8000-000000000303',
+  storeCanceled: '00000000-0000-4000-8000-000000000304',
+  storeOther: '00000000-0000-4000-8000-000000000305',
+  storeTrial: '00000000-0000-4000-8000-000000000306',
+  prodPaid: '00000000-0000-4000-8000-000000000401',
+  prodCoupon: '00000000-0000-4000-8000-000000000402',
+  prodExpired: '00000000-0000-4000-8000-000000000403',
+  prodCanceled: '00000000-0000-4000-8000-000000000404',
+  prodOther: '00000000-0000-4000-8000-000000000405',
+  prodTrial: '00000000-0000-4000-8000-000000000406',
+  oppExpired: '00000000-0000-4000-8000-000000000501',
+  fiadoExpired: '00000000-0000-4000-8000-000000000502',
+  saleProduct: '00000000-0000-4000-8000-000000000503',
+};
+
+await asService(db);
+await q(
+  `insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
+    ($1, 'paid@teste.com', now(), '{"name":"Paid"}'),
+    ($2, 'coupon-active@teste.com', now(), '{"name":"Coupon Active"}'),
+    ($3, 'coupon-expired@teste.com', now(), '{"name":"Coupon Expired"}'),
+    ($4, 'canceled@teste.com', now(), '{"name":"Canceled"}'),
+    ($5, 'other@teste.com', now(), '{"name":"Other"}'),
+    ($6, 'trial@teste.com', now(), '{"name":"Trial"}'),
+    ($7, 'trial-new@teste.com', now(), '{"name":"Trial New"}')`,
+  [R.paid, R.couponActive, R.couponExpired, R.canceled, R.other, R.trial, R.trialNew],
+);
+await q(
+  `insert into public.stores (id, owner_id, name, slug, owner_name, plan_slug, plan_name) values
+    ($1, $7, 'Loja Paga', 'loja-paga', 'Paid', 'mensal', 'Mensal'),
+    ($2, $8, 'Loja Cupom Ativo', 'loja-cupom-ativo', 'Coupon Active', 'coupon', 'Acesso por Cupom'),
+    ($3, $9, 'Loja Cupom Expirado', 'loja-cupom-expirado', 'Coupon Expired', 'coupon', 'Acesso por Cupom'),
+    ($4, $10, 'Loja Cancelada', 'loja-cancelada', 'Canceled', 'mensal', 'Mensal'),
+    ($5, $11, 'Loja Outra', 'loja-outra', 'Other', 'mensal', 'Mensal'),
+    ($6, $12, 'Loja Trial', 'loja-trial', 'Trial', 'trial', 'Trial')`,
+  [R.storePaid, R.storeCoupon, R.storeExpired, R.storeCanceled, R.storeOther, R.storeTrial, R.paid, R.couponActive, R.couponExpired, R.canceled, R.other, R.trial],
+);
+await q(
+  `insert into public.store_members (store_id, user_id, role) values
+    ($1, $7, 'owner'), ($2, $8, 'owner'), ($3, $9, 'owner'),
+    ($4, $10, 'owner'), ($5, $11, 'owner'), ($6, $12, 'owner')`,
+  [R.storePaid, R.storeCoupon, R.storeExpired, R.storeCanceled, R.storeOther, R.storeTrial, R.paid, R.couponActive, R.couponExpired, R.canceled, R.other, R.trial],
+);
+await q(
+  `insert into public.subscriptions (store_id, plan_id, status, started_at, current_period_end, provider)
+   select $1, p.id, 'active', now() - interval '1 day', now() + interval '30 days', 'infinitepay' from public.plans p where p.slug = 'mensal'`,
+  [R.storePaid],
+);
+await q(
+  `insert into public.subscriptions (store_id, plan_id, status, started_at, current_period_end, provider)
+   select $1, p.id, 'active', now() - interval '1 day', now() + interval '10 days', 'coupon' from public.plans p where p.slug = 'coupon'`,
+  [R.storeCoupon],
+);
+await q(
+  `insert into public.subscriptions (store_id, plan_id, status, started_at, current_period_end, provider)
+   select $1, p.id, 'expired', now() - interval '10 days', now() - interval '1 day', 'coupon' from public.plans p where p.slug = 'coupon'`,
+  [R.storeExpired],
+);
+await q(
+  `insert into public.subscriptions (store_id, plan_id, status, started_at, current_period_end, provider)
+   select $1, p.id, 'canceled', now() - interval '10 days', now() + interval '20 days', 'infinitepay' from public.plans p where p.slug = 'mensal'`,
+  [R.storeCanceled],
+);
+await q(
+  `insert into public.subscriptions (store_id, plan_id, status, started_at, current_period_end, provider)
+   select $1, p.id, 'active', now() - interval '1 day', now() + interval '30 days', 'infinitepay' from public.plans p where p.slug = 'mensal'`,
+  [R.storeOther],
+);
+await q(
+  `insert into public.subscriptions (store_id, plan_id, status, started_at, current_period_end, trial_ends_at, provider)
+   select $1, p.id, 'trialing', now() - interval '1 day', now() + interval '2 days', now() + interval '2 days', 'trial' from public.plans p where p.slug = 'trial'`,
+  [R.storeTrial],
+);
+await q(
+  `insert into public.products (id, store_id, name, price_cents, cost_cents, stock_quantity, status) values
+    ($1, $7, 'Produto Pago', 10000, 5000, 5, 'AVAILABLE'),
+    ($2, $8, 'Produto Cupom Ativo', 10000, 5000, 5, 'AVAILABLE'),
+    ($3, $9, 'Produto Cupom Expirado', 10000, 5000, 5, 'AVAILABLE'),
+    ($4, $10, 'Produto Cancelado', 10000, 5000, 5, 'AVAILABLE'),
+    ($5, $11, 'Produto Outra Loja', 10000, 5000, 5, 'AVAILABLE'),
+    ($6, $12, 'Produto Trial', 10000, 5000, 5, 'AVAILABLE')`,
+  [R.prodPaid, R.prodCoupon, R.prodExpired, R.prodCanceled, R.prodOther, R.prodTrial, R.storePaid, R.storeCoupon, R.storeExpired, R.storeCanceled, R.storeOther, R.storeTrial],
+);
+await q(
+  `insert into public.opportunities (id, search_id, store_id, source, external_id, title, price_cents, average_price_cents)
+   values ($1, null, $2, 'ENJOEI', 'ext-rls', 'Oportunidade Expirada', 10000, 12000)`,
+  [R.oppExpired, R.storeExpired],
+);
+await q(
+  `insert into public.fiados (id, store_id, customer_name, total_cents, paid_cents, status)
+   values ($1, $2, 'Cliente Fiado', 10000, 0, 'OPEN')`,
+  [R.fiadoExpired, R.storeExpired],
+);
+await q(
+  `insert into public.products (id, store_id, name, price_cents, cost_cents, stock_quantity, status)
+   values ($1, $2, 'Produto Venda Paga', 10000, 5000, 5, 'AVAILABLE')`,
+  [R.saleProduct, R.storePaid],
+);
+
+await test('todas as políticas protegidas são subscription-aware', async () => {
+  const tables = [
+    'products', 'customers', 'fiados', 'fiado_installments', 'sales', 'sale_items',
+    'service_orders', 'warranties', 'documents', 'financial_transactions',
+    'inventory_movements', 'radar_searches', 'search_runs', 'opportunities',
+    'ai_generations', 'ai_messages', 'ai_usage', 'imei_queries', 'notifications',
+    'referrals', 'business_goals', 'store_photos', 'marketplace_listings',
+  ];
+  const inList = tables.map((t) => `'${t}'`).join(',');
+  const policies = await q(
+    `select tablename, policyname, coalesce(qual, '') || ' ' || coalesce(with_check, '') as expr
+     from pg_policies where schemaname = 'public' and tablename in (${inList})`,
+  );
+  const missing = policies.filter((p) => {
+    if (p.tablename === 'store_photos' && p.policyname === 'store_photos_public_read') return false;
+    return !p.expr.includes('store_access_allowed') && !p.expr.includes('session_has_active_subscription');
+  });
+  assertEqual(missing.length, 0, `políticas sem assinatura: ${JSON.stringify(missing)}`);
+});
+
+await test('assinante pago e cupom ativo têm CRUD permitido em produtos', async () => {
+  for (const [user, store, product, label] of [
+    [R.paid, R.storePaid, R.prodPaid, 'pago'],
+    [R.couponActive, R.storeCoupon, R.prodCoupon, 'cupom ativo'],
+    [R.trial, R.storeTrial, R.prodTrial, 'trial'],
+  ]) {
+    await asUser(db, user);
+    const listed = await q(`select id from public.products where store_id = $1`, [store]);
+    assert(listed.length >= 1, `${label}: select permitido`);
+    const inserted = await one(
+      `insert into public.products (store_id, name, price_cents, cost_cents, stock_quantity, status)
+       values ($1, $2, 1000, 500, 1, 'AVAILABLE') returning id`,
+      [store, `Novo ${label}`],
+    );
+    assert(inserted.id, `${label}: insert permitido`);
+    const updated = await one(`update public.products set name = $1 where id = $2 returning name`, [`Editado ${label}`, inserted.id]);
+    assertEqual(updated.name, `Editado ${label}`, `${label}: update permitido`);
+    await q(`delete from public.products where id = $1`, [inserted.id]);
+    await asService(db);
+    const after = await one(`select count(*)::int as c from public.products where id = $1`, [inserted.id]);
+    assertEqual(after.c, 0, `${label}: delete permitido`);
+  }
+});
+
+await test('cupom expirado e assinatura cancelada são bloqueados em SELECT/INSERT/UPDATE/DELETE', async () => {
+  for (const [user, store, product, label] of [
+    [R.couponExpired, R.storeExpired, R.prodExpired, 'cupom expirado'],
+    [R.canceled, R.storeCanceled, R.prodCanceled, 'assinatura cancelada'],
+  ]) {
+    await asUser(db, user);
+    const listed = await q(`select id from public.products where store_id = $1`, [store]);
+    assertEqual(listed.length, 0, `${label}: select bloqueado`);
+    await expectError(
+      db,
+      `insert into public.products (store_id, name, price_cents, cost_cents, stock_quantity, status)
+       values ($1, 'Hack', 1000, 500, 1, 'AVAILABLE')`,
+      [store],
+      /row-level security|violates row-level security/i,
+    );
+    await q(`update public.products set name = 'Hack' where id = $1`, [product]);
+    await q(`delete from public.products where id = $1`, [product]);
+    await asService(db);
+    const row = await one(`select name from public.products where id = $1`, [product]);
+    assert(row && row.name !== 'Hack', `${label}: update bloqueado`);
+    const count = await one(`select count(*)::int as c from public.products where id = $1`, [product]);
+    assertEqual(count.c, 1, `${label}: delete bloqueado`);
+  }
+});
+
+await test('usuário de outra loja e anônimo não acessam dados protegidos', async () => {
+  await asUser(db, R.other);
+  const listed = await q(`select id from public.products where store_id = $1`, [R.storePaid]);
+  assertEqual(listed.length, 0, 'outra loja: select bloqueado');
+  await expectError(
+    db,
+    `insert into public.products (store_id, name, price_cents, cost_cents, stock_quantity, status)
+     values ($1, 'Hack', 1000, 500, 1, 'AVAILABLE')`,
+    [R.storePaid],
+    /row-level security/i,
+  );
+  await asAnon(db);
+  await expectError(db, `select * from public.products limit 1`, [], /permission denied/i);
+});
+
+await test('administrador da plataforma preserva acesso mesmo sem assinatura', async () => {
+  await asUser(db, IDS.platformAdmin);
+  const listed = await q(`select id from public.products where store_id = $1`, [R.storeExpired]);
+  assertEqual(listed.length, 1, 'admin lê loja expirada');
+  await one(`update public.products set name = 'Admin Edit' where id = $1 returning id`, [R.prodExpired]);
+});
+
+await test('RPCs de negócio bloqueiam cupom expirado e liberam pagamento/cupom ativo', async () => {
+  await asUser(db, R.couponExpired);
+  await expectError(db, `select public.dashboard_stats($1::uuid, now() - interval '30 days', now())`, [R.storeExpired], /not allowed/);
+  await expectError(db, `select public.get_business_goal($1::uuid, 2026, 12)`, [R.storeExpired], /not allowed/);
+  await expectError(db, `select public.set_business_goal($1::uuid, 2026, 12, 1000)`, [R.storeExpired], /not allowed/);
+  await expectError(
+    db,
+    `select public.create_sale($1::uuid, null, 'Cliente', null, 'CASH', 'pickup', 0, '', null, 1, '[{"product_id":"${R.prodExpired}","product_name":"X","quantity":1,"unit_price_cents":1000}]'::jsonb)`,
+    [R.storeExpired],
+    /not allowed/,
+  );
+  await expectError(
+    db,
+    `select public.register_fiado_payment($1::uuid, $2::uuid, 1000, now())`,
+    [R.storeExpired, R.fiadoExpired],
+    /not allowed/,
+  );
+  await expectError(
+    db,
+    `select public.import_opportunity_as_product($1::uuid, 1000, 2000)`,
+    [R.oppExpired],
+    /not allowed/,
+  );
+  await expectError(
+    db,
+    `select public.publish_marketplace_listing($1::uuid, 1000, '')`,
+    [R.prodExpired],
+    /not allowed/,
+  );
+  await expectError(db, `select * from public.marketplace_feed(10, 0)`, [], /subscription required/);
+  await expectError(
+    db,
+    `select public.consume_quota($1::uuid, 'searches', 1)`,
+    [R.storeExpired],
+    /subscription required|feature not available/,
+  );
+
+  await asUser(db, R.paid);
+  const dash = await one(`select public.dashboard_stats($1::uuid, now() - interval '30 days', now()) as result`, [R.storePaid]);
+  assert(dash.result && typeof dash.result.revenue_cents === 'number', 'dashboard pago liberado');
+  const sale = await one(
+    `select public.create_sale($1::uuid, null, 'Cliente', null, 'CASH', 'pickup', 0, '', null, 1, $2::jsonb) as result`,
+    [R.storePaid, JSON.stringify([{ product_id: R.saleProduct, product_name: 'Produto Venda Paga', quantity: 1, unit_price_cents: 10000 }])],
+  );
+  assert(sale.result && sale.result.id, 'create_sale pago liberado');
+  const quota = await one(`select public.consume_quota($1::uuid, 'searches', 1) as result`, [R.storePaid]);
+  assert(quota.result.limit > 0, 'consume_quota pago liberado');
+  assertEqual((await one(`select public.store_has_active_subscription($1::uuid) as ok`, [R.storePaid])).ok, true, 'store_has_active_subscription pago');
+
+  await asUser(db, R.couponActive);
+  const dashCoupon = await one(`select public.dashboard_stats($1::uuid, now() - interval '30 days', now()) as result`, [R.storeCoupon]);
+  assert(dashCoupon.result && typeof dashCoupon.result.revenue_cents === 'number', 'dashboard cupom ativo liberado');
+
+  await asUser(db, IDS.platformAdmin);
+  const dashAdmin = await one(`select public.dashboard_stats($1::uuid, now() - interval '30 days', now()) as result`, [R.storeExpired]);
+  assert(dashAdmin.result && typeof dashAdmin.result.revenue_cents === 'number', 'dashboard admin liberado');
+});
+
+await test('ativação de trial exige e-mail confirmado e só ocorre uma vez', async () => {
+  await asUser(db, IDS.unconfirmed);
+  await expectError(db, `select public.activate_trial_account('Loja Sem Confirmar')`, [], /email_not_confirmed/);
+
+  await setClientIp('203.0.113.10');
+  await asUser(db, R.trialNew);
+  const activated = await one(`select public.activate_trial_account('Loja Trial Nova') as result`);
+  assertEqual(activated.result.ok, true, 'trial ativado');
+  const store = await one(`select * from public.stores where id = $1`, [activated.result.store_id]);
+  assertEqual(store.name, 'Loja Trial Nova', 'loja criada');
+  assertEqual(store.plan_slug, 'trial', 'plano trial');
+  const sub = await one(`select * from public.subscriptions where id = $1`, [activated.result.subscription_id]);
+  assertEqual(sub.status, 'trialing', 'assinatura trialing');
+  assertEqual(sub.provider, 'trial', 'provider trial');
+  approxDate(sub.current_period_end, Date.now() + 3 * 86400000, 2 * 60 * 1000);
+  const member = await one(`select role from public.store_members where store_id = $1 and user_id = $2`, [store.id, R.trialNew]);
+  assertEqual(member.role, 'owner', 'membro owner');
+
+  await expectError(db, `select public.activate_trial_account('Outra')`, [], /trial_already_used/);
+
+  await asUser(db, R.paid);
+  await expectError(db, `select public.activate_trial_account('Outra')`, [], /trial_already_used/);
+});
+
+await test('provision_paid_signup e ativação de assinatura paga seguem funcionando', async () => {
+  await asService(db);
+  const paidUser = '00000000-0000-4000-8000-000000000208';
+  await q(
+    `insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
+     values ($1, 'paid-new@teste.com', now(), '{"name":"Paid New"}')`,
+    [paidUser],
+  );
+  const periodEnd = new Date(Date.now() + 30 * 86400000).toISOString();
+  const provisioned = await one(
+    `select public.provision_paid_signup($1::uuid, 'Loja Paga Nova', 'mensal', 'infinitepay', 'paid-regression-1', $2::timestamptz) as result`,
+    [paidUser, periodEnd],
+  );
+  assertEqual(provisioned.result.plan_slug, 'mensal', 'plano pago provisionado');
+  const active = await one(`select public.user_has_active_subscription($1::uuid) as ok`, [paidUser]);
+  assertEqual(active.ok, true, 'assinatura paga ativa');
+  await asUser(db, paidUser);
+  const quota = await one(`select public.consume_quota($1::uuid, 'searches', 1) as result`, [provisioned.result.store_id]);
+  assertEqual(quota.result.limit, 5, 'quota mensal');
+  await asService(db);
+  await one(
+    `select public.activate_subscription($1::uuid, 'anual', 'infinitepay', 'paid-regression-2', now() + interval '365 days', 'active') as r`,
+    [provisioned.result.store_id],
+  );
+  const activeRenewed = await one(`select public.user_has_active_subscription($1::uuid) as ok`, [paidUser]);
+  assertEqual(activeRenewed.ok, true, 'renovação paga ativa');
 });
 
 await resetRole(db);

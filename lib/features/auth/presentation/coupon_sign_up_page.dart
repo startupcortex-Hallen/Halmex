@@ -73,18 +73,13 @@ class _CouponSignUpPageState extends ConsumerState<CouponSignUpPage> {
     try {
       final repository = ref.read(couponRepositoryProvider);
       if (!AppConfig.isDemo && repository != null) {
-        final precheck = await repository.precheck(code: code, email: email);
+        final precheck = await repository.precheck(code: code);
         if (!mounted) return;
         if (!precheck.valid) {
           throw AppException(
             precheck.message.isNotEmpty
                 ? precheck.message
                 : 'Cupom inválido ou indisponível.',
-          );
-        }
-        if (!precheck.emailAvailable) {
-          throw const AppException(
-            'Este e-mail já está cadastrado. Entre para acessar sua conta.',
           );
         }
       }
@@ -401,9 +396,10 @@ class _CouponSignUpPageState extends ConsumerState<CouponSignUpPage> {
         ),
         const SizedBox(height: 8),
         Text(
-          'Enviamos um link de confirmação para $email. '
+          'Se este e-mail ainda não tem conta, enviamos um link de confirmação para $email. '
           'Depois de confirmar, entre no Halmex para ativar sua loja com o cupom. '
-          'O cupom só é consumido quando a ativação for concluída.',
+          'O cupom só é consumido quando a ativação for concluída. '
+          'Se você já tem conta, use o botão abaixo para entrar.',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,

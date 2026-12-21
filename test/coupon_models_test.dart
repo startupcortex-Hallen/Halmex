@@ -44,22 +44,19 @@ void main() {
       'campaign_name': 'Campanha 3 dias',
       'duration_days': 3,
       'remaining_redemptions': 95,
-      'email_available': true,
     });
     expect(precheck.valid, isTrue);
     expect(precheck.code, 'HALMEX3DIAS');
     expect(precheck.durationDays, 3);
-    expect(precheck.emailAvailable, isTrue);
+    expect(precheck.remainingRedemptions, 95);
 
     final invalid = CouponPrecheck.fromMap({
       'valid': false,
       'reason': 'expired',
       'message': 'Este cupom expirou.',
-      'email_available': false,
     });
     expect(invalid.valid, isFalse);
     expect(invalid.reason, 'expired');
-    expect(invalid.emailAvailable, isFalse);
 
     final redeem = CouponRedeemResult.fromMap({
       'ok': true,
@@ -136,52 +133,55 @@ void main() {
     expect(stats.campaigns.first.stillUsing, 7);
   });
 
-  test('identifica assinatura de cupom ativa e expirada sem confundir com paga', () {
-    final future = DateTime.now().add(const Duration(days: 2));
-    final past = DateTime.now().subtract(const Duration(days: 1));
+  test(
+    'identifica assinatura de cupom ativa e expirada sem confundir com paga',
+    () {
+      final future = DateTime.now().add(const Duration(days: 2));
+      final past = DateTime.now().subtract(const Duration(days: 1));
 
-    final active = Subscription(
-      id: 's1',
-      storeId: 'store',
-      planId: 'plan',
-      status: 'active',
-      startedAt: DateTime.now().subtract(const Duration(days: 1)),
-      currentPeriodEnd: future,
-      provider: 'coupon',
-      providerSubscriptionId: 'coupon:r1',
-    );
-    expect(active.isCoupon, isTrue);
-    expect(active.isCouponActive, isTrue);
-    expect(active.isCouponExpired, isFalse);
-    expect(active.isTrial, isFalse);
+      final active = Subscription(
+        id: 's1',
+        storeId: 'store',
+        planId: 'plan',
+        status: 'active',
+        startedAt: DateTime.now().subtract(const Duration(days: 1)),
+        currentPeriodEnd: future,
+        provider: 'coupon',
+        providerSubscriptionId: 'coupon:r1',
+      );
+      expect(active.isCoupon, isTrue);
+      expect(active.isCouponActive, isTrue);
+      expect(active.isCouponExpired, isFalse);
+      expect(active.isTrial, isFalse);
 
-    final expired = Subscription(
-      id: 's2',
-      storeId: 'store',
-      planId: 'plan',
-      status: 'expired',
-      startedAt: DateTime.now().subtract(const Duration(days: 4)),
-      currentPeriodEnd: past,
-      provider: 'coupon',
-      providerSubscriptionId: 'coupon:r1',
-    );
-    expect(expired.isCoupon, isTrue);
-    expect(expired.isActive, isFalse);
-    expect(expired.isCouponExpired, isTrue);
+      final expired = Subscription(
+        id: 's2',
+        storeId: 'store',
+        planId: 'plan',
+        status: 'expired',
+        startedAt: DateTime.now().subtract(const Duration(days: 4)),
+        currentPeriodEnd: past,
+        provider: 'coupon',
+        providerSubscriptionId: 'coupon:r1',
+      );
+      expect(expired.isCoupon, isTrue);
+      expect(expired.isActive, isFalse);
+      expect(expired.isCouponExpired, isTrue);
 
-    final paid = Subscription(
-      id: 's3',
-      storeId: 'store',
-      planId: 'plan',
-      status: 'active',
-      startedAt: DateTime.now().subtract(const Duration(days: 1)),
-      currentPeriodEnd: future,
-      provider: 'infinitepay',
-      providerSubscriptionId: 'pay-1',
-    );
-    expect(paid.isCoupon, isFalse);
-    expect(paid.isActive, isTrue);
-  });
+      final paid = Subscription(
+        id: 's3',
+        storeId: 'store',
+        planId: 'plan',
+        status: 'active',
+        startedAt: DateTime.now().subtract(const Duration(days: 1)),
+        currentPeriodEnd: future,
+        provider: 'infinitepay',
+        providerSubscriptionId: 'pay-1',
+      );
+      expect(paid.isCoupon, isFalse);
+      expect(paid.isActive, isTrue);
+    },
+  );
 
   test('AppUser preserva código de cupom pendente', () {
     final user = AppUser.fromMap({

@@ -49,7 +49,7 @@ class _FakeCouponRepository implements CouponRepository {
   Future<bool> isAdmin() async => true;
 
   @override
-  Future<CouponPrecheck> precheck({required String code, String? email}) async =>
+  Future<CouponPrecheck> precheck({required String code}) async =>
       const CouponPrecheck(valid: true, message: 'Cupom válido!');
 
   @override
@@ -384,7 +384,9 @@ void main() {
 
     expect(find.text('Seu período gratuito terminou!'), findsOneWidget);
     expect(
-      find.textContaining('escolha um plano ou informe um novo cupom de acesso'),
+      find.textContaining(
+        'escolha um plano ou informe um novo cupom de acesso',
+      ),
       findsOneWidget,
     );
     expect(find.text('Conhecer os planos e assinar'), findsOneWidget);

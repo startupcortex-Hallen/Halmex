@@ -271,6 +271,7 @@ class _SubscriptionLockScreenState extends ConsumerState<SubscriptionLockScreen>
     final theme = Theme.of(context);
     final auth = ref.watch(authStateProvider);
     final couponActivationError = auth.couponActivationError;
+    final trialActivationError = auth.trialActivationError;
     final subscription = widget.subscription;
     final expired = subscription != null;
     final trialExpired = subscription?.isTrialExpired ?? false;
@@ -475,6 +476,31 @@ class _SubscriptionLockScreenState extends ConsumerState<SubscriptionLockScreen>
                               ),
                               child: Text(
                                 'Não foi possível ativar seu cupom: $couponActivationError',
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: palette.warning,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (trialActivationError != null) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.all(AppTokens.space3),
+                              decoration: BoxDecoration(
+                                color: palette.warningSoft,
+                                borderRadius: BorderRadius.circular(
+                                  AppTokens.radiusMd,
+                                ),
+                                border: Border.all(
+                                  color: palette.warning.withValues(
+                                    alpha: 0.35,
+                                  ),
+                                ),
+                              ),
+                              child: Text(
+                                'Não foi possível ativar seu teste grátis: $trialActivationError',
                                 textAlign: TextAlign.center,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: palette.warning,

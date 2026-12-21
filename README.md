@@ -84,17 +84,18 @@ npx supabase functions deploy telegram-notify --project-ref tbckigurtfwpgnuhrapr
 
 ### Reset de senha
 
-- Em **Authentication > URL Configuration**, defina o Site URL como a URL pública do app.
+- Em **Authentication > URL Configuration**, defina o Site URL como a URL pública do app (`https://halmex.app.br/`).
 - Adicione às Redirect URLs:
   - `https://halmex.app.br/`
+  - `https://halmex.app.br/**`
   - `https://www.halmex.app.br/`
   - `briquepro://reset-password`
 - O app já registra o scheme `briquepro` no Android e no iOS e abre a tela de nova senha após o link.
 
 ### Cadastro e confirmação de e-mail
 
-- Por padrão o Supabase exige confirmação de e-mail (`mailer_autoconfirm = false`) e o SMTP integrado envia pouquíssimos e-mails por hora; ao exceder, o cadastro retorna `429 over_email_send_rate_limit`.
-- Para testar rápido: **Authentication > Providers > Email**, desative **Confirm email** e salve. O cadastro passa a entrar direto, sem enviar e-mail.
+- Em produção a confirmação de e-mail é obrigatória (`mailer_autoconfirm = false`): cadastro com cupom e teste grátis só são ativados depois que o usuário confirma o e-mail. O SMTP integrado envia pouquíssimos e-mails por hora; ao exceder, o cadastro retorna `429 over_email_send_rate_limit`.
+- Para testar rápido em ambiente local/isolado: **Authentication > Providers > Email**, desative **Confirm email** e salve. Nunca desative essa opção em produção.
 - Para produção: configure um SMTP próprio (Resend, Brevo, SendGrid ou Gmail) em **Authentication > SMTP Settings** e ajuste os limites em **Authentication > Rate Limits**.
 
 ### Telegram
@@ -184,7 +185,7 @@ npx supabase functions deploy mercadopago-webhook --project-ref tbckigurtfwpgnuh
 
 ## Cadastro pago (pay-first) e InfinitePay
 
-- O cadastro oferece **teste grátis de 3 dias sem cartão** (`provision_trial_signup`, chamado por `signup-checkout` com `action=start_trial`) ou a assinatura paga pay-first: `/sign-up` escolhe o plano, cria um checkout em `pending_signups` (sem usuário/loja) e só cria a conta após a confirmação do pagamento.
+- O cadastro oferece **teste grátis de 3 dias sem cartão** (conta criada via Supabase Auth com confirmação de e-mail; após confirmar e entrar, o app chama a RPC `activate_trial_account`, que exige e-mail confirmado e aplica rate limit por IP) ou a assinatura paga pay-first: `/sign-up` escolhe o plano, cria um checkout em `pending_signups` (sem usuário/loja) e só cria a conta após a confirmação do pagamento.
 - Durante o teste, um dialog diário mostra a data/hora de término e o tempo restante; ao expirar, o app fica bloqueado na tela de assinatura até a contratação de um plano.
 - Preços atuais: Mensal R$ 20,00; Trimestral R$ 50,00 (de R$ 60,00, R$ 10 de desconto); Anual R$ 192,00 (de R$ 240,00, 20% de desconto). O preço original fica em `plans.compare_at_price_cents` (migration `20261220000000_trial_and_pricing.sql`).
 - Provedor disponível em todos os fluxos de compra: **InfinitePay** (Pix e cartão). O backend rejeita novos checkouts de outros provedores e a UI não exibe outras opções.

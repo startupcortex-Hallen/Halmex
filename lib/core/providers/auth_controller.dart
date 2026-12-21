@@ -16,6 +16,7 @@ class AppAuthState {
     this.loading = false,
     this.error,
     this.couponActivationError,
+    this.trialActivationError,
     this.recoveryMode = false,
     this.confirmationSent = false,
   });
@@ -24,6 +25,7 @@ class AppAuthState {
   final bool loading;
   final String? error;
   final String? couponActivationError;
+  final String? trialActivationError;
   final bool recoveryMode;
   final bool confirmationSent;
 
@@ -34,11 +36,13 @@ class AppAuthState {
     bool? loading,
     String? error,
     String? couponActivationError,
+    String? trialActivationError,
     bool? recoveryMode,
     bool? confirmationSent,
     bool clearUser = false,
     bool clearError = false,
     bool clearCouponActivationError = false,
+    bool clearTrialActivationError = false,
   }) {
     return AppAuthState(
       user: clearUser ? null : (user ?? this.user),
@@ -47,6 +51,9 @@ class AppAuthState {
       couponActivationError: clearCouponActivationError
           ? null
           : (couponActivationError ?? this.couponActivationError),
+      trialActivationError: clearTrialActivationError
+          ? null
+          : (trialActivationError ?? this.trialActivationError),
       recoveryMode: recoveryMode ?? this.recoveryMode,
       confirmationSent: confirmationSent ?? this.confirmationSent,
     );
@@ -76,7 +83,9 @@ class AuthController extends StateNotifier<AppAuthState> {
   StreamSubscription<sb.AuthState>? _subscription;
   bool _suppressAuthListener = false;
   bool _couponActivationInFlight = false;
+  bool _trialActivationInFlight = false;
   final Set<String> _couponActivatedUsers = <String>{};
+  final Set<String> _trialActivatedUsers = <String>{};
 
   sb.SupabaseClient? get _client => _ref.read(supabaseClientProvider);
 
@@ -88,16 +97,33 @@ class AuthController extends StateNotifier<AppAuthState> {
     return trimmed.isEmpty ? null : trimmed;
   }
 
+  String? _pendingTrialStoreName(sb.User user) {
+    if (_trialActivatedUsers.contains(user.id)) return null;
+    final meta = user.userMetadata;
+    if (meta == null) return null;
+    if (meta['trial_activated'] == true) return null;
+    if (meta['trial_requested'] != true) return null;
+    final value = meta['store_name'];
+    return value is String ? value.trim() : '';
+  }
+
   Future<AppAuthState> _stateForAuthUser(
     sb.User user, {
     bool recoveryMode = false,
   }) async {
-    final couponError = await _activatePendingCoupon(user);
+    String? couponError;
+    String? trialError;
+    if (_pendingCouponCode(user) != null) {
+      couponError = await _activatePendingCoupon(user);
+    } else if (_pendingTrialStoreName(user) != null) {
+      trialError = await _activatePendingTrial(user);
+    }
     final profile = await _profileFromAuth(user);
     return AppAuthState(
       user: profile,
       recoveryMode: recoveryMode,
       couponActivationError: couponError,
+      trialActivationError: trialError,
     );
   }
 
@@ -135,6 +161,63 @@ class AuthController extends StateNotifier<AppAuthState> {
       return friendlyError(error);
     } finally {
       _couponActivationInFlight = false;
+    }
+  }
+
+  String _trialErrorMessage(String raw) {
+    final message = raw.trim();
+    if (message.contains('email_not_confirmed')) {
+      return 'Confirme seu e-mail antes de ativar o teste grátis.';
+    }
+    if (message.contains('trial_already_used')) {
+      return 'Esta conta já usou o teste grátis.';
+    }
+    if (message.contains('too_many_attempts')) {
+      return 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
+    }
+    if (message.contains('not_authenticated')) {
+      return 'Entre novamente para continuar.';
+    }
+    return friendlyError(message);
+  }
+
+  Future<String?> _activatePendingTrial(sb.User user) async {
+    final client = _client;
+    if (client == null) return null;
+    final storeName = _pendingTrialStoreName(user);
+    if (storeName == null) return null;
+    if (_trialActivationInFlight || _trialActivatedUsers.contains(user.id)) {
+      return null;
+    }
+    _trialActivationInFlight = true;
+    try {
+      await client.rpc<dynamic>(
+        'activate_trial_account',
+        params: {'p_store_name': storeName.isEmpty ? null : storeName},
+      );
+      _trialActivatedUsers.add(user.id);
+      try {
+        await client.auth.updateUser(
+          sb.UserAttributes(
+            data: {'trial_requested': false, 'trial_activated': true},
+          ),
+        );
+      } catch (_) {
+        // Best effort: a loja trial já foi provisionada e não será duplicada.
+      }
+      _ref.invalidate(subscriptionProvider);
+      _ref.invalidate(storeProvider);
+      _ref.invalidate(usageProvider);
+      _ref.invalidate(plansProvider);
+      return null;
+    } on sb.PostgrestException catch (error) {
+      return _trialErrorMessage(error.message);
+    } on AppException catch (error) {
+      return error.message;
+    } catch (error) {
+      return friendlyError(error);
+    } finally {
+      _trialActivationInFlight = false;
     }
   }
 
@@ -205,6 +288,7 @@ class AuthController extends StateNotifier<AppAuthState> {
       loading: true,
       clearError: true,
       clearCouponActivationError: true,
+      clearTrialActivationError: true,
       confirmationSent: false,
     );
     try {
@@ -255,6 +339,7 @@ class AuthController extends StateNotifier<AppAuthState> {
       loading: true,
       clearError: true,
       clearCouponActivationError: true,
+      clearTrialActivationError: true,
     );
     final normalizedEmail = email.trim();
     final normalizedCode = couponCode.trim().toUpperCase();
@@ -279,6 +364,7 @@ class AuthController extends StateNotifier<AppAuthState> {
       final response = await _client!.auth.signUp(
         email: normalizedEmail,
         password: password,
+        emailRedirectTo: AppConfig.emailConfirmationRedirect,
         data: {
           'name': name.trim(),
           'full_name': name.trim(),
@@ -318,6 +404,89 @@ class AuthController extends StateNotifier<AppAuthState> {
         }
         state = const AppAuthState();
         return CouponSignUpResult(error: couponError);
+      }
+
+      state = AppAuthState(user: await _profileFromAuth(user));
+      return CouponSignUpResult(activated: true, email: normalizedEmail);
+    } catch (error) {
+      final message = friendlyError(error);
+      state = state.copyWith(loading: false, error: message);
+      return CouponSignUpResult(error: message);
+    } finally {
+      _suppressAuthListener = false;
+    }
+  }
+
+  Future<CouponSignUpResult> signUpWithTrial({
+    required String storeName,
+    required String email,
+    required String password,
+  }) async {
+    state = state.copyWith(
+      loading: true,
+      clearError: true,
+      clearCouponActivationError: true,
+      clearTrialActivationError: true,
+    );
+    final normalizedEmail = email.trim();
+    final normalizedStore = storeName.trim();
+    try {
+      if (AppConfig.isDemo || _client == null) {
+        await Future<void>.delayed(const Duration(milliseconds: 450));
+        state = AppAuthState(
+          user: AppUser(
+            id: DemoData.userId,
+            email: normalizedEmail.isEmpty
+                ? 'demo@halmex.app'
+                : normalizedEmail,
+            name: normalizedStore.isEmpty ? 'MT Briques' : normalizedStore,
+            phone: '(21) 99999-0001',
+            role: 'owner',
+          ),
+        );
+        return CouponSignUpResult(activated: true, email: normalizedEmail);
+      }
+
+      _suppressAuthListener = true;
+      final response = await _client!.auth.signUp(
+        email: normalizedEmail,
+        password: password,
+        emailRedirectTo: AppConfig.emailConfirmationRedirect,
+        data: {
+          'name': normalizedStore,
+          'store_name': normalizedStore,
+          'trial_requested': true,
+        },
+      );
+      final user = response.user;
+      if (user == null) {
+        const message = 'Não foi possível criar a conta.';
+        state = state.copyWith(loading: false, error: message);
+        return const CouponSignUpResult(error: message);
+      }
+      if (response.session == null) {
+        state = state.copyWith(loading: false);
+        return CouponSignUpResult(
+          requiresEmailConfirmation: true,
+          email: normalizedEmail,
+        );
+      }
+
+      final trialError = await _activatePendingTrial(user);
+      if (trialError != null) {
+        try {
+          await CouponRepository(_client!).cleanupFailedSignup();
+        } catch (_) {
+          // Se a limpeza falhar, ainda encerramos a sessão para não deixar
+          // uma conta sem loja autenticada no aplicativo.
+        }
+        try {
+          await _client!.auth.signOut();
+        } catch (_) {
+          // Best effort.
+        }
+        state = const AppAuthState();
+        return CouponSignUpResult(error: trialError);
       }
 
       state = AppAuthState(user: await _profileFromAuth(user));

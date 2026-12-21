@@ -40,6 +40,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   bool _submitting = false;
   String? _pendingOrderNsu;
   String? _pendingEmail;
+  String? _confirmationEmail;
 
   @override
   void initState() {
@@ -109,20 +110,21 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
     setState(() => _submitting = true);
     try {
-      final repository = ref.read(paymentRepositoryProvider)!;
-      await repository.startFreeTrial(
+      final result = await auth.signUpWithTrial(
         storeName: _nameController.text.trim(),
         email: email,
         password: password,
       );
-      final signedIn = await auth.signIn(email, password);
       if (!mounted) return;
-      if (!signedIn) {
-        final error = ref.read(authControllerProvider).error;
-        throw AppException(
-          error ??
-              'Conta criada, mas não foi possível entrar automaticamente. Entre com seu e-mail e senha.',
-        );
+      if (result.requiresEmailConfirmation) {
+        setState(() {
+          _submitting = false;
+          _confirmationEmail = email;
+        });
+        return;
+      }
+      if (result.error != null) {
+        throw AppException(result.error!);
       }
       ref.invalidate(subscriptionProvider);
       ref.invalidate(storeProvider);
@@ -137,6 +139,24 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
         context,
         error is AppException ? error.message : friendlyError(error),
       );
+    }
+  }
+
+  Future<void> _resendConfirmation() async {
+    final email = _confirmationEmail;
+    if (email == null) return;
+    final ok = await ref
+        .read(authControllerProvider.notifier)
+        .resendConfirmation(email);
+    if (!mounted) return;
+    if (ok) {
+      AppSnackbar.success(
+        context,
+        'E-mail de confirmação reenviado. Verifique sua caixa de entrada.',
+      );
+    } else {
+      final error = ref.read(authControllerProvider).error;
+      if (error != null) AppSnackbar.error(context, error);
     }
   }
 
@@ -217,10 +237,59 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     }
   }
 
+  Widget _buildTrialConfirmation(BuildContext context) {
+    final palette = context.palette;
+    final email = _confirmationEmail!;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        Icon(LucideIcons.mailCheck, size: 48, color: palette.primary),
+        const SizedBox(height: 14),
+        Text(
+          'Confirme seu e-mail',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Se este e-mail ainda não tem conta, enviamos um link de confirmação para $email. '
+          'Depois de confirmar, entre no HALMEX para ativar seus 3 dias grátis. '
+          'O teste só começa depois da confirmação. '
+          'Se você já tem conta, use o botão abaixo para entrar.',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 20),
+        GradientButton(
+          label: 'Ir para entrar',
+          icon: LucideIcons.logIn,
+          expand: true,
+          onPressed: () => context.go('/sign-in'),
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: _resendConfirmation,
+          child: const Text('Reenviar e-mail de confirmação'),
+        ),
+        TextButton(
+          onPressed: () => setState(() => _confirmationEmail = null),
+          child: const Text('Usar outro e-mail'),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final plansAsync = ref.watch(plansProvider);
     final queryPlan = GoRouterState.of(context).uri.queryParameters['plano'];
+    if (_confirmationEmail != null) {
+      return AuthShell(maxWidth: 560, child: _buildTrialConfirmation(context));
+    }
     return AuthShell(
       maxWidth: 560,
       child: plansAsync.when(
@@ -332,7 +401,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                 const SizedBox(height: 6),
                 Text(
                   _trialMode
-                      ? 'Crie sua conta e libere o HALMEX por 3 dias. Sem cartão e sem cobrança automática.'
+                      ? 'Crie sua conta, confirme seu e-mail e libere o HALMEX por 3 dias. Sem cartão e sem cobrança automática.'
                       : 'Crie sua senha, pague via InfinitePay e entre direto no app. Sem renovação automática.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -426,13 +495,10 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                       tooltip: _obscurePassword
                           ? 'Mostrar senha'
                           : 'Ocultar senha',
-                      onPressed: () => setState(
-                        () => _obscurePassword = !_obscurePassword,
-                      ),
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
                       icon: Icon(
-                        _obscurePassword
-                            ? LucideIcons.eye
-                            : LucideIcons.eyeOff,
+                        _obscurePassword ? LucideIcons.eye : LucideIcons.eyeOff,
                         size: 18,
                       ),
                     ),
@@ -453,7 +519,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                   obscureText: _obscurePassword,
                   textInputAction: TextInputAction.done,
                   autofillHints: const [AutofillHints.newPassword],
-                  onFieldSubmitted: (_) => _submit(selected),
+                  onFieldSubmitted: (_) =>
+                      _trialMode ? _submitTrial() : _submit(selected),
                   decoration: const InputDecoration(
                     labelText: 'Confirmar senha',
                     prefixIcon: Icon(LucideIcons.lock, size: 18),
@@ -479,7 +546,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                   ),
                   const SizedBox(height: AppTokens.space3),
                   Text(
-                    'Sem cobrança agora. Ao terminar o teste, você escolhe um plano para continuar.',
+                    'Sem cobrança agora. Confirme seu e-mail para ativar o teste e, ao terminar, escolha um plano para continuar.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
@@ -609,10 +676,7 @@ class _PaymentOption extends StatelessWidget {
                 children: [
                   Text(title, style: Theme.of(context).textTheme.titleSmall),
                   const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
+                  Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
                 ],
               ),
             ),
@@ -693,7 +757,7 @@ class _TrialOption extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Sem cartão · acesso liberado na hora',
+                    'Sem cartão · confirme o e-mail para liberar',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -793,10 +857,11 @@ class _PlanOption extends StatelessWidget {
                       if (plan.popular)
                         Text(
                           'Mais popular',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: palette.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: palette.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
                         ),
                     ],
                   ),
@@ -845,7 +910,8 @@ class _SelectedPlanSummary extends StatelessWidget {
           ),
           _SummaryLine(
             icon: LucideIcons.sparkles,
-            text: 'IA: ${plan.limits.aiChatPerMonth ?? plan.limits.aiPerMonth} conversas e '
+            text:
+                'IA: ${plan.limits.aiChatPerMonth ?? plan.limits.aiPerMonth} conversas e '
                 '${plan.limits.aiAdsPerMonth ?? plan.limits.aiPerMonth} anúncios/mês',
           ),
           _SummaryLine(

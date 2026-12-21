@@ -73,11 +73,8 @@ class CouponRepository {
     }
   }
 
-  Future<CouponPrecheck> precheck({required String code, String? email}) async {
-    final result = await _rpc('coupon_precheck', {
-      'p_code': code,
-      'p_email': email,
-    });
+  Future<CouponPrecheck> precheck({required String code}) async {
+    final result = await _rpc('coupon_precheck', {'p_code': code});
     return CouponPrecheck.fromMap(
       Map<String, dynamic>.from(result as Map? ?? const {}),
     );

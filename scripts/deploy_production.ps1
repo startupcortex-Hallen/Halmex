@@ -9,7 +9,8 @@
     Fase 1  - backup completo do banco (schema+dados) + backup data-only + checksums
     Fase 2  - dry-run e push das 3 migrations + pos-checks + comparacao de contagens
     Fase 3  - secrets (janela de graca de 7 dias) + deploy das Edge Functions + smoke
-    Fase 4  - build web e APK (o upload/hospedagem continua manual)
+    Fase 4  - build web e APK
+    Fase 5  - publica o web novo na Vercel (auto-deploy Git) e confirma o dominio
 
   Requer:
     - SUPABASE_ACCESS_TOKEN no ambiente (Personal Access Token) OU `supabase login` previo
@@ -472,10 +473,49 @@ select 'GATE_NOTIF=' || (
     else { Write-Host "Build APK OK." }
   }
 
+  if (-not $SkipBuild) {
+    Write-Step "FASE 5 - Publicar web novo na Vercel (auto-deploy Git)"
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "scripts\sync_web_root.ps1")
+    if ($LASTEXITCODE -ne 0) { throw "Falha ao sincronizar build web na raiz." }
+    $rootBundle = Join-Path $root "main.dart.js"
+    if (-not (Get-Content $rootBundle -Raw).Contains('counter_product_proposal')) {
+      throw "Build web na raiz nao contem counter_product_proposal. Abortando publicacao do web."
+    }
+    git add -A -- . ':!docs/auditoria'
+    $pendingChanges = git status --porcelain
+    if ($pendingChanges) {
+      git commit -m "release: web de producao com negociacao, cupons e hardening"
+      if ($LASTEXITCODE -ne 0) { throw "Falha no commit do build web." }
+      git push halmex HEAD:main
+      if ($LASTEXITCODE -ne 0) { throw "Falha no push do build web." }
+      Write-Host "Push feito; aguardando deploy automatico da Vercel..."
+      $published = $false
+      for ($attempt = 0; $attempt -lt 30; $attempt++) {
+        Start-Sleep -Seconds 8
+        $liveCode = & curl.exe -s -o NUL -w "%{http_code}" --max-time 15 "https://halmex.app.br/"
+        if ($liveCode -eq "200") {
+          $liveBundlePath = Join-Path $env:TEMP "halmex-live-check.js"
+          & curl.exe -s --max-time 60 "https://halmex.app.br/main.dart.js" -o $liveBundlePath
+          if ((Test-Path $liveBundlePath) -and (Get-Content $liveBundlePath -Raw).Contains('counter_product_proposal')) {
+            $published = $true
+            break
+          }
+        }
+        Write-Host "  aguardando deploy... tentativa $($attempt + 1)/30 (HTTP $liveCode)"
+      }
+      if (-not $published) {
+        throw "Deploy da Vercel nao confirmou o bundle novo em https://halmex.app.br. Verifique GitHub/Vercel antes de seguir."
+      }
+      Write-Host "Web publicado e confirmado em https://halmex.app.br (bundle com negociacao)."
+    } else {
+      Write-Host "Sem mudancas nos arquivos estaticos; Vercel mantem o deploy atual."
+    }
+  }
+
   Write-Step "CONCLUIDO"
   Write-Host "Log completo: $logFile"
   Write-Host "Backups do banco: $dumpFull e $dumpData"
-  Write-Host "Proximos passos manuais: publicar build/web no host e distribuir o APK."
+  Write-Host "APK: build/app/outputs/flutter-apk/app-release.apk (distribuir manualmente)"
 } catch {
   Write-Host ""
   Write-Host "*** DEPLOY INTERROMPIDO ***"

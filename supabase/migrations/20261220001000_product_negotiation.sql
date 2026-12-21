@@ -469,86 +469,6 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- Marketplace feed with negotiation fields.
--- ---------------------------------------------------------------------------
-
-drop function if exists public.marketplace_feed(integer, integer);
-
-create function public.marketplace_feed(
-  p_limit integer default 60,
-  p_offset integer default 0
-)
-returns table (
-  id uuid,
-  product_id uuid,
-  title text,
-  description text,
-  price_cents integer,
-  condition text,
-  image_url text,
-  image_urls jsonb,
-  store_id uuid,
-  store_name text,
-  store_slug text,
-  city text,
-  state text,
-  whatsapp text,
-  published_at timestamptz,
-  is_mine boolean,
-  negotiation_mode text,
-  trade_min_cash_cents integer,
-  trade_accept_same_category boolean,
-  trade_accept_other_categories boolean,
-  trade_accepted_categories jsonb,
-  trade_accept_custom_proposals boolean,
-  trade_notes text
-)
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  if auth.uid() is null then raise exception 'not authenticated'; end if;
-
-  return query
-  select
-    l.id,
-    l.product_id,
-    l.title,
-    l.description,
-    l.price_cents,
-    coalesce(p.condition, 'Usado') as condition,
-    p.image_url,
-    coalesce(p.image_urls, '[]'::jsonb) as image_urls,
-    s.id,
-    s.name,
-    s.slug,
-    s.city,
-    s.state,
-    s.whatsapp,
-    l.published_at,
-    exists (
-      select 1 from public.store_members m
-      where m.store_id = l.store_id and m.user_id = auth.uid()
-    ) as is_mine,
-    p.negotiation_mode,
-    p.trade_min_cash_cents,
-    p.trade_accept_same_category,
-    p.trade_accept_other_categories,
-    coalesce(p.trade_accepted_categories, '[]'::jsonb),
-    p.trade_accept_custom_proposals,
-    p.trade_notes
-  from public.marketplace_listings l
-  join public.products p on p.id = l.product_id and p.deleted_at is null
-  join public.stores s on s.id = l.store_id and s.deleted_at is null
-  where l.status = 'PUBLISHED'
-  order by l.published_at desc nulls last, l.created_at desc
-  limit greatest(1, least(coalesce(p_limit, 60), 100))
-  offset greatest(coalesce(p_offset, 0), 0);
-end;
-$$;
-
--- ---------------------------------------------------------------------------
 -- Public storefront products with negotiation fields.
 -- ---------------------------------------------------------------------------
 
@@ -616,10 +536,6 @@ grant execute on function public.respond_product_proposal(uuid, text, text) to a
 
 revoke all on function public.cancel_product_proposal(uuid) from public;
 grant execute on function public.cancel_product_proposal(uuid) to authenticated;
-
-revoke all on function public.marketplace_feed(integer, integer) from public;
-revoke all on function public.marketplace_feed(integer, integer) from anon;
-grant execute on function public.marketplace_feed(integer, integer) to authenticated;
 
 revoke all on function public.public_storefront_products(text) from public;
 grant execute on function public.public_storefront_products(text) to anon, authenticated;

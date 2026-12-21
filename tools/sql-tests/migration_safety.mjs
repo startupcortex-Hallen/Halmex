@@ -20,7 +20,7 @@ import {
 const NEW_MIGRATIONS = [
   '20261220001000_product_negotiation.sql',
   '20261220002000_product_negotiation_threads.sql',
-  '20261220020000_security_integrity_fixes.sql',
+  '20261220050000_integration_negotiation_security.sql',
 ];
 
 const IDS = {
@@ -296,10 +296,10 @@ await test('loja com assinatura ativa continua vendendo e mantem idempotencia', 
   assertEqual((await one(`select stock_quantity from public.products where id = $1`, [IDS.pActive])).stock_quantity, 3, 'baixa unica de estoque');
 });
 
-await test('loja com assinatura vencida: leitura preservada, escrita bloqueada (ja bloqueada na UI)', async () => {
+await test('loja com assinatura vencida: leitura/escrita bloqueadas pela RLS (040000) e dados preservados', async () => {
   await asUser(db, IDS.ownerExpired);
   const read = await q(`select id, name from public.products where store_id = $1`, [IDS.storeExpired]);
-  assertEqual(read.length, 1, 'produto legado continua legivel');
+  assertEqual(read.length, 0, 'RLS subscription-aware bloqueia leitura de loja vencida');
   await expectError(
     db,
     `insert into public.products (store_id, name, price_cents) values ($1, 'novo', 100)`,
@@ -310,8 +310,11 @@ await test('loja com assinatura vencida: leitura preservada, escrita bloqueada (
     db,
     `select public.create_sale($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb)`,
     [IDS.storeExpired, null, 'x', null, 'CASH', 'pickup', 0, '', null, 1, JSON.stringify([{ product_id: IDS.pExpired, product_name: 'x', quantity: 1, unit_price_cents: 100000 }])],
-    /subscription inactive/,
+    /not allowed|subscription inactive/,
   );
+  await asService(db);
+  const preserved = await one(`select count(*)::int as n from public.products where store_id = $1`, [IDS.storeExpired]);
+  assertEqual(preserved.n, 1, 'produto legado preservado no banco');
 });
 
 await test('permissoes legitimas preservadas: seller e finance editam produtos da loja ativa', async () => {
@@ -368,7 +371,7 @@ for (const file of NEW_MIGRATIONS) {
   await applyMigration(db, file);
 }
 
-await test('reaplicar 001000 -> 002000 -> 020000 mantem dados e funcoes novas', async () => {
+await test('reaplicar 001000 -> 002000 -> 050000 mantem dados e funcoes novas', async () => {
   await asService(db);
   const after = await counts();
   assertEqual(after.pending_signups, beforeCounts.pending_signups, 'pending preservado');

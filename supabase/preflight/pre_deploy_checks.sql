@@ -237,3 +237,37 @@ order by 1, 2;
 -- 14.7 Cron de expiracao de cupons (se pg_cron existir)
 select jobname, schedule, command
 from cron.job where jobname = 'halmex-expire-coupons';
+
+-- ============================================================================
+-- 15) Correcoes de producao 20261220040000 (RLS subscription-aware, email/trial)
+-- ============================================================================
+
+-- 15.1 Migration 040000 registrada
+select version, name
+from supabase_migrations.schema_migrations
+where version = '20261220040000';
+
+-- 15.2 Helpers e RPCs introduzidos/substituidos por 040000
+select p.oid::regprocedure::text as signature, p.prosecdef as security_definer, p.proconfig
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname in (
+    'try_uuid', 'store_has_active_subscription', 'session_has_active_subscription',
+    'store_access_allowed', 'consume_rate_limit', 'request_client_ip',
+    'activate_trial_account', 'dashboard_stats', 'set_business_goal', 'get_business_goal',
+    'create_sale', 'register_fiado_payment', 'import_opportunity_as_product',
+    'marketplace_feed', 'publish_marketplace_listing', 'unpublish_marketplace_listing'
+  )
+order by 1;
+
+-- 15.3 Retorno atual de marketplace_feed (deve conter negotiation_mode apos nosso deploy)
+select pg_get_function_result('public.marketplace_feed(integer,integer)'::regprocedure) as marketplace_feed_columns;
+
+-- 15.4 Policies atuais das tabelas que receberao hardening de escrita
+select tablename, policyname, cmd, roles
+from pg_policies
+where schemaname = 'public'
+  and tablename in ('sales', 'sale_items', 'financial_transactions', 'inventory_movements',
+                    'notifications', 'marketplace_listings', 'search_runs', 'ai_usage',
+                    'imei_queries', 'referrals')
+order by tablename, policyname;

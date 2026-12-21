@@ -779,7 +779,7 @@ await test('assinatura vencida bloqueia escrita, create_sale e consume_quota', a
   const items = JSON.stringify([{ product_id: IDS.pOpen, product_name: 'Notebook', quantity: 1, unit_price_cents: 100000 }]);
   await expectError(db,
     `select public.create_sale($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb)`,
-    [IDS.storeS, null, 'Cliente', null, 'CASH', 'pickup', 0, '', null, 1, items], /subscription inactive/);
+    [IDS.storeS, null, 'Cliente', null, 'CASH', 'pickup', 0, '', null, 1, items], /not allowed|subscription inactive/);
   await expectError(db, `select public.consume_quota($1, 'ai_chat', 1)`, [IDS.storeS], /subscription required|not available on current plan/);
 
   await asService(db);
@@ -833,7 +833,7 @@ await test('publish_marketplace_listing valida assinatura e termos', async () =>
     [IDS.storeB],
   );
   await asUser(db, IDS.buyer);
-  await expectError(db, `select public.publish_marketplace_listing($1, 90000, 'x')`, [IDS.pBuyerOther], /not available on current plan/);
+  await expectError(db, `select public.publish_marketplace_listing($1, 90000, 'x')`, [IDS.pBuyerOther], /not allowed|not available on current plan/);
   await asService(db);
   await db.query(
     `update public.subscriptions set current_period_end = now() + interval '30 days' where store_id = $1 and status = 'active'`,

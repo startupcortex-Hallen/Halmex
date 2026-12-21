@@ -129,3 +129,24 @@ select pg_get_functiondef('public.vip_suppliers_has_access()'::regprocedure) ili
 --   - negociacao: enviar proposta, contraproposta, aceitar/recusar/cancelar
 --   - upload de foto de produto oferecido em proposals/<uid>/
 --   - notificacoes PROPOSAL com deep link /propostas/<id>
+-- 12) Verificacao da integracao pos-deploy (negociacao/seguranca/cupons/040000)
+select
+  (select count(*) from information_schema.tables where table_schema='public' and table_name in ('product_proposals','product_proposal_events')) as negotiation_tables,
+  (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('submit_product_proposal','respond_product_proposal','counter_product_proposal','cancel_product_proposal','validate_product_proposal_offer')) as negotiation_fns,
+  (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('store_access_allowed','session_has_active_subscription','activate_trial_account')) as access_fns,
+  (select pg_get_function_result('public.marketplace_feed(integer,integer)'::regprocedure) like '%negotiation_mode%') as feed_has_negotiation,
+  (select pg_get_function_result('public.marketplace_feed(integer,integer)'::regprocedure) like '%image_urls%') as feed_has_image_urls,
+  (select count(*) from pg_policies where schemaname='public' and tablename in ('sales','sale_items','financial_transactions','inventory_movements') and policyname like '%_write') as direct_write_policies_removed,
+  (select count(*) from pg_policies where schemaname='public' and tablename='marketplace_listings' and policyname='marketplace_listings_write') as marketplace_write_policy,
+  (select count(*) from pg_policies where schemaname='public' and tablename='notifications' and policyname='notifications_update') as notifications_update_policy,
+  (select count(*) from pg_policies where schemaname='public' and tablename='notifications' and policyname='notifications_write') as notifications_write_policy,
+  (select count(*) from pg_policies where schemaname='storage' and tablename='objects' and policyname='product_images_write' and coalesce(with_check,'')||coalesce(qual,'') like '%proposals%') as proposal_storage_policy,
+  (select count(*) from pg_trigger where tgrelid='public.academy_reviews'::regclass and tgname='protect_academy_review_fields') as review_trigger,
+  (select count(*) from information_schema.columns where table_schema='public' and table_name='pending_signups' and column_name='password_token') as password_token_col;
+
+-- 13) RLS aplicada nas tabelas de hardening
+select tablename, policyname, cmd, roles
+from pg_policies
+where schemaname='public'
+  and tablename in ('sales','sale_items','financial_transactions','inventory_movements','notifications','marketplace_listings')
+order by tablename, policyname;

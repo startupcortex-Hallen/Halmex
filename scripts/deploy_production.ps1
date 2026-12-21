@@ -113,7 +113,7 @@ if (-not $anonKey) { throw ".env sem SUPABASE_ANON_KEY. Build web/APK e smoke de
 $newMigrations = @(
   "20261220001000_product_negotiation.sql",
   "20261220002000_product_negotiation_threads.sql",
-  "20261220020000_security_integrity_fixes.sql"
+  "20261220050000_integration_negotiation_security.sql"
 )
 $newVersions = $newMigrations | ForEach-Object { $_.Replace(".sql", "") }
 $existingVersions = Get-ChildItem (Join-Path $root "supabase\migrations") -Filter "*.sql" |
@@ -209,6 +209,17 @@ where n.nspname = 'public' and p.proname in ('redeem_coupon','coupon_precheck','
     throw "Funcoes de cupons ausentes. Modulo de cupons incompativel."
   }
   Write-Host "Modulo de cupons presente (3 tabelas, plano interno, RPCs): OK"
+
+  $accessFnSql = @"
+select 'GATE_ACCESS_FNS=' || count(*)::text
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.proname in ('store_access_allowed','session_has_active_subscription','activate_trial_account');
+"@
+  $accessFnGate = Invoke-Supa -SupaArgs @("db", "query", "--remote=$ProjectRef", "--read-only", "--output-format", "text", $accessFnSql)
+  if ((Get-GateValue -Text $accessFnGate.Text -Key "GATE_ACCESS_FNS") -ne "3") {
+    throw "Helpers de acesso da migration 20261220040000 ausentes. Banco de producao divergente; abortando."
+  }
+  Write-Host "Helpers de acesso (040000) presentes: OK"
 
   $preflight = Invoke-Supa -SupaArgs @("db", "query", "--remote=$ProjectRef", "--read-only", "--file", "supabase/preflight/pre_deploy_checks.sql", "--output-format", "text")
   $preflightFile = Join-Path $logDir "preflight-$stamp.txt"
@@ -320,6 +331,50 @@ select 'GATE_POST=' || json_build_object(
   if ([int]$gateJson.password_token_col -ne 1) { throw "Coluna pending_signups.password_token ausente." }
   if ([int]$gateJson.events_table -ne 1) { throw "Tabela product_proposal_events ausente." }
   Write-Host "Gate pos-deploy OK."
+
+  $marketNegSql = @"
+select 'GATE_MARKET_NEG=' || case when pg_get_function_result('public.marketplace_feed(integer,integer)'::regprocedure) like '%negotiation_mode%' then '1' else '0' end;
+"@
+  $marketNeg = Invoke-Supa -SupaArgs @("db", "query", "--remote=$ProjectRef", "--read-only", "--output-format", "text", $marketNegSql)
+  if ((Get-GateValue -Text $marketNeg.Text -Key "GATE_MARKET_NEG") -ne "1") {
+    throw "marketplace_feed sem campos de negociacao apos as migrations."
+  }
+  $directWritesSql = @"
+select 'GATE_DIRECT_WRITES=' || count(*)::text
+from pg_policies
+where schemaname = 'public'
+  and tablename in ('sales','sale_items','financial_transactions','inventory_movements')
+  and policyname like '%_write';
+"@
+  $directWrites = Invoke-Supa -SupaArgs @("db", "query", "--remote=$ProjectRef", "--read-only", "--output-format", "text", $directWritesSql)
+  if ((Get-GateValue -Text $directWrites.Text -Key "GATE_DIRECT_WRITES") -ne "0") {
+    throw "Policies de escrita direta ainda ativas em vendas/financeiro."
+  }
+  $storageSql = @"
+select 'GATE_PROPOSAL_STORAGE=' || case when exists(
+  select 1 from pg_policies
+  where schemaname = 'storage' and tablename = 'objects' and policyname = 'product_images_write'
+    and coalesce(with_check, '') || coalesce(qual, '') like '%proposals%'
+) then '1' else '0' end;
+"@
+  $storageGate = Invoke-Supa -SupaArgs @("db", "query", "--remote=$ProjectRef", "--read-only", "--output-format", "text", $storageSql)
+  if ((Get-GateValue -Text $storageGate.Text -Key "GATE_PROPOSAL_STORAGE") -ne "1") {
+    throw "Policy de storage para propostas ausente."
+  }
+  $notifSql = @"
+select 'GATE_NOTIF=' || (
+  (select count(*) from pg_policies where schemaname='public' and tablename='notifications' and policyname='notifications_update')::text
+  || ':' ||
+  (select count(*) from pg_policies where schemaname='public' and tablename='notifications' and policyname='notifications_write')::text
+  || ':' ||
+  (select count(*) from pg_policies where schemaname='public' and tablename='marketplace_listings' and policyname='marketplace_listings_write')::text
+);
+"@
+  $notifGate = Invoke-Supa -SupaArgs @("db", "query", "--remote=$ProjectRef", "--read-only", "--output-format", "text", $notifSql)
+  if ((Get-GateValue -Text $notifGate.Text -Key "GATE_NOTIF") -ne "1:0:0") {
+    throw "Policies de notificacoes/marketplace fora do esperado (update-only / sem escrita direta)."
+  }
+  Write-Host "Gate pos-deploy de integracao (negociacao/RLS/storage): OK"
 
   $countsAfterText = (Invoke-Supa -SupaArgs @("db", "query", "--remote=$ProjectRef", "--read-only", "--output-format", "text", $countsSql)).Text
   foreach ($line in ($countsAfterText -split "`r?`n")) {

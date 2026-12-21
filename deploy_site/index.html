@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base href="/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="HALMEX: gestão de produtos, vendas, fiado, garantias e oportunidades para revendedores.">
+  <meta name="theme-color" content="#111111">
+  <meta name="color-scheme" content="dark">
+  <meta name="format-detection" content="telephone=no">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="HALMEX">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>HALMEX</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --halmex-bg: #111111;
+      --halmex-bg-top: #151515;
+      --halmex-bg-bottom: #0e0e0e;
+      --halmex-primary: #2bcc7c;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: var(--halmex-bg);
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #f9fdf9;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #halmex-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, var(--halmex-bg-top) 0%, var(--halmex-bg) 55%, var(--halmex-bg-bottom) 100%);
+      transition: opacity 240ms ease;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    #halmex-splash.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .halmex-splash-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .halmex-splash-content img {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+
+    .halmex-splash-spinner {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-top-color: var(--halmex-primary);
+      animation: halmex-spin 800ms linear infinite;
+    }
+
+    @keyframes halmex-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .halmex-splash-spinner {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="halmex-splash" role="status" aria-label="Carregando HALMEX">
+    <div class="halmex-splash-content">
+      <img src="icons/Icon-192.png" alt="HALMEX" width="72" height="72">
+      <div class="halmex-splash-spinner" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      function hideSplash() {
+        var splash = document.getElementById('halmex-splash');
+        if (!splash) return;
+        splash.classList.add('is-hidden');
+        window.setTimeout(function () {
+          if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+        }, 280);
+      }
+      window.addEventListener('flutter-first-frame', hideSplash, { once: true });
+      window.setTimeout(hideSplash, 12000);
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

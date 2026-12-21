@@ -1,5 +1,5 @@
 ﻿{
-  "framework": null,
+  "buildCommand": "echo skip-build",
   "installCommand": "echo skip-install",
-  "buildCommand": "node scripts/vercel_build.mjs"
+  "outputDirectory": "deploy_site"
 }
